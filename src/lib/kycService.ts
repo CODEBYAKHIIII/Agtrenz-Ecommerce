@@ -36,18 +36,6 @@ export interface KYCRequirement {
 
 // ─── File Upload ─────────────────────────────────────────────────
 
-/** Allowed MIME types for KYC document uploads */
-const ALLOWED_KYC_MIME_TYPES = [
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-];
-
-const MAX_KYC_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-
 /**
  * Upload a single file to the `kyc-documents` storage bucket.
  * Path: `<sellerId>/<docType>_<timestamp>.<ext>`
@@ -389,20 +377,6 @@ function inferKYCDocumentKind(path: string): KYCDocumentRef['kind'] {
   return 'other';
 }
 
-function inferKYCDocumentMimeType(kind: KYCDocumentRef['kind'], storagePath: string): string {
-  const lower = storagePath.toLowerCase();
-  if (lower.endsWith('.pdf') || kind === 'pdf') return 'application/pdf';
-  if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.gif')) return 'image/gif';
-  if (/\.jpe?g$/.test(lower) || kind === 'image') return 'image/jpeg';
-  if (lower.endsWith('.doc')) return 'application/msword';
-  if (lower.endsWith('.docx')) {
-    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  }
-  return 'application/octet-stream';
-}
-
 function normalizeDownloadBlob(blob: Blob, mimeType: string): Blob {
   if (!mimeType || blob.type === mimeType) return blob;
   return new Blob([blob], { type: mimeType });
@@ -481,16 +455,6 @@ export function triggerKYCDocumentDownload(blob: Blob, filename: string, mimeTyp
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 120_000);
-}
-
-function triggerSignedUrlDownload(signedUrl: string) {
-  const anchor = document.createElement('a');
-  anchor.href = signedUrl;
-  anchor.rel = 'noopener';
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
 }
 
 /** Download a private KYC document with correct MIME type and .pdf filename when needed. */

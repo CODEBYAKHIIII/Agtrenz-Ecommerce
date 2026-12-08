@@ -6,7 +6,6 @@
  */
 
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
-import { backend } from './backendUnavailable';
 
 // Singleton Stripe instance
 let stripePromise: Promise<Stripe | null> | null = null;
@@ -36,36 +35,6 @@ interface PaymentIntentResult {
   clientSecret: string;
   paymentIntentId: string;
 }
-
-const extractFunctionErrorMessage = async (error: any): Promise<string> => {
-  if (!error) return 'Failed to create payment intent';
-
-  const context = error?.context;
-  if (context instanceof Response) {
-    try {
-      const payload = await context.clone().json();
-      if (typeof payload?.error === 'string' && payload.error.trim()) {
-        return payload.error;
-      }
-      if (typeof payload?.message === 'string' && payload.message.trim()) {
-        return payload.message;
-      }
-    } catch {
-      try {
-        const text = await context.clone().text();
-        if (text.trim()) return text;
-      } catch {
-        /* ignore */
-      }
-    }
-
-    return `Payment function failed with HTTP ${context.status}`;
-  }
-
-  if (typeof context === 'string' && context.trim()) return context;
-  if (typeof error.message === 'string' && error.message.trim()) return error.message;
-  return 'Failed to create payment intent';
-};
 
 /**
  * Create a Stripe PaymentIntent.

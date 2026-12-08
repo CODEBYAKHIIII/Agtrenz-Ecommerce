@@ -339,7 +339,7 @@ type ShiprocketDomesticRateResult = {
   tiers: Array<{ tier: string; rate: number; etd: string; estimatedDays: string }>;
 } | null;
 
-const fetchShiprocketDomesticRate = async (params: {
+const fetchShiprocketDomesticRate = async (_params: {
   pickupPincode: string;
   destinationPincode: string;
   weightKg: number;
@@ -1156,7 +1156,6 @@ export async function calculateDestinationCheckoutPricing(input: {
     await Promise.all(Array.from(shippoDomesticGroups.values()).map(async (sellerItems) => {
       if (sellerItems.length === 0) return;
       const firstItem = sellerItems[0];
-      const pickupPostcode = firstItem.pickupPincode;
       const originIso = firstItem.originCountryIso;
       const originCountryId = resolveCountryId(firstItem.originCountryToken, firstItem.originCountryId);
       const shipment = buildShipmentMetrics(sellerItems);
@@ -1361,8 +1360,6 @@ export async function calculateDestinationCheckoutPricing(input: {
 
         if (!destCountryForShiprocket) return;
 
-        const pickupPostcodeForIntl = firstItem.pickupPincode || kycPostalBySellerId.get(firstItem.sellerId) || '';
-
         try {
           const rateRes: Response = await Promise.reject(new Error('Shipping rates are unavailable in this UI-only build.'));
 
@@ -1467,10 +1464,6 @@ export async function calculateDestinationCheckoutPricing(input: {
         }
 
         if (!destCountryForShippo) return;
-
-        const pickupPostcodeForShippo = firstItem.pickupPincode || kycPostalBySellerId.get(firstItem.sellerId) || '';
-        const destIso = destinationCountryRow?.iso2 || destinationCountryRow?.country_code || '';
-        const destPostcode = input.destinationPostalCode || '';
 
         try {
           const rateRes: Response = await Promise.reject(new Error('Shipping rates are unavailable in this UI-only build.'));

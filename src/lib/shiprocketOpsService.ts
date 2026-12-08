@@ -92,51 +92,6 @@ export type ShiprocketOpsResult = {
   error: string | null;
 };
 
-function normalizeEdgeFunctionError(message: string | undefined, functionName: string): string {
-  const raw = String(message || '').trim();
-  if (!raw) return `Unable to reach ${functionName}. Please retry.`;
-
-  const lower = raw.toLowerCase();
-  if (lower.includes('failed to send a request to the edge function') || lower.includes('failed to fetch')) {
-    return `Unable to reach ${functionName}. Please check your internet and retry.`;
-  }
-
-  if (lower.includes('edge function returned a non-2xx status code')) {
-    return `${functionName} returned an error. Please retry in a moment.`;
-  }
-
-  return raw;
-}
-
-async function extractEdgeFunctionContextError(error: unknown): Promise<string> {
-  const context = (error as any)?.context;
-  if (!context || typeof context.text !== 'function') return '';
-
-  try {
-    const bodyText = String(await context.text()).trim();
-    if (!bodyText) return '';
-
-    try {
-      const parsed = JSON.parse(bodyText) as Record<string, unknown>;
-      const message = String(parsed.error || parsed.message || '').trim();
-      if (message) return message;
-    } catch {
-      // plain text
-    }
-
-    return bodyText;
-  } catch {
-    return '';
-  }
-}
-
-function extractErrorMessage(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    return String((error as { message?: unknown }).message || '').trim();
-  }
-  return '';
-}
-
 async function runOperation(_action: ShiprocketOperation, _payload: ShiprocketOpsRequest): Promise<ShiprocketOpsResult> {
   return { data: null, error: 'Backend is unavailable in this UI-only build.' };
 }
