@@ -4,8 +4,8 @@
  * CRUD + real-time subscription for the `notifications` table.
  */
 
-import { supabase } from './supabase';
-import type { RealtimeChannel } from '@supabase/supabase-js';
+import { backend } from './backendUnavailable';
+import type { RealtimeChannel } from './backendUnavailable';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -81,7 +81,7 @@ export const SELLER_ONLY_TYPES: NotificationType[] = [
 
 /** Fetch all notifications for a user, newest first. */
 export async function fetchNotifications(userId: string, limit = 50, offset = 0): Promise<{ data: Notification[]; error: string | null }> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('notifications')
     .select('*')
     .eq('user_id', userId)
@@ -93,7 +93,7 @@ export async function fetchNotifications(userId: string, limit = 50, offset = 0)
 
 /** Get count of unread notifications. */
 export async function getUnreadCount(userId: string): Promise<{ count: number; error: string | null }> {
-  const { count, error } = await supabase
+  const { count, error } = await backend
     .from('notifications')
     .select('*', { count: 'exact', head: true })
     .eq('user_id', userId)
@@ -105,7 +105,7 @@ export async function getUnreadCount(userId: string): Promise<{ count: number; e
 /** Get unread count excluding seller-only notification types. */
 export async function getBuyerUnreadCount(userId: string): Promise<{ count: number; error: string | null }> {
   const quotedSellerTypes = SELLER_ONLY_TYPES.map((type) => `'${type}'`).join(',');
-  const { count, error } = await supabase
+  const { count, error } = await backend
     .from('notifications')
     .select('*', { count: 'exact', head: true })
     .eq('user_id', userId)
@@ -117,7 +117,7 @@ export async function getBuyerUnreadCount(userId: string): Promise<{ count: numb
 
 /** Mark a single notification as read. userId scopes update to owner. */
 export async function markAsRead(notificationId: string, userId?: string): Promise<{ success: boolean; error: string | null }> {
-  let query = supabase
+  let query = backend
     .from('notifications')
     .update({ is_read: true })
     .eq('id', notificationId);
@@ -129,7 +129,7 @@ export async function markAsRead(notificationId: string, userId?: string): Promi
 
 /** Mark ALL notifications for a user as read. */
 export async function markAllAsRead(userId: string): Promise<{ success: boolean; error: string | null }> {
-  const { error } = await supabase
+  const { error } = await backend
     .from('notifications')
     .update({ is_read: true })
     .eq('user_id', userId)
@@ -141,7 +141,7 @@ export async function markAllAsRead(userId: string): Promise<{ success: boolean;
 export async function createNotification(
   input: CreateNotificationInput,
 ): Promise<{ data: Notification | null; error: string | null }> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('notifications')
     .insert({
       user_id: input.user_id,
@@ -173,7 +173,7 @@ export async function createNotifications(
     is_read: false,
   }));
 
-  const { error } = await supabase.from('notifications').insert(payload);
+  const { error } = await backend.from('notifications').insert(payload);
   return { success: !error, error: error?.message ?? null };
 }
 
@@ -197,7 +197,7 @@ export function subscribeToNotifications(
   const uniqueId = (globalThis.crypto && 'randomUUID' in globalThis.crypto)
     ? globalThis.crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  const channel = supabase
+  const channel = backend
     .channel(`notifications:${userId}:${uniqueId}`)
     .on(
       'postgres_changes',
@@ -230,15 +230,15 @@ export function subscribeToNotifications(
 
 /** Unsubscribe from a notification channel. */
 export function unsubscribeFromNotifications(channel: RealtimeChannel) {
-  supabase.removeChannel(channel);
+  backend.removeChannel(channel);
 }
 
 /* ------------------------------------------------------------------ */
 /*  Email via send-email edge function (Resend)                        */
 /* ------------------------------------------------------------------ */
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://aiiefgjfftmerayihpbv.supabase.co';
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+
+
 
 /**
  * Resolve a Bearer token for invoking the send-email edge function.
@@ -246,42 +246,16 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
  * unauthenticated flows (e.g. guest checkout, contact form) can still pass the
  * function's auth gate.
  */
-async function getEdgeFunctionAuthToken(): Promise<string> {
-  try {
-    const { data } = await supabase.auth.getSession();
-    const access = data?.session?.access_token;
-    if (access) return access;
-  } catch {
-    /* ignore — fall back to anon */
-  }
-  return SUPABASE_ANON_KEY;
-}
+
 
 /** Send a legacy raw email (backward compat, used by non-order flows). */
-export async function sendOrderEmail(params: {
+export async function sendOrderEmail(_params: {
   to: string | string[];
   subject: string;
   html: string;
   text?: string;
 }): Promise<{ success: boolean; error?: string }> {
-  try {
-    const token = await getEdgeFunctionAuthToken();
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify(params),
-    });
-    const data = await res.json();
-    if (!res.ok) return { success: false, error: data.error || `HTTP ${res.status}` };
-    return { success: true };
-  } catch (err: any) {
-    console.error('[sendOrderEmail] Failed:', err);
-    return { success: false, error: err.message };
-  }
+  return { success: false, error: 'Email is unavailable in this UI-only build.' };
 }
 
 /**
@@ -332,7 +306,7 @@ type RecipientType = 'buyer' | 'seller' | 'admin';
  * Send structured event-based email via the send-email edge function.
  * The edge function renders the universal template per recipient type.
  */
-async function sendStructuredEmail(params: {
+async function sendStructuredEmail(_params: {
   eventType: string;
   data: OrderEmailData;
   recipients: Array<{
@@ -343,24 +317,7 @@ async function sendStructuredEmail(params: {
   /** Optional file attachment (buyer-only, applied by the edge function). */
   attachment?: { filename: string; base64: string; contentType?: string };
 }): Promise<{ success: boolean; error?: string }> {
-  try {
-    const token = await getEdgeFunctionAuthToken();
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify(params),
-    });
-    const data = await res.json();
-    if (!res.ok) return { success: false, error: data.error || `HTTP ${res.status}` };
-    return { success: true };
-  } catch (err: any) {
-    console.error('[sendStructuredEmail] Failed:', err);
-    return { success: false, error: err.message };
-  }
+  return { success: false, error: 'Email is unavailable in this UI-only build.' };
 }
 
 async function extractFunctionErrorMessage(error: unknown, fallback: string): Promise<string> {
@@ -401,12 +358,12 @@ async function sendStructuredPush(params: {
   metadata?: Record<string, unknown>;
 }): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    const { data: { session }, error: sessionError } = await backend.auth.getSession();
     if (sessionError || !session?.access_token) {
       return { success: false, error: 'Authentication required for push notification dispatch' };
     }
 
-    const { data, error } = await supabase.functions.invoke('send-push-notification', {
+    const { data, error } = await backend.functions.invoke('send-push-notification', {
       body: {
         orderId: params.orderId || '',
         recipientUserIds: params.recipientUserIds,
@@ -448,7 +405,7 @@ const ADMIN_CACHE_TTL_MS = 5 * 60 * 1000;
 
 async function getAdminUsersCache(): Promise<{ ids: string[]; emails: string[]; names: string[] }> {
   if (_adminCache && Date.now() < _adminCacheExpiresAt) return _adminCache;
-  const { data } = await supabase
+  const { data } = await backend
     .from('profiles')
     .select('id, email, full_name')
     .eq('role', 'admin');
@@ -463,7 +420,7 @@ async function getAdminUsersCache(): Promise<{ ids: string[]; emails: string[]; 
 /** Look up emails + names + IDs for a list of user IDs from the profiles table. */
 async function lookupProfiles(userIds: string[]): Promise<Array<{ id: string; email: string; name: string }>> {
   if (userIds.length === 0) return [];
-  const { data } = await supabase
+  const { data } = await backend
     .from('profiles')
     .select('id, email, full_name')
     .in('id', userIds);

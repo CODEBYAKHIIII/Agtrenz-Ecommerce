@@ -1,28 +1,10 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-
-/** Fail the build if required VITE_* env vars are missing. */
-function envGuard(required: string[]): Plugin {
-  return {
-    name: 'env-guard',
-    configResolved(config) {
-      if (config.command !== 'build') return;
-      const missing = required.filter(k => !config.env[k]);
-      if (missing.length) {
-        throw new Error(
-          `\n❌ Build aborted — missing env variable(s): ${missing.join(', ')}\n` +
-          `   Create a .env file (see .env.example) or set them in your CI environment.\n`
-        );
-      }
-    },
-  };
-}
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
-    envGuard(['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']),
     {
       name: 'security-headers',
       configureServer(server) {

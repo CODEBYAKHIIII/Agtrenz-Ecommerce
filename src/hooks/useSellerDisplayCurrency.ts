@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 import {
   convertAmount,
   fetchExchangeRates,
@@ -26,12 +26,12 @@ export const useSellerDisplayCurrency = (sellerId?: string) => {
 
       try {
         const [kycRes, profileRes] = await Promise.all([
-          supabase
+          backend
             .from('seller_kyc')
             .select('business_country, country')
             .eq('seller_id', sellerId)
             .maybeSingle(),
-          supabase
+          backend
             .from('profiles')
             .select('country_id')
             .eq('id', sellerId)
@@ -48,7 +48,7 @@ export const useSellerDisplayCurrency = (sellerId?: string) => {
         }
 
         if (!resolved && profileRes.data?.country_id) {
-          const { data: countryRow } = await supabase
+          const { data: countryRow } = await backend
             .from('countries')
             .select('currency_code')
             .eq('id', profileRes.data.country_id)

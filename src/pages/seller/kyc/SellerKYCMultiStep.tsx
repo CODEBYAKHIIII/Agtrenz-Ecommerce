@@ -16,7 +16,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { PageSkeleton } from '../../../components/common/Skeleton';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { uploadKYCDocument } from '../../../lib/kycService';
 import { logger } from '../../../utils/logger';
 import { formatFrontend12DigitId } from '../../../utils/idFormatter';
@@ -117,7 +117,7 @@ const SellerKYCMultiStep: React.FC<Props> = ({ sellerId, sellerEmail, sellerPhon
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await supabase
+        const { data } = await backend
           .from('seller_kyc')
           .select('*')
           .eq('seller_id', sellerId)
@@ -222,7 +222,7 @@ const SellerKYCMultiStep: React.FC<Props> = ({ sellerId, sellerEmail, sellerPhon
     // Remove non-DB fields
     delete row.country_id;
 
-    const { error } = await supabase
+    const { error } = await backend
       .from('seller_kyc')
       .upsert(row, { onConflict: 'seller_id' });
 
@@ -358,7 +358,7 @@ const SellerKYCMultiStep: React.FC<Props> = ({ sellerId, sellerEmail, sellerPhon
     };
     delete row.country_id;
 
-    const { error } = await supabase
+    const { error } = await backend
       .from('seller_kyc')
       .upsert(row, { onConflict: 'seller_id' });
     if (error) throw new Error(error.message);

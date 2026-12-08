@@ -17,7 +17,7 @@ import {
 import { notifyOrderEvent } from '../../lib/notificationService';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { fetchMultiSellerTat } from '../../lib/tatService';
 import { buildInvoiceNumber, formatFrontend12DigitId } from '../../utils/idFormatter';
 import { generateInvoicePdf } from '../../utils/invoicePdf';
@@ -64,7 +64,7 @@ const computeMonthlyOrderSequence = async (createdAt: string, orderId: string, u
 
   const monthStart = new Date(bookingDate.getFullYear(), bookingDate.getMonth(), 1).toISOString();
 
-  let query = supabase
+  let query = backend
     .from('orders')
     .select('id', { count: 'exact', head: true })
     .gte('created_at', monthStart)
@@ -324,7 +324,7 @@ export const OrderDetails: React.FC = () => {
         let activeProvider: 'shiprocket' | 'shippo' = 'shiprocket';
         let activeTrackingUrl: string | null = null;
 
-        const { data: srShipments } = await supabase
+        const { data: srShipments } = await backend
           .from('shiprocket_shipments')
           .select('id, seller_id, awb_number, courier_name, status, created_at, updated_at')
           .eq('order_id', d.id)
@@ -346,7 +346,7 @@ export const OrderDetails: React.FC = () => {
           const srSellerNameMap = new Map<string, string>();
           if (srSellerIds.length > 0) {
             try {
-              const { data: profiles } = await supabase
+              const { data: profiles } = await backend
                 .from('profiles')
                 .select('id, full_name')
                 .in('id', srSellerIds);
@@ -360,7 +360,7 @@ export const OrderDetails: React.FC = () => {
           const srShipmentIds = srShipments.map(s => s.id).filter(Boolean);
           const srEventsByShipment = new Map<string, TrackingEventInfo[]>();
           if (srShipmentIds.length > 0) {
-            const { data: srEvents } = await supabase
+            const { data: srEvents } = await backend
               .from('shiprocket_tracking_events')
               .select('id, shipment_id, sr_status, sr_status_label, activity, location, event_at')
               .in('shipment_id', srShipmentIds)
@@ -396,7 +396,7 @@ export const OrderDetails: React.FC = () => {
 
         // Shippo fallback: if no Shiprocket shipments, check Shippo (UK-origin sellers)
         if (!srShipments || srShipments.length === 0) {
-          const { data: spShipments } = await supabase
+          const { data: spShipments } = await backend
             .from('shippo_shipments')
             .select('id, seller_id, tracking_number, courier_name, service_level, label_url, status, created_at, updated_at, raw_payload')
             .eq('order_id', d.id)
@@ -425,7 +425,7 @@ export const OrderDetails: React.FC = () => {
             const spSellerNameMap = new Map<string, string>();
             if (spSellerIds.length > 0) {
               try {
-                const { data: profiles } = await supabase
+                const { data: profiles } = await backend
                   .from('profiles')
                   .select('id, full_name')
                   .in('id', spSellerIds);
@@ -439,7 +439,7 @@ export const OrderDetails: React.FC = () => {
             const spShipmentIds = spShipments.map(s => s.id).filter(Boolean);
             const spEventsByShipment = new Map<string, TrackingEventInfo[]>();
             if (spShipmentIds.length > 0) {
-              const { data: spEvents } = await supabase
+              const { data: spEvents } = await backend
                 .from('shippo_tracking_events')
                 .select('id, shipment_id, status, status_details, location, event_at')
                 .in('shipment_id', spShipmentIds)
@@ -647,7 +647,7 @@ export const OrderDetails: React.FC = () => {
     const productIds = Array.from(new Set(order.items.map((item) => item.productId).filter(Boolean)));
 
     const productsResponse = productIds.length > 0
-      ? await supabase
+      ? await backend
           .from('products')
           .select('id, public_product_id, brand, seller_id')
           .in('id', productIds)
@@ -672,12 +672,12 @@ export const OrderDetails: React.FC = () => {
     if (sellerIds.length > 0) {
       try {
         const [kycData, profileData] = await Promise.all([
-          supabase
+          backend
             .from('seller_kyc')
             .select('seller_id, business_name, full_name, email, phone, business_street_address_1, business_street_address_2, business_city, business_state, business_postal_code, business_country')
             .in('seller_id', sellerIds)
             .then((res) => res.data || []),
-          supabase
+          backend
             .from('profiles')
             .select('id, full_name, email, phone')
             .in('id', sellerIds)

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 export const SHIPPING_LABELS_BUCKET = 'shipping-labels';
 export const SHIPPING_MANIFESTS_BUCKET = 'shipping-manifests';
@@ -10,7 +10,7 @@ export function orderShippingDocPath(orderId: string): string {
 
 export async function uploadOrderShippingLabel(orderId: string, file: File) {
   const path = orderShippingDocPath(orderId);
-  const { error: uploadError } = await supabase.storage
+  const { error: uploadError } = await backend.storage
     .from(SHIPPING_LABELS_BUCKET)
     .upload(path, file, { upsert: true, contentType: 'application/pdf' });
 
@@ -18,7 +18,7 @@ export async function uploadOrderShippingLabel(orderId: string, file: File) {
     return { success: false as const, path: null, error: uploadError.message };
   }
 
-  const { error: updateError } = await supabase
+  const { error: updateError } = await backend
     .from('orders')
     .update({ admin_label_path: path, updated_at: new Date().toISOString() })
     .eq('id', orderId);
@@ -32,7 +32,7 @@ export async function uploadOrderShippingLabel(orderId: string, file: File) {
 
 export async function uploadOrderShippingManifest(orderId: string, file: File) {
   const path = orderShippingDocPath(orderId);
-  const { error: uploadError } = await supabase.storage
+  const { error: uploadError } = await backend.storage
     .from(SHIPPING_MANIFESTS_BUCKET)
     .upload(path, file, { upsert: true, contentType: 'application/pdf' });
 
@@ -40,7 +40,7 @@ export async function uploadOrderShippingManifest(orderId: string, file: File) {
     return { success: false as const, path: null, error: uploadError.message };
   }
 
-  const { error: updateError } = await supabase
+  const { error: updateError } = await backend
     .from('orders')
     .update({ admin_manifest_path: path, updated_at: new Date().toISOString() })
     .eq('id', orderId);
@@ -53,7 +53,7 @@ export async function uploadOrderShippingManifest(orderId: string, file: File) {
 }
 
 export async function downloadShippingDocument(bucket: string, path: string) {
-  return supabase.storage.from(bucket).download(path);
+  return backend.storage.from(bucket).download(path);
 }
 
 export function triggerPdfDownload(blob: Blob, filename: string) {

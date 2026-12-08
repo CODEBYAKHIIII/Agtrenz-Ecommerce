@@ -1,6 +1,6 @@
-import type { RealtimeChannel } from '@supabase/supabase-js';
+import type { RealtimeChannel } from './backendUnavailable';
 import type { Product } from '../types';
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 export type SponsoredSection = 'featured' | 'trending' | 'hot-deals';
 
@@ -34,7 +34,7 @@ export interface SponsoredProductDetail {
 const nowIso = () => new Date().toISOString();
 
 export const getSponsoredConfigs = async (): Promise<SponsoredSectionConfig[]> => {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('sponsored_products')
     .select(
       `id, section, seller_id, product_id, start_at, end_at, updated_at,
@@ -84,7 +84,7 @@ export const getSponsoredProductsBySection = async (
   section: SponsoredSection,
 ): Promise<SponsoredProductDetail[]> => {
   const now = nowIso();
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('sponsored_products')
     .select(
       `id, section, seller_id, product_id, start_at, end_at,
@@ -122,7 +122,7 @@ export const getActiveSponsoredProductsBySection = async (
   Record<SponsoredSection, Product[]>
 > => {
   const now = nowIso();
-  const { data } = await supabase
+  const { data } = await backend
     .from('sponsored_products')
     .select('section, products!inner(*)')
     .eq('is_active', true)
@@ -199,7 +199,7 @@ export const saveSponsoredSectionConfig = async (input: {
 
   const uniqueProductIds = Array.from(new Set(input.productIds)).slice(0, 100);
 
-  const { error } = await supabase.rpc('admin_replace_sponsored_section', {
+  const { error } = await backend.rpc('admin_replace_sponsored_section', {
     p_section: input.section,
     p_seller_id: input.sellerId,
     p_product_ids: uniqueProductIds,
@@ -218,7 +218,7 @@ export const deleteSponsoredSectionConfig = async (
   section: SponsoredSection,
   sellerId: string
 ): Promise<{ success: boolean; error?: string }> => {
-  const { error } = await supabase.rpc('admin_delete_sponsored_section', {
+  const { error } = await backend.rpc('admin_delete_sponsored_section', {
     p_section: section,
     p_seller_id: sellerId,
   });
@@ -235,7 +235,7 @@ export const removeSponsoredProduct = async (
   section: SponsoredSection,
   productId: string,
 ): Promise<{ success: boolean; error?: string }> => {
-  const { error } = await supabase.rpc('admin_remove_sponsored_product', {
+  const { error } = await backend.rpc('admin_remove_sponsored_product', {
     p_section: section,
     p_product_id: productId,
   });
@@ -261,7 +261,7 @@ export const addSponsoredProducts = async (input: {
 
   const uniqueProductIds = Array.from(new Set(input.productIds)).slice(0, 100);
 
-  const { error } = await supabase.rpc('admin_add_sponsored_products', {
+  const { error } = await backend.rpc('admin_add_sponsored_products', {
     p_section: input.section,
     p_seller_id: input.sellerId,
     p_product_ids: uniqueProductIds,
@@ -279,7 +279,7 @@ export const addSponsoredProducts = async (input: {
 export const subscribeSponsoredProducts = (
   onChange: () => void
 ): (() => void) => {
-  const channel: RealtimeChannel = supabase
+  const channel: RealtimeChannel = backend
     .channel('sponsored-products-changes')
     .on(
       'postgres_changes',
@@ -289,6 +289,6 @@ export const subscribeSponsoredProducts = (
     .subscribe();
 
   return () => {
-    void supabase.removeChannel(channel);
+    void backend.removeChannel(channel);
   };
 };

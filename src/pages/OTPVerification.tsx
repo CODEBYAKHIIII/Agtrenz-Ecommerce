@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { Loader2, ChevronLeft, RotateCcw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 import { buildAppRedirect } from '../utils/authEnv';
 import { AuthToast } from '../components/common/AuthToast';
 import { AuthBrandMark } from '../components/auth/AuthBrandMark';
@@ -121,7 +121,7 @@ const OTPVerification: React.FC = () => {
           const pendingPhone = sessionStorage.getItem('signupPhone');
 
           if (pendingCountryId || pendingBusinessTypeId || pendingFullName || pendingPhone) {
-            const { data: { user: currentUser } } = await supabase.auth.getUser();
+            const { data: { user: currentUser } } = await backend.auth.getUser();
             if (currentUser) {
               const updates: Record<string, string> = {};
               if (pendingCountryId) updates.country_id = pendingCountryId;
@@ -134,7 +134,7 @@ const OTPVerification: React.FC = () => {
               }
 
               if (Object.keys(updates).length > 0) {
-                const { error: upsertError } = await supabase
+                const { error: upsertError } = await backend
                   .from('profiles')
                   .upsert(
                     {
@@ -150,13 +150,13 @@ const OTPVerification: React.FC = () => {
                 if (upsertError) {
                   console.error('[OTP] Failed to save profile fields after signup:', upsertError.message);
                   // If upsert failed, try a plain UPDATE as fallback (row already exists from trigger)
-                  await supabase
+                  await backend
                     .from('profiles')
                     .update(updates)
                     .eq('id', currentUser.id);
                 }
 
-                await supabase.auth.updateUser({
+                await backend.auth.updateUser({
                   data: {
                     ...(pendingCountryId ? { country_id: pendingCountryId } : {}),
                     ...(pendingBusinessTypeId && (purpose === 'seller-signup' || role === 'seller')
@@ -255,7 +255,7 @@ const OTPVerification: React.FC = () => {
     try {
       if (purpose === 'password-reset' || purpose === 'seller-password-reset') {
         // For recovery, Supabase recommends resetPasswordForEmail instead of resend
-        const { error: resendError } = await supabase.auth.resetPasswordForEmail(email, {
+        const { error: resendError } = await backend.auth.resetPasswordForEmail(email, {
           redirectTo: buildAppRedirect(purpose === 'seller-password-reset' ? '/seller/new-password' : '/new-password'),
         });
 
@@ -263,7 +263,7 @@ const OTPVerification: React.FC = () => {
           throw new Error(resendError.message);
         }
       } else {
-        const { error: resendError } = await supabase.auth.resend({
+        const { error: resendError } = await backend.auth.resend({
           email,
           type: 'signup',
         });

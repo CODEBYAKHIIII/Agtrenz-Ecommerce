@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Filter, Download } from 'lucide-react';
 import { logger } from '../../../utils/logger';
 import { adminGlobalSearch } from '../../../lib/adminService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { formatFrontend12DigitId } from '../../../utils/idFormatter';
 
 interface SearchResult {
@@ -29,10 +29,10 @@ export const SearchManagement: React.FC = () => {
   useEffect(() => {
     const loadCounts = async () => {
       const [users, sellers, products, orders] = await Promise.all([
-        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'user'),
-        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'seller'),
-        supabase.from('products').select('id', { count: 'exact', head: true }),
-        supabase.from('orders').select('id', { count: 'exact', head: true }),
+        backend.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'user'),
+        backend.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'seller'),
+        backend.from('products').select('id', { count: 'exact', head: true }),
+        backend.from('orders').select('id', { count: 'exact', head: true }),
       ]);
       setFilterCounts({
         users: users.count || 0,

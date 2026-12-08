@@ -250,8 +250,8 @@ directly instead of the FX-converted `convertedUnitPrice`).
 | FX conversion → buyer currency | `convertAmount(...)` from `utils/currency.ts`, called lines ~951–954 |
 | Platform fee 3% | `pages/user/Checkout.tsx` line ~34 |
 | Invoice PDF rendering & currency symbol | `utils/invoicePdf.ts` (`formatAmountForPdf`) |
-| Order write (persists `customer_unit_price`, totals, FX, seller amounts) | `lib/orderService.ts` + Supabase RPC `create_order_*` (server-side) |
-| Stripe PI amount → minor units | Stripe edge function (see `supabase/functions/`) |
+| Order write (persists `customer_unit_price`, totals, FX, seller amounts) | Unavailable in this UI-only repository |
+| Stripe PI amount → minor units | Display formatting utility only; payment processing is unavailable |
 
 ---
 

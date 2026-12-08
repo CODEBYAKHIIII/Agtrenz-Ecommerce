@@ -4,7 +4,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { FormSkeleton } from '../../../components/common/Skeleton';
 
 interface BusinessData {
@@ -116,8 +116,8 @@ const KYCStep2Business: React.FC<Props> = ({ sellerId, sellerCountry, initialDat
     (async () => {
       try {
         const [btRes, profileRes] = await Promise.all([
-          supabase.from('business_types').select('id, type_name').eq('is_active', true).order('type_name'),
-          supabase.from('profiles').select('business_type_id').eq('id', sellerId).single(),
+          backend.from('business_types').select('id, type_name').eq('is_active', true).order('type_name'),
+          backend.from('profiles').select('business_type_id').eq('id', sellerId).single(),
         ]);
         setBusinessTypes(btRes.data || []);
 
@@ -158,7 +158,7 @@ const KYCStep2Business: React.FC<Props> = ({ sellerId, sellerCountry, initialDat
     setSaving(true);
     try {
       // Sync business type back to profile
-      await supabase.from('profiles').update({
+      await backend.from('profiles').update({
         business_type_id: form.business_type_id,
       }).eq('id', sellerId);
 

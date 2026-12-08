@@ -21,7 +21,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Loader2, Warehouse, CheckCircle2, AlertCircle, MapPin, Pencil, XCircle, Clock,
 } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { logger } from '../../../utils/logger';
 import LocationMap from '../../../components/common/LocationMap';
 import { FormSkeleton } from '../../../components/common/Skeleton';
@@ -176,7 +176,7 @@ const WarehousePickupForm: React.FC<Props> = ({
   useEffect(() => {
     (async () => {
       try {
-        const { data, error: err } = await supabase
+        const { data, error: err } = await backend
           .from('address_types')
           .select('id, name, slug');
         if (!err && data) setAddressTypes(data as AddressTypeOption[]);
@@ -189,7 +189,7 @@ const WarehousePickupForm: React.FC<Props> = ({
     if (!sellerId) return;
     (async () => {
       try {
-        const { data, error: err } = await supabase
+        const { data, error: err } = await backend
           .from('seller_pickup_locations')
           .select(
             'id, pickup_location_name, status, rejection_reason, rejected_at, approved_at, ' +
@@ -353,14 +353,14 @@ const WarehousePickupForm: React.FC<Props> = ({
         updated_at: new Date().toISOString(),
       };
 
-      const { error: upErr } = await supabase
+      const { error: upErr } = await backend
         .from('seller_pickup_locations')
         .upsert(payload, { onConflict: 'seller_id' });
 
       if (upErr) throw new Error(upErr.message);
 
       // Reload to grab the fresh status row
-      const { data } = await supabase
+      const { data } = await backend
         .from('seller_pickup_locations')
         .select(
           'id, pickup_location_name, status, rejection_reason, rejected_at, approved_at, updated_at, created_at',

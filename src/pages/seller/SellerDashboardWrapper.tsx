@@ -6,7 +6,7 @@ import SellerLayout from './SellerLayout';
 import { logger } from '../../utils/logger';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { getSellerKYCStatus } from '../../lib/kycService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 
 interface SellerDashboardProfileData {
   name: string;
@@ -71,7 +71,7 @@ export const SellerDashboardWrapper: React.FC = () => {
 
       const [{ kycData, error: kycError }, { data: profile, error: profileError }] = await Promise.all([
         getSellerKYCStatus(sellerId!),
-        supabase
+        backend
           .from('profiles')
           .select('full_name, email, phone, country_id, business_type_id')
           .eq('id', sellerId!)
@@ -80,7 +80,7 @@ export const SellerDashboardWrapper: React.FC = () => {
 
       let countryName = sellerCountry || '';
       if (profile?.country_id) {
-        const { data: countryData } = await supabase
+        const { data: countryData } = await backend
           .from('countries')
           .select('country_name')
           .eq('id', profile.country_id)
@@ -90,7 +90,7 @@ export const SellerDashboardWrapper: React.FC = () => {
 
       let businessTypeName = '';
       if (profile?.business_type_id) {
-        const { data: businessTypeData } = await supabase
+        const { data: businessTypeData } = await backend
           .from('business_types')
           .select('type_name')
           .eq('id', profile.business_type_id)

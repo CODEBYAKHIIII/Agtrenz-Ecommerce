@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { Product } from '../types';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 import { fetchMultiSellerTat } from '../lib/tatService';
 
 interface CartItem {
@@ -65,13 +65,13 @@ const callCreateOrderSecure = async (params: Record<string, unknown>) => {
     payload.p_country = destinationCountry;
   }
 
-  let result = await supabase.rpc('create_order_secure', payload);
+  let result = await backend.rpc('create_order_secure', payload);
 
   if (result.error && destinationCountry) {
     const message = String(result.error.message || '');
     if (shouldRetryCreateOrderWithoutCountry(message)) {
       const { p_country, ...legacyPayload } = payload;
-      result = await supabase.rpc('create_order_secure', legacyPayload);
+      result = await backend.rpc('create_order_secure', legacyPayload);
     }
   }
 
@@ -97,7 +97,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Clear in-memory cart on logout. DB (cart_items) is the only source of
   // truth — there is no localStorage to wipe.
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const { data: { subscription } } = backend.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
         setItems([]);
         setIsLoading(false);
@@ -120,7 +120,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     variantPrice?: number | null,
   ) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await backend.auth.getUser();
       if (!user) return;
 
       // Normalise nulls to empty string for the unique constraint
@@ -131,7 +131,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (quantity <= 0) {
         // Delete this specific variant row — must filter on variant SKU too,
         // otherwise multiple SKUs sharing (size,color) will be wiped together.
-        let query = supabase
+        let query = backend
           .from('cart_items')
           .delete()
           .eq('user_id', user.id)
@@ -171,7 +171,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Only write unit_price when we actually have one, so a price-less
         // quantity update never wipes a previously stored variant price.
         if (variantPrice != null) row.unit_price = variantPrice;
-        await supabase.from('cart_items').upsert(
+        await backend.from('cart_items').upsert(
           row,
           { onConflict: 'user_id,product_id,selected_size,selected_color,selected_variant_sku' }
         );
@@ -183,7 +183,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Read cart_items from DB once. Returns the parsed rows or throws.
   const fetchCartFromDb = async (userId: string): Promise<CartItem[]> => {
-    const { data: dbItems, error } = await supabase
+    const { data: dbItems, error } = await backend
       .from('cart_items')
       .select('*, products(*)')
       .eq('user_id', userId);
@@ -199,7 +199,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const variantSumByProduct = new Map<string, number>();
 
     if (variantSkus.length > 0) {
-      const { data: variantRows } = await supabase
+      const { data: variantRows } = await backend
         .from('product_variants')
         .select('sku, stock')
         .in('sku', variantSkus);
@@ -210,7 +210,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (productIds.length > 0) {
-      const { data: comboRows } = await supabase
+      const { data: comboRows } = await backend
         .from('product_variants')
         .select('product_id, stock')
         .in('product_id', productIds)
@@ -296,7 +296,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let disposed = false;
 
     const loadInitial = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await backend.auth.getUser();
       if (disposed) return;
       if (!user) {
         setItems([]);
@@ -309,7 +309,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     void loadInitial();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const { data: { subscription } } = backend.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         void loadInitial();
       }
@@ -327,10 +327,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let channel: any = null;
 
     const setupRealtimeSync = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await backend.auth.getUser();
       if (!user || disposed) return;
 
-      channel = supabase
+      channel = backend
         .channel(`cart_items_sync:${user.id}`)
         .on(
           'postgres_changes',
@@ -355,7 +355,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearTimeout(realtimeDebounceRef.current);
         realtimeDebounceRef.current = null;
       }
-      if (channel) supabase.removeChannel(channel);
+      if (channel) backend.removeChannel(channel);
     };
   }, [syncCartWithBackend]);
 
@@ -443,9 +443,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await backend.auth.getUser();
       if (user) {
-        await supabase.from('cart_items').delete().eq('user_id', user.id);
+        await backend.from('cart_items').delete().eq('user_id', user.id);
       }
     } catch {
       /* silent */

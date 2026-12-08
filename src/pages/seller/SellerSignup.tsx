@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { validateEmail, validatePassword, validateFullName, validatePhone } from '../../utils/validation';
 import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
 
@@ -85,12 +85,12 @@ const SellerSignup: React.FC = () => {
     const fetchData = async () => {
       try {
         const [countriesResp, businessTypesResp] = await Promise.all([
-          supabase
+          backend
             .from('countries')
             .select('id, country_name, short_code, currency_code, dialing_code')
             .eq('is_active', true)
             .order('country_name'),
-          supabase
+          backend
             .from('business_types')
             .select('id, type_name, description')
             .eq('is_active', true)

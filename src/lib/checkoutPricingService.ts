@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { convertAmount, resolveCurrencyFromCountry } from '../utils/currency';
 
 export interface CheckoutPricingInputItem {
@@ -206,21 +206,21 @@ const getCheckoutReferenceData = async () => {
     checkoutMinOrderRulesResponse,
     platformCommissionRulesResponse,
   ] = await Promise.all([
-    supabase
+    backend
       .from('countries')
       .select('id, country_name, country_code, short_code, iso2')
       .eq('is_active', true),
-    supabase
+    backend
       .from('measurement_units')
       .select('id, code')
       .eq('is_active', true),
-    supabase
+    backend
       .from('shipping_provider_config')
       .select('country_code, provider, domestic, international')
       .eq('active', true),
-    supabase
+    backend
       .rpc('get_active_checkout_min_order_rules'),
-    supabase
+    backend
       .from('platform_commission_rules')
       .select('zone_code, country_id, from_price, to_price, charge_percent, extra_charge')
       .eq('is_active', true),
@@ -346,23 +346,10 @@ const fetchShiprocketDomesticRate = async (params: {
   cod?: boolean;
 }): Promise<ShiprocketDomesticRateResult> => {
   try {
-    const supabaseUrlBase = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-    const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    
+    
 
-    const rateRes = await fetch(`${supabaseUrlBase}/functions/v1/shiprocket-rate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(anonKey ? { apikey: anonKey, Authorization: `Bearer ${anonKey}` } : {}),
-      },
-      body: JSON.stringify({
-        pickup_postcode: params.pickupPincode,
-        delivery_postcode: params.destinationPincode,
-        weight: params.weightKg,
-        cod: params.cod || false,
-        domestic: true,
-      }),
-    });
+    const rateRes: Response = await Promise.reject(new Error('Shipping rates are unavailable in this UI-only build.'));
 
     if (!rateRes.ok) {
       console.warn('[Shiprocket] domestic rate HTTP error:', rateRes.status);
@@ -437,7 +424,7 @@ export async function calculateDestinationCheckoutPricing(input: {
 
   const markupPriceByProductId = new Map<string, number>();
   try {
-    const { data: markupRows, error: markupErr } = await supabase.rpc(
+    const { data: markupRows, error: markupErr } = await backend.rpc(
       'get_public_product_prices',
       { p_product_ids: productIds, p_country: destinationCountry || null }
     );
@@ -458,11 +445,11 @@ export async function calculateDestinationCheckoutPricing(input: {
     offerRulesResponse,
     referenceData,
   ] = await Promise.all([
-    supabase
+    backend
       .from('products')
       .select('id, origin_country, origin_country_id, currency, is_cod_available, shipping_type, courier_partner, preferred_carrier, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id, seller_id, hsn_code, ships_internationally')
       .in('id', productIds),
-    supabase
+    backend
       .from('offer_rules')
       .select('product_id, offer_type, buy_quantity, get_quantity, special_day_name, discount_percent, start_time, end_time, bundle_min_qty, bundle_discount, is_active')
       .in('product_id', productIds)
@@ -500,10 +487,10 @@ export async function calculateDestinationCheckoutPricing(input: {
   const sellerIds = Array.from(new Set(productRows.map((row) => String(row.seller_id || '')).filter(Boolean)));
   const [sellerProfilesResponse, sellerKycPostalResponse] = await Promise.all([
     sellerIds.length > 0
-      ? supabase.from('profiles').select('id, country_id').in('id', sellerIds)
+      ? backend.from('profiles').select('id, country_id').in('id', sellerIds)
       : Promise.resolve({ data: [], error: null }),
     sellerIds.length > 0
-      ? supabase.from('seller_kyc').select('seller_id, business_postal_code').in('seller_id', sellerIds)
+      ? backend.from('seller_kyc').select('seller_id, business_postal_code').in('seller_id', sellerIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
   const sellerProfileRows = (sellerProfilesResponse.data || []) as ProfileCountryRow[];
@@ -528,7 +515,7 @@ export async function calculateDestinationCheckoutPricing(input: {
   const destinationCountryId = destinationCountryRow?.id || null;
 
   if (destinationCountryId) {
-    const { data: countryPriceRows } = await supabase
+    const { data: countryPriceRows } = await backend
       .from('product_country_selling_prices')
       .select('product_id, selling_price')
       .in('product_id', productIds)
@@ -652,7 +639,7 @@ export async function calculateDestinationCheckoutPricing(input: {
     const cachedRows = podRateCardRowsCache.get(cacheKey);
     if (cachedRows) return cachedRows;
 
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('product_origin_destination_shipping_rates')
       .select('weight_band_unit, weight_band_from, weight_band_to, currency_code, standard_shipping_amount, standard_est_delivery_date, express_shipping_amount, express_est_delivery_date')
       .eq('product_origin_country_id', originCountryId)
@@ -1163,8 +1150,8 @@ export async function calculateDestinationCheckoutPricing(input: {
 
   // ── Fetch Shippo domestic live rates per seller ──
   {
-    const supabaseUrlBase = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-    const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    
+    
 
     await Promise.all(Array.from(shippoDomesticGroups.values()).map(async (sellerItems) => {
       if (sellerItems.length === 0) return;
@@ -1218,23 +1205,7 @@ export async function calculateDestinationCheckoutPricing(input: {
       }
 
       try {
-        const rateRes = await fetch(`${supabaseUrlBase}/functions/v1/shippo-rate`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(anonKey ? { apikey: anonKey, Authorization: `Bearer ${anonKey}` } : {}),
-          },
-          body: JSON.stringify({
-            from_country: originIso,
-            from_zip: pickupPostcode,
-            to_country: originIso,
-            to_zip: destinationPostalCode,
-            weight_g: Math.round(shipment.chargeableWeightKg * 1000),
-            length_cm: shipment.maxLengthCm,
-            width_cm: shipment.maxWidthCm,
-            height_cm: shipment.maxHeightCm,
-          }),
-        });
+        const rateRes: Response = await Promise.reject(new Error('Shipping rates are unavailable in this UI-only build.'));
 
         if (rateRes.ok) {
           const rateBody = await rateRes.json() as {
@@ -1322,8 +1293,8 @@ export async function calculateDestinationCheckoutPricing(input: {
   };
 
   {
-    const supabaseUrlBase = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-    const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    
+    
 
     // ── Non-Shippo-origin items → Shiprocket ──
     if (shiprocketOriginIntlItems.length > 0) {
@@ -1393,19 +1364,7 @@ export async function calculateDestinationCheckoutPricing(input: {
         const pickupPostcodeForIntl = firstItem.pickupPincode || kycPostalBySellerId.get(firstItem.sellerId) || '';
 
         try {
-          const rateRes = await fetch(`${supabaseUrlBase}/functions/v1/shiprocket-rate`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(anonKey ? { apikey: anonKey, Authorization: `Bearer ${anonKey}` } : {}),
-            },
-            body: JSON.stringify({
-              pickup_postcode: pickupPostcodeForIntl,
-              delivery_country: destCountryForShiprocket,
-              delivery_postcode: input.destinationPostalCode || '',
-              weight: shipment.chargeableWeightKg,
-            }),
-          });
+          const rateRes: Response = await Promise.reject(new Error('Shipping rates are unavailable in this UI-only build.'));
 
           if (!rateRes.ok) return;
 
@@ -1514,23 +1473,7 @@ export async function calculateDestinationCheckoutPricing(input: {
         const destPostcode = input.destinationPostalCode || '';
 
         try {
-          const rateRes = await fetch(`${supabaseUrlBase}/functions/v1/shippo-rate`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(anonKey ? { apikey: anonKey, Authorization: `Bearer ${anonKey}` } : {}),
-            },
-            body: JSON.stringify({
-              from_country: originIso,
-              from_zip: pickupPostcodeForShippo,
-              to_country: destIso || destCountryForShippo,
-              to_zip: destPostcode,
-              weight_g: Math.round(shipment.chargeableWeightKg * 1000),
-              length_cm: shipment.maxLengthCm,
-              width_cm: shipment.maxWidthCm,
-              height_cm: shipment.maxHeightCm,
-            }),
-          });
+          const rateRes: Response = await Promise.reject(new Error('Shipping rates are unavailable in this UI-only build.'));
 
           if (!rateRes.ok) return;
 

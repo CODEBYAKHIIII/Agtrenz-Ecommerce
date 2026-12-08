@@ -21,7 +21,7 @@ import {
   Loader2, RefreshCw, Search, Warehouse, CheckCircle2, AlertCircle, XCircle, Pencil,
   Send, MapPin, Phone, Mail, User as UserIcon, Clock, X, Save,
 } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { logger } from '../../../utils/logger';
 import { addPickupLocation } from '../../../lib/shiprocketOpsService';
 import { TableSkeleton } from '../../../components/common/Skeleton';
@@ -142,7 +142,7 @@ const AdminSellerWarehouses: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const { data, error: err } = await supabase
+      const { data, error: err } = await backend
         .from('seller_pickup_locations')
         .select(SELECT_COLUMNS)
         .order('created_at', { ascending: false });
@@ -185,7 +185,7 @@ const AdminSellerWarehouses: React.FC = () => {
     setRejectErr('');
     try {
       const now = new Date().toISOString();
-      const { error: upErr } = await supabase
+      const { error: upErr } = await backend
         .from('seller_pickup_locations')
         .update({
           status: 'rejected',
@@ -199,7 +199,7 @@ const AdminSellerWarehouses: React.FC = () => {
         .eq('id', rejectFor.id);
       if (upErr) throw new Error(upErr.message);
 
-      await supabase.from('notifications').insert({
+      await backend.from('notifications').insert({
         user_id: rejectFor.seller_id,
         type: 'warehouse_rejected',
         title: 'Warehouse Rejected',
@@ -250,7 +250,7 @@ const AdminSellerWarehouses: React.FC = () => {
       });
 
       if (result.error) {
-        await supabase
+        await backend
           .from('seller_pickup_locations')
           .update({
             last_sync_error: result.error,
@@ -269,7 +269,7 @@ const AdminSellerWarehouses: React.FC = () => {
         null;
 
       const now = new Date().toISOString();
-      await supabase
+      await backend
         .from('seller_pickup_locations')
         .update({
           status: 'synced',
@@ -286,7 +286,7 @@ const AdminSellerWarehouses: React.FC = () => {
         })
         .eq('id', row.id);
 
-      await supabase.from('notifications').insert({
+      await backend.from('notifications').insert({
         user_id: row.seller_id,
         type: 'warehouse_approved',
         title: 'Warehouse Approved',
@@ -337,7 +337,7 @@ const AdminSellerWarehouses: React.FC = () => {
     setEditSaving(true);
     setEditErr('');
     try {
-      const { error: upErr } = await supabase
+      const { error: upErr } = await backend
         .from('seller_pickup_locations')
         .update({ ...editDraft, updated_at: new Date().toISOString() })
         .eq('id', editFor.id);

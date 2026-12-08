@@ -13,6 +13,7 @@ logs
 .env.production
 .env.*.local
 .dev.vars
+.wrangler/
 /keys.md
 /pending-products-hsn.csv
 /cred.md

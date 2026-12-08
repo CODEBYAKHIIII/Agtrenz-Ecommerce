@@ -15,7 +15,7 @@ import {
   checkProductMissingFields,
 } from '../../../lib/productService';
 import { useCurrency } from '../../../contexts/CurrencyContext';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { TableSkeleton, ListSkeleton } from '../../../components/common/Skeleton';
 
 interface PaginationState {
@@ -141,7 +141,7 @@ export const ProductManagement: React.FC = () => {
   useEffect(() => {
     fetchProducts();
     fetchCategories().then(({ data }) => setCategoryList(data as { id: string; name: string }[]));
-    supabase
+    backend
       .from('countries')
       .select('id, country_name, country_code, iso2, currency_code')
       .eq('is_active', true)
@@ -154,7 +154,7 @@ export const ProductManagement: React.FC = () => {
         setCountryOptions((data || []) as CountryOption[]);
       });
 
-    supabase
+    backend
       .from('measurement_units')
       .select('id, code')
       .then(({ data, error: unitsError }) => {
@@ -186,12 +186,12 @@ export const ProductManagement: React.FC = () => {
       try {
         const [sellerRes, variantsRes] = await Promise.all([
           selectedProduct.seller_id
-            ? supabase.from('profiles')
+            ? backend.from('profiles')
                 .select('full_name, email, phone, shop_address, created_at, is_verified')
                 .eq('id', selectedProduct.seller_id)
                 .maybeSingle()
             : Promise.resolve({ data: null, error: null }),
-          supabase.from('product_variants')
+          backend.from('product_variants')
             .select('id, sku, variant_type, size, size_value, color, price, mrp, stock')
             .eq('product_id', productId)
             .order('created_at', { ascending: true }),
@@ -281,7 +281,7 @@ export const ProductManagement: React.FC = () => {
     setShowSellingPriceModal(true);
 
     const productId = product.productId || product.id;
-    const { data, error: countryPriceError } = await supabase
+    const { data, error: countryPriceError } = await backend
       .from('product_country_selling_prices')
       .select('id, country_id, selling_price, markup_percent, markup_mrp')
       .eq('product_id', productId)
@@ -509,7 +509,7 @@ export const ProductManagement: React.FC = () => {
     setSellingPriceError(null);
 
     // Step 1: Update products table (default_selling_price, currency, default_selling_country_id)
-    const { data: updatedProducts, error: updateProductError } = await supabase
+    const { data: updatedProducts, error: updateProductError } = await backend
       .from('products')
       .update({
         default_selling_price: parsedDefaultSellingPrice,
@@ -535,7 +535,7 @@ export const ProductManagement: React.FC = () => {
     }
 
     // Step 2: Load existing country price rows to diff
-    const { data: existingRows, error: existingRowsError } = await supabase
+    const { data: existingRows, error: existingRowsError } = await backend
       .from('product_country_selling_prices')
       .select('id, country_id')
       .eq('product_id', productId);
@@ -551,7 +551,7 @@ export const ProductManagement: React.FC = () => {
     const incomingCountryIds = new Set(normalizedRows.map((row) => row.country_id));
     const rowsToDelete = (existingRows || []).filter((row: any) => !incomingCountryIds.has(String(row.country_id)));
     if (rowsToDelete.length > 0) {
-      const { error: deleteError } = await supabase
+      const { error: deleteError } = await backend
         .from('product_country_selling_prices')
         .delete()
         .in('id', rowsToDelete.map((row: any) => row.id));
@@ -574,7 +574,7 @@ export const ProductManagement: React.FC = () => {
     }));
 
     if (rowsToUpsert.length > 0) {
-      const { data: upsertedRows, error: upsertError } = await supabase
+      const { data: upsertedRows, error: upsertError } = await backend
         .from('product_country_selling_prices')
         .upsert(rowsToUpsert, { onConflict: 'product_id,country_id,variant_id' })
         .select('id, country_id');

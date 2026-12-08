@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import logger from '../utils/logger';
 import { fetchExchangeRates, convertAmount, formatCurrency, isExchangeRateUnavailable, resolveCurrencyFromCountry } from '../utils/currency';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 
 interface CurrencyContextType {
   /** The user's active display currency (ISO 4217, e.g. "INR") */
@@ -62,7 +62,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       // Check if logged in
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await backend.auth.getSession();
 
         // Guest: wipe any stale manual currency choice so geo-detection runs freely.
         if (!session?.user) {
@@ -70,7 +70,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         if (session?.user) {
-          const { data: profile } = await supabase
+          const { data: profile } = await backend
             .from('profiles')
             .select('role, country_id, currency')
             .eq('id', session.user.id)
@@ -89,7 +89,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (role === 'seller') {
             let sellerCurrency = '';
 
-            const { data: kycRow } = await supabase
+            const { data: kycRow } = await backend
               .from('seller_kyc')
               .select('kyc_status, business_country, country')
               .eq('seller_id', session.user.id)
@@ -101,7 +101,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
 
             if (!sellerCurrency && profile?.country_id) {
-              const { data: country } = await supabase
+              const { data: country } = await backend
                 .from('countries')
                 .select('currency_code')
                 .eq('id', profile.country_id)
@@ -126,7 +126,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
           // Fallback: derive from profile country_id if currency column is empty
           if (!resolvedCurrency && profile?.country_id) {
-            const { data: country } = await supabase
+            const { data: country } = await backend
               .from('countries')
               .select('currency_code')
               .eq('id', profile.country_id)
@@ -140,7 +140,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
 
           // Buyer: default shipping address country (fallback if no profile country)
-          const { data: defaultAddress } = await supabase
+          const { data: defaultAddress } = await backend
             .from('user_addresses')
             .select('country')
             .eq('user_id', session.user.id)
@@ -172,7 +172,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     detectCurrency();
 
     // Re-detect when auth state changes (login / logout)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = backend.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) {
         // Logged out (guest) → re-run detection (uses location-based currency)
         detectCurrency();

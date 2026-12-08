@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff, Globe, ChevronDown, ArrowLeft } from 'lucide-react';
 import { validateEmail, validatePassword, validateFullName } from '../../utils/validation';
 import { AuthToast } from '../common/AuthToast';
@@ -64,7 +64,7 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
   useEffect(() => {
     const loadCountries = async () => {
       try {
-        const { data, error: fetchErr } = await supabase
+        const { data, error: fetchErr } = await backend
           .from('countries')
           .select('id, country_name, short_code, currency_code, dialing_code')
           .eq('is_active', true)

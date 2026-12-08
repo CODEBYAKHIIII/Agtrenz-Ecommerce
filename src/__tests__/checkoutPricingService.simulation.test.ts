@@ -62,8 +62,8 @@ function buildQuery(tableName: string) {
   return chain;
 }
 
-vi.mock('../lib/supabase', () => ({
-  supabase: {
+vi.mock('../lib/backend', () => ({
+  backend: {
     from: (tableName: string) => buildQuery(tableName),
     rpc: async (functionName: string) => ({
       data: hoisted.mockRpcRows[functionName] || [],

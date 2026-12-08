@@ -4,7 +4,7 @@ import { CheckCircle2, Package, MapPin, CreditCard, Phone, Mail, Truck, XCircle 
 import { useCart } from '../../contexts/CartContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { formatCurrency as fmtCurrency } from '../../utils/currency';
 import { formatFrontend12DigitId } from '../../utils/idFormatter';
 import { Header } from '../../components/layout/Header';
@@ -147,7 +147,7 @@ const OrderConfirmationPage: React.FC = () => {
         // Order recovery may complete after checkout returns from external auth,
         // so poll briefly before surfacing a delayed-confirmation message.
         for (let attempt = 0; attempt < 10; attempt += 1) {
-          let query = supabase
+          let query = backend
             .from('orders')
             .select('id, user_id, total_amount, status, payment_status, payment_intent_id, shipping_address, billing_address, created_at, updated_at, order_items(*)')
             .eq('payment_intent_id', paymentIntentFromUrl)

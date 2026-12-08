@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Pencil, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { TableSkeleton } from '../../../components/common/Skeleton';
 import { getSystemHealth } from '../../../lib/adminService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { confirmOnce } from '../../../utils/confirmOnce';
 
 type DataRow = Record<string, unknown>;
@@ -431,7 +431,7 @@ export const SettingsPage: React.FC = () => {
       const from = (page - 1) * ROWS_PER_PAGE;
       const to = from + ROWS_PER_PAGE - 1;
 
-      const { data, error: tableError, count } = await supabase
+      const { data, error: tableError, count } = await backend
         .from(selectedTable)
         .select('*', { count: 'exact' })
         .range(from, to);
@@ -471,7 +471,7 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     void loadRows(true);
 
-    const channel = supabase
+    const channel = backend
       .channel(`admin-settings-${selectedTable}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: selectedTable }, () => {
         void loadRows(false);
@@ -479,7 +479,7 @@ export const SettingsPage: React.FC = () => {
       .subscribe();
 
     return () => {
-      void supabase.removeChannel(channel);
+      void backend.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTable, page]);
@@ -515,7 +515,7 @@ export const SettingsPage: React.FC = () => {
 
     try {
       setSaving(true);
-      const { error: insertError } = await supabase.from(selectedTable).insert(payload);
+      const { error: insertError } = await backend.from(selectedTable).insert(payload);
       if (insertError) throw new Error(insertError.message || 'Insert failed');
       setSuccess(`New row added to ${selectedTable}.`);
       setTimeout(() => setSuccess(null), 2500);
@@ -548,7 +548,7 @@ export const SettingsPage: React.FC = () => {
     try {
       setSaving(true);
       const eqValue = editingKeyRaw ?? editingKeyValue;
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from(selectedTable)
         .update(payload)
         .eq(keyColumn, eqValue as never);
@@ -578,7 +578,7 @@ export const SettingsPage: React.FC = () => {
 
     try {
       setSaving(true);
-      const { error: deleteError } = await supabase
+      const { error: deleteError } = await backend
         .from(selectedTable)
         .delete()
         .eq(keyColumn, keyValue as never);

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 // ============================================================
 // SHIPPING DATA SERVICE — Supabase CRUD for shipping tables
@@ -58,7 +58,7 @@ export interface MeasurementUnit {
 // ---------- FETCH FUNCTIONS ----------
 
 export async function fetchDomesticCourierTypes() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('domestic_courier_type')
     .select('id, name')
     .order('name');
@@ -66,7 +66,7 @@ export async function fetchDomesticCourierTypes() {
 }
 
 export async function fetchDomesticShippingchargeTypes() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('domestic_shippingcharge_type')
     .select('id, name')
     .order('name');
@@ -74,7 +74,7 @@ export async function fetchDomesticShippingchargeTypes() {
 }
 
 export async function fetchInternationalCourierTypes() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('international_courier_type')
     .select('id, name')
     .order('name');
@@ -82,7 +82,7 @@ export async function fetchInternationalCourierTypes() {
 }
 
 export async function fetchCountries() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('countries')
     .select('id, country_name, country_code, short_code, currency_code, dialing_code, is_active')
     .eq('is_active', true)
@@ -91,7 +91,7 @@ export async function fetchCountries() {
 }
 
 export async function fetchStatesByCountryId(countryId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('states')
     .select('id, state_name, state_code, country_id, is_active')
     .eq('country_id', countryId)
@@ -101,7 +101,7 @@ export async function fetchStatesByCountryId(countryId: string) {
 }
 
 export async function fetchPackingTypes() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('packing_types')
     .select('id, code, name, description, is_active')
     .eq('is_active', true)
@@ -110,7 +110,7 @@ export async function fetchPackingTypes() {
 }
 
 export async function fetchMeasurementUnits(category?: 'weight' | 'dimension' | 'volume' | 'count') {
-  let query = supabase
+  let query = backend
     .from('measurement_units')
     .select('id, code, name, category, is_active')
     .eq('is_active', true);

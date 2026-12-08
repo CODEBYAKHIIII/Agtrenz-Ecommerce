@@ -20,7 +20,7 @@ import {
   requestReturn,
 } from '../../lib/orderService';
 import { notifyOrderEvent } from '../../lib/notificationService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { formatFrontend12DigitId, buildInvoiceNumber } from '../../utils/idFormatter';
 import { generateInvoicePdf } from '../../utils/invoicePdf';
 import type { InvoicePdfData, InvoiceLineItem } from '../../utils/invoicePdf';
@@ -258,7 +258,7 @@ export const MyOrders: React.FC = () => {
         const sellerNameMap = new Map<string, string>();
         if (allSellerIds.size > 0) {
           try {
-            const { data: profiles } = await supabase
+            const { data: profiles } = await backend
               .from('profiles')
               .select('id, full_name')
               .in('id', Array.from(allSellerIds));
@@ -377,7 +377,7 @@ export const MyOrders: React.FC = () => {
     let cancelled = false;
     (async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await backend
           .from('refund_requests')
           .select('id, refund_number, status, admin_note, stripe_refund_status, order_id')
           .in('order_id', ids);
@@ -502,7 +502,7 @@ export const MyOrders: React.FC = () => {
     }
     setActionLoading(`refund-${refundModal.orderId}`);
     try {
-      const { data, error } = await supabase.rpc('request_refund', {
+      const { data, error } = await backend.rpc('request_refund', {
         p_order_id: refundModal.orderRawId,
         p_reason: reason,
       });
@@ -548,7 +548,7 @@ export const MyOrders: React.FC = () => {
       let sellerAddress = '';
       let sellerContact = '';
       if (order.sellerId) {
-        const { data: sellerProfile } = await supabase
+        const { data: sellerProfile } = await backend
           .from('profiles')
           .select('full_name, phone, address')
           .eq('id', order.sellerId)
@@ -573,7 +573,7 @@ export const MyOrders: React.FC = () => {
 
       let productMetaMap = new Map<string, { sku: string | null; hsn_code: string | null }>();
       if (productIdsNeedingMeta.length > 0) {
-        const { data: products } = await supabase
+        const { data: products } = await backend
           .from('products')
           .select('id, sku, hsn_code')
           .in('id', productIdsNeedingMeta);
@@ -633,7 +633,7 @@ export const MyOrders: React.FC = () => {
     setActionLoading(`buyagain-${order.id}`);
     try {
       const productIds = order.items.map((item) => item.product_id);
-      const { data: products } = await supabase
+      const { data: products } = await backend
         .from('products')
         .select('*')
         .in('id', productIds);

@@ -2,11 +2,11 @@
  * Stripe client-side service
  *
  * Development: calls Vite dev middleware at /api/create-payment-intent
- * Production: calls Supabase Edge Function via supabase.functions.invoke()
+ * Production: calls Supabase Edge Function via backend.functions.invoke()
  */
 
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 // Singleton Stripe instance
 let stripePromise: Promise<Stripe | null> | null = null;
@@ -74,79 +74,9 @@ const extractFunctionErrorMessage = async (error: any): Promise<string> => {
  * - In production, calls the Supabase Edge Function
  */
 export async function createPaymentIntent(
-  params: CreatePaymentIntentParams
+  _params: CreatePaymentIntentParams
 ): Promise<PaymentIntentResult> {
-  const requestBody = { ...params };
-
-  if (import.meta.env.DEV) {
-    // Development: use Vite dev middleware
-    const res = await fetch('/api/create-payment-intent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Network error' }));
-      throw new Error(err.error || `HTTP ${res.status}`);
-    }
-
-    const result = await res.json();
-    if (!result?.clientSecret || !result?.paymentIntentId) {
-      throw new Error('Missing client secret or payment intent ID in dev response');
-    }
-    return result as PaymentIntentResult;
-  } else {
-    // Production: use Supabase Edge Function
-    // Force-refresh the session so the JWT is always fresh (WebViews cache aggressively)
-    const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-    if (refreshError || !session?.access_token) {
-      // Fallback: try getSession in case refreshSession fails but token is still valid
-      const { data: { session: fallbackSession } } = await supabase.auth.getSession();
-      if (!fallbackSession?.access_token) {
-        throw new Error('Authentication expired. Please log in again.');
-      }
-      const headers: Record<string, string> = {
-        Authorization: `Bearer ${fallbackSession.access_token}`,
-      };
-
-      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
-        body: requestBody,
-        headers,
-      });
-
-      if (error) {
-        const detailedMessage = await extractFunctionErrorMessage(error);
-        throw new Error(detailedMessage || 'Failed to create payment intent');
-      }
-
-      if (!data?.clientSecret || !data?.paymentIntentId) {
-        throw new Error(data?.error || 'Missing client secret or payment intent ID in response');
-      }
-
-      return data as PaymentIntentResult;
-    }
-
-    const headers: Record<string, string> = {
-      Authorization: `Bearer ${session.access_token}`,
-    };
-
-    const { data, error } = await supabase.functions.invoke('create-payment-intent', {
-      body: requestBody,
-      headers,
-    });
-
-    if (error) {
-      const detailedMessage = await extractFunctionErrorMessage(error);
-      throw new Error(detailedMessage || 'Failed to create payment intent');
-    }
-
-    if (!data?.clientSecret || !data?.paymentIntentId) {
-      throw new Error(data?.error || 'Missing client secret or payment intent ID in response');
-    }
-
-    return data as PaymentIntentResult;
-  }
+  throw new Error('Payments are unavailable in this UI-only build.');
 }
 
 /**

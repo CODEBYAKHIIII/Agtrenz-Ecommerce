@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   XCircle,
 } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { formatCurrency } from '../../../utils/currency';
 import { logger } from '../../../utils/logger';
 import { TableSkeleton } from '../../../components/common/Skeleton';
@@ -375,7 +375,7 @@ export const AccountsManagement: React.FC = () => {
 
       // Single source of truth: server-side RPC enforces admin role and
       // unifies orders + cancellations + manual_payouts into one feed.
-      const { data, error: rpcError } = await supabase.rpc('get_admin_transactions', {
+      const { data, error: rpcError } = await backend.rpc('get_admin_transactions', {
         p_from: fromTs,
         p_to: toTs,
       });
@@ -415,7 +415,7 @@ export const AccountsManagement: React.FC = () => {
     setPtLoading(true);
     setPtError(null);
     try {
-      const { data, error: rpcErr } = await supabase.rpc('get_admin_payment_transactions', {
+      const { data, error: rpcErr } = await backend.rpc('get_admin_payment_transactions', {
         p_from: startOfDay(ptDateFrom),
         p_to: endOfDay(ptDateTo),
       });
@@ -453,7 +453,7 @@ export const AccountsManagement: React.FC = () => {
     setOdLoading(true);
     setOdError(null);
     try {
-      const { data, error: rpcErr } = await supabase.rpc('get_admin_order_details', {
+      const { data, error: rpcErr } = await backend.rpc('get_admin_order_details', {
         p_from: startOfDay(odDateFrom),
         p_to: endOfDay(odDateTo),
       });
@@ -492,7 +492,7 @@ export const AccountsManagement: React.FC = () => {
     setRfLoading(true);
     setRfError(null);
     try {
-      const { data, error: rpcErr } = await supabase.rpc('get_admin_refund_requests', {
+      const { data, error: rpcErr } = await backend.rpc('get_admin_refund_requests', {
         p_status: rfStatusFilter === 'all' ? null : rfStatusFilter,
       });
       if (rpcErr) throw new Error(rpcErr.message);
@@ -535,7 +535,7 @@ export const AccountsManagement: React.FC = () => {
     setSpLoading(true);
     setSpError(null);
     try {
-      const { data, error: rpcErr } = await supabase.rpc('admin_get_seller_payouts', {
+      const { data, error: rpcErr } = await backend.rpc('admin_get_seller_payouts', {
         p_period_start: spCycle.start,
         p_period_end: spCycle.end,
       });
@@ -671,7 +671,7 @@ export const AccountsManagement: React.FC = () => {
       setSpError(null);
       setSpInfo(null);
       try {
-        const { error: rpcErr } = await supabase.rpc('admin_mark_seller_payout_paid', {
+        const { error: rpcErr } = await backend.rpc('admin_mark_seller_payout_paid', {
           p_cycle_code: b.cycleCode,
           p_seller_id: b.sellerId,
           p_currency: b.currency,
@@ -717,7 +717,7 @@ export const AccountsManagement: React.FC = () => {
       if (note === null) return;
       setRfActionId(request.id);
       try {
-        const { error: rpcErr } = await supabase.rpc('admin_review_refund_request', {
+        const { error: rpcErr } = await backend.rpc('admin_review_refund_request', {
           p_request_id: request.id,
           p_decision: decision,
           p_admin_note: note || null,
@@ -745,28 +745,7 @@ export const AccountsManagement: React.FC = () => {
 
       setRfActionId(request.id);
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const accessToken = sessionData.session?.access_token;
-        if (!accessToken) throw new Error('Not authenticated');
-
-        const supabaseUrl = (supabase as unknown as { supabaseUrl?: string }).supabaseUrl
-          || import.meta.env.VITE_SUPABASE_URL;
-        if (!supabaseUrl) throw new Error('Supabase URL not configured');
-
-        const resp = await fetch(`${supabaseUrl}/functions/v1/refund-payment`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ refund_request_id: request.id }),
-        });
-
-        const result = await resp.json().catch(() => ({}));
-        if (!resp.ok || result?.error) {
-          throw new Error(result?.error || `Refund failed (HTTP ${resp.status})`);
-        }
-        await fetchRefundRequests();
+        throw new Error('Refunds are unavailable because this UI-only build has no backend.');
       } catch (e) {
         logger.error(e as Error, { context: 'AccountsManagement.handlePayRefund' });
         setRfError((e as Error).message || 'Failed to issue Stripe refund');

@@ -9,7 +9,7 @@ import {
 } from '@stripe/react-stripe-js';
 import type { StripePaymentElementOptions } from '@stripe/stripe-js';
 import type { OrderData } from '../../types';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { formatCurrency as fmtCurrency } from '../../utils/currency';
 import {
   getStripe,
@@ -247,13 +247,13 @@ const callCreateOrderSecure = async (params: Record<string, unknown>) => {
     payload.p_country = destinationCountry;
   }
 
-  let result = await supabase.rpc('create_order_secure', payload);
+  let result = await backend.rpc('create_order_secure', payload);
 
   if (result.error && destinationCountry) {
     const message = String(result.error.message || '');
     if (shouldRetryCreateOrderWithoutCountry(message)) {
       const { p_country, ...legacyPayload } = payload;
-      result = await supabase.rpc('create_order_secure', legacyPayload);
+      result = await backend.rpc('create_order_secure', legacyPayload);
     }
   }
 
@@ -268,7 +268,7 @@ const waitForRecoveredOrder = async (
   const startedAt = Date.now();
 
   while (Date.now() - startedAt <= timeoutMs) {
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('orders')
       .select('id, status, payment_status')
       .eq('payment_intent_id', paymentIntentId)
@@ -452,7 +452,7 @@ const upsertCheckoutRecoverySnapshot = async ({
   userId: string;
   paymentIntentId: string;
   rpcParams: Record<string, unknown>;
-}) => supabase
+}) => backend
   .from('checkout_payment_snapshots')
   .upsert(
     {
@@ -976,7 +976,7 @@ const CheckoutForm: React.FC<
           removeTempPendingOrder(paymentIntentId);
 
           // Record payment
-          const { error: paymentRecordErr } = await supabase
+          const { error: paymentRecordErr } = await backend
             .from('payment_intents')
             .upsert(
               {
@@ -994,7 +994,7 @@ const CheckoutForm: React.FC<
 
           // Confirm payment server-side (sets payment_status='paid' securely)
           if (paymentIntent.status === 'succeeded') {
-            const { error: confirmPayErr } = await supabase.rpc('confirm_order_payment', {
+            const { error: confirmPayErr } = await backend.rpc('confirm_order_payment', {
               p_order_id: order.id,
               p_payment_intent_id: paymentIntentId,
             });
@@ -1639,7 +1639,7 @@ const Checkout: React.FC = () => {
     if (!checkoutData) return;
     const productIds = checkoutData.items.map((i) => i.productId);
     if (productIds.length === 0) return;
-    supabase.from('products').select('id, hsn_code, sku').in('id', productIds).then(({ data }) => {
+    backend.from('products').select('id, hsn_code, sku').in('id', productIds).then(({ data }) => {
       if (data) {
         setProductMeta(new Map(data.map((r: any) => [String(r.id), { sku: r.sku || null, hsn_code: r.hsn_code || null }])));
       }

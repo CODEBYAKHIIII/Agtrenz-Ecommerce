@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { convertAmount, fetchExchangeRates } from '../utils/currency';
 
 /** ISO 3166-1 alpha-3 → alpha-2 */
@@ -137,139 +137,8 @@ function extractErrorMessage(error: unknown): string {
   return '';
 }
 
-async function runOperation(action: ShiprocketOperation, payload: ShiprocketOpsRequest): Promise<ShiprocketOpsResult> {
-  if (!payload.sellerId?.trim()) {
-    return { data: null, error: 'sellerId is required' };
-  }
-
-  const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
-  const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const functionUrl = `${supabaseUrl}/functions/v1/shiprocket-ops`;
-
-  const invokeShiprocketOps = async (token: string) => {
-    try {
-      const response = await fetch(functionUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(anonKey ? { apikey: anonKey } : {}),
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          action,
-          sellerId: payload.sellerId,
-          orderId: payload.orderId,
-          requestData: payload.requestData || {},
-        }),
-      });
-
-      const text = await response.text();
-      let parsed: Record<string, unknown> = {};
-      if (text.trim()) {
-        try {
-          parsed = JSON.parse(text) as Record<string, unknown>;
-        } catch {
-          parsed = { error: text.trim() };
-        }
-      }
-
-      if (!response.ok) {
-        const message = String(parsed.error || parsed.message || `shiprocket-ops returned HTTP ${response.status}`).trim();
-        return {
-          data: null,
-          error: {
-            message,
-            context: { text: async () => text },
-          } as unknown,
-        };
-      }
-
-      return { data: parsed, error: null };
-    } catch (e) {
-      return {
-        data: null,
-        error: {
-          message: (e as Error).message || 'Failed to reach shiprocket-ops',
-        } as unknown,
-      };
-    }
-  };
-
-  const resolveValidAccessToken = async (): Promise<string> => {
-    const { data: sessionData } = await supabase.auth.getSession();
-    let token = String(sessionData.session?.access_token || '').trim();
-
-    const expiresAt = Number(sessionData.session?.expires_at || 0);
-    const now = Math.floor(Date.now() / 1000);
-    const shouldRefresh = !token || (expiresAt > 0 && expiresAt <= now + 60);
-
-    if (shouldRefresh) {
-      const { data: refreshedData, error: refreshErr } = await supabase.auth.refreshSession();
-      if (!refreshErr) {
-        token = String(refreshedData.session?.access_token || '').trim();
-      }
-    }
-
-    if (!token) return '';
-
-    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
-    if (!userErr && userData?.user?.id) return token;
-
-    const { data: refreshedData, error: secondRefreshErr } = await supabase.auth.refreshSession();
-    if (secondRefreshErr) return '';
-
-    const refreshedToken = String(refreshedData.session?.access_token || '').trim();
-    if (!refreshedToken) return '';
-
-    const { data: refreshedUserData, error: refreshedUserErr } = await supabase.auth.getUser(refreshedToken);
-    if (refreshedUserErr || !refreshedUserData?.user?.id) return '';
-
-    return refreshedToken;
-  };
-
-  let accessToken = await resolveValidAccessToken();
-  if (!accessToken) {
-    return { data: null, error: 'Session expired. Please login again and retry.' };
-  }
-
-  let { data, error } = await invokeShiprocketOps(accessToken);
-
-  if (error) {
-    const contextError = await extractEdgeFunctionContextError(error);
-    const combinedError = `${extractErrorMessage(error)} ${contextError}`.toLowerCase();
-    const shouldRetryWithFreshSession = combinedError.includes('invalid jwt')
-      || combinedError.includes('jwt')
-      || combinedError.includes('invalid authentication token')
-      || combinedError.includes('authentication token');
-
-    if (shouldRetryWithFreshSession) {
-      accessToken = await resolveValidAccessToken();
-      if (accessToken) {
-        const retryResult = await invokeShiprocketOps(accessToken);
-        data = retryResult.data;
-        error = retryResult.error;
-      }
-    }
-  }
-
-  if (error) {
-    const contextError = await extractEdgeFunctionContextError(error);
-    const normalizedError = normalizeEdgeFunctionError(extractErrorMessage(error), 'shiprocket-ops');
-    return {
-      data: null,
-      error: contextError || normalizedError,
-    };
-  }
-
-  const typed = data as { data?: unknown; error?: string };
-  if (typed?.error) {
-    return { data: null, error: typed.error };
-  }
-
-  return {
-    data: typed?.data || null,
-    error: null,
-  };
+async function runOperation(_action: ShiprocketOperation, _payload: ShiprocketOpsRequest): Promise<ShiprocketOpsResult> {
+  return { data: null, error: 'Backend is unavailable in this UI-only build.' };
 }
 
 // ─── Public API ────────────────────────────────────────────────
@@ -466,7 +335,7 @@ export async function createIntlShipmentFromOrder(
   overrideCourierId?: number,
 ): Promise<CreateIntlShipmentFromOrderResult> {
   // Idempotency: check if a non-cancelled shipment already exists for this order + seller
-  const { data: existingShipment } = await supabase
+  const { data: existingShipment } = await backend
     .from('shiprocket_shipments')
     .select('id, sr_order_id, sr_shipment_id, awb_number, label_url, status')
     .eq('order_id', orderId)
@@ -490,7 +359,7 @@ export async function createIntlShipmentFromOrder(
   }
 
   // 1. Fetch order with items
-  const { data: order, error: orderErr } = await supabase
+  const { data: order, error: orderErr } = await backend
     .from('orders')
     .select('*, order_items(*)')
     .eq('id', orderId)
@@ -520,11 +389,11 @@ export async function createIntlShipmentFromOrder(
   // 2. Fetch product details
   const productIds = [...new Set(allItems.map((i: any) => i.product_id).filter(Boolean))];
   const [productsResult, unitsResult] = await Promise.all([
-    supabase
+    backend
       .from('products')
       .select('id, name, sku, seller_id, hsn_code, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id')
       .in('id', productIds),
-    supabase
+    backend
       .from('measurement_units')
       .select('id, code')
       .eq('is_active', true),
@@ -643,14 +512,14 @@ export async function createIntlShipmentFromOrder(
   }
 
   // 5. Fetch seller KYC for billing/pickup info
-  const { data: kyc } = await supabase
+  const { data: kyc } = await backend
     .from('seller_kyc')
     .select('full_name, email, phone, business_street_address_1, business_city, business_postal_code, business_state, country')
     .eq('seller_id', sellerId)
     .maybeSingle();
 
   // 6. Fetch seller's pickup location name from seller_pickup_locations
-  const { data: pickupLoc } = await supabase
+  const { data: pickupLoc } = await backend
     .from('seller_pickup_locations')
     .select('pickup_location_name, pin_code')
     .eq('seller_id', sellerId)
@@ -872,7 +741,7 @@ export async function createDomesticShipmentFromOrder(
   overrideCourierId?: number,
 ): Promise<CreateDomesticShipmentFromOrderResult> {
   // Idempotency: check if a non-cancelled shipment already exists
-  const { data: existingShipment } = await supabase
+  const { data: existingShipment } = await backend
     .from('shiprocket_shipments')
     .select('id, sr_order_id, sr_shipment_id, awb_number, label_url, status')
     .eq('order_id', orderId)
@@ -894,7 +763,7 @@ export async function createDomesticShipmentFromOrder(
   }
 
   // 1. Fetch order with items
-  const { data: order, error: orderErr } = await supabase
+  const { data: order, error: orderErr } = await backend
     .from('orders')
     .select('*, order_items(*)')
     .eq('id', orderId)
@@ -922,11 +791,11 @@ export async function createDomesticShipmentFromOrder(
   // 2. Fetch product details
   const productIds = [...new Set(allItems.map((i: any) => i.product_id).filter(Boolean))];
   const [productsResult, unitsResult] = await Promise.all([
-    supabase
+    backend
       .from('products')
       .select('id, name, sku, seller_id, hsn_code, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id')
       .in('id', productIds),
-    supabase
+    backend
       .from('measurement_units')
       .select('id, code')
       .eq('is_active', true),
@@ -1021,14 +890,14 @@ export async function createDomesticShipmentFromOrder(
   if (totalWeightKg <= 0) return { srOrderId: null, srShipmentId: null, awbNumber: null, labelUrl: null, error: 'Products have no weight configured — cannot create shipment' };
 
   // 5. Fetch seller KYC for billing/pickup info
-  const { data: kyc } = await supabase
+  const { data: kyc } = await backend
     .from('seller_kyc')
     .select('full_name, email, phone, business_street_address_1, business_city, business_postal_code, business_state, country')
     .eq('seller_id', sellerId)
     .maybeSingle();
 
   // 6. Fetch seller's pickup location
-  const { data: pickupLoc } = await supabase
+  const { data: pickupLoc } = await backend
     .from('seller_pickup_locations')
     .select('pickup_location_name, pin_code')
     .eq('seller_id', sellerId)
@@ -1225,7 +1094,7 @@ export async function syncOrderToShiprocket(
   orderId: string,
 ): Promise<SyncOrderToShiprocketResult> {
   // Idempotency: if a non-cancelled shipment already exists, do not re-push.
-  const { data: existingShipment } = await supabase
+  const { data: existingShipment } = await backend
     .from('shiprocket_shipments')
     .select('id, sr_order_id, sr_shipment_id, status')
     .eq('order_id', orderId)
@@ -1245,7 +1114,7 @@ export async function syncOrderToShiprocket(
   }
 
   // 1. Fetch order with items
-  const { data: order, error: orderErr } = await supabase
+  const { data: order, error: orderErr } = await backend
     .from('orders')
     .select('*, order_items(*)')
     .eq('id', orderId)
@@ -1267,11 +1136,11 @@ export async function syncOrderToShiprocket(
   // 2. Fetch product details + measurement units
   const productIds = [...new Set(allItems.map((i: any) => i.product_id).filter(Boolean))];
   const [productsResult, unitsResult] = await Promise.all([
-    supabase
+    backend
       .from('products')
       .select('id, name, sku, seller_id, hsn_code, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id')
       .in('id', productIds),
-    supabase
+    backend
       .from('measurement_units')
       .select('id, code')
       .eq('is_active', true),
@@ -1380,13 +1249,13 @@ export async function syncOrderToShiprocket(
   if (totalWeightKg <= 0) return { srOrderId: null, srShipmentId: null, destination: isIntl ? 'international' : 'domestic', alreadySynced: false, error: 'Products have no weight configured — cannot sync to Shiprocket' };
 
   // 6. Seller KYC + pickup location
-  const { data: kyc } = await supabase
+  const { data: kyc } = await backend
     .from('seller_kyc')
     .select('full_name, email, phone, business_street_address_1, business_city, business_postal_code, business_state, country')
     .eq('seller_id', sellerId)
     .maybeSingle();
 
-  const { data: pickupLoc } = await supabase
+  const { data: pickupLoc } = await backend
     .from('seller_pickup_locations')
     .select('pickup_location_name, pin_code')
     .eq('seller_id', sellerId)

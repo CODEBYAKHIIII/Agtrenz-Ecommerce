@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Save, Trash2, Truck } from 'lucide-react';
 import { TableSkeleton } from '../../../components/common/Skeleton';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 
 const WEIGHT_UNITS = ['GM', 'KG', 'LB', 'OZ'] as const;
 
@@ -115,7 +115,7 @@ const ShippingManagementPage: React.FC = () => {
     setLoading(true);
     setError('');
 
-    const { data, error: fetchError } = await supabase
+    const { data, error: fetchError } = await backend
       .from('product_origin_destination_shipping_rates')
       .select('*')
       .order('product_origin_country_id', { ascending: true })
@@ -140,7 +140,7 @@ const ShippingManagementPage: React.FC = () => {
 
   useEffect(() => {
     const fetchCountries = async () => {
-      const { data, error: countriesError } = await supabase
+      const { data, error: countriesError } = await backend
         .from('countries')
         .select('id, country_code, country_name, currency_code')
         .eq('is_active', true)
@@ -244,7 +244,7 @@ const ShippingManagementPage: React.FC = () => {
       express_est_delivery_date: String(newRate.express_est_delivery_date).trim(),
     };
 
-    const { error: insertError } = await supabase
+    const { error: insertError } = await backend
       .from('product_origin_destination_shipping_rates')
       .insert(payload);
 
@@ -344,7 +344,7 @@ const ShippingManagementPage: React.FC = () => {
       express_est_delivery_date: expressEta,
     };
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await backend
       .from('product_origin_destination_shipping_rates')
       .update(updates)
       .eq('id', editingId);
@@ -367,7 +367,7 @@ const ShippingManagementPage: React.FC = () => {
     setError('');
     setSuccess('');
 
-    const { error: deleteError } = await supabase
+    const { error: deleteError } = await backend
       .from('product_origin_destination_shipping_rates')
       .delete()
       .eq('id', id);

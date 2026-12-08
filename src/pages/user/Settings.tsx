@@ -5,7 +5,7 @@ import { Footer } from '../../components/layout/Footer';
 import { Skeleton, FormSkeleton } from '../../components/common/Skeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { Settings as SettingsIcon, Lock, Mail, Bell, Eye, EyeOff, Loader2, Check } from 'lucide-react';
 import { PushNotificationSettings } from '../../components/settings/PushNotificationSettings';
 import { mergeNotificationPreferences } from '../../lib/notificationPreferences';
@@ -64,7 +64,7 @@ export const UserSettings: React.FC = () => {
         const userId = user?.id || currentAuthUser?.userId;
         if (!userId) return;
 
-        const { data, error } = await supabase
+        const { data, error } = await backend
           .from('profiles')
           .select('full_name, email, phone, notification_preferences')
           .eq('id', userId)
@@ -122,7 +122,7 @@ export const UserSettings: React.FC = () => {
       const userId = user?.id || currentAuthUser?.userId;
       if (!userId) throw new Error('User not authenticated');
 
-      const { error } = await supabase
+      const { error } = await backend
         .from('profiles')
         .update({
           full_name: settings.fullName.trim(),
@@ -173,7 +173,7 @@ export const UserSettings: React.FC = () => {
         return;
       }
 
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
+      const { error: verifyError } = await backend.auth.signInWithPassword({
         email,
         password: settings.currentPassword,
       });
@@ -184,7 +184,7 @@ export const UserSettings: React.FC = () => {
         return;
       }
 
-      const { error } = await supabase.auth.updateUser({
+      const { error } = await backend.auth.updateUser({
         password: settings.newPassword,
       });
 
@@ -216,7 +216,7 @@ export const UserSettings: React.FC = () => {
 
       // Read-merge-write: preserve any keys owned by other sections
       // (e.g. the push notification toggles below) instead of clobbering them.
-      const { data: existing, error: readError } = await supabase
+      const { data: existing, error: readError } = await backend
         .from('profiles')
         .select('notification_preferences')
         .eq('id', userId)
@@ -230,7 +230,7 @@ export const UserSettings: React.FC = () => {
         promotions: settings.promotions,
       };
 
-      const { error } = await supabase
+      const { error } = await backend
         .from('profiles')
         .update({ notification_preferences: merged })
         .eq('id', userId);

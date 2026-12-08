@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 export interface ResolvedLocation {
   place: string;
@@ -89,7 +89,7 @@ function alreadyDetectedThisSessionToday() {
 }
 
 async function fetchUserLocationCache(userId: string): Promise<ResolvedLocation | null> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('user_location_cache')
     .select('latitude, longitude, place, city, state, country, country_code, provider, resolved_at')
     .eq('user_id', userId)
@@ -111,7 +111,7 @@ async function fetchUserLocationCache(userId: string): Promise<ResolvedLocation 
 }
 
 async function saveUserLocationCache(userId: string, location: ResolvedLocation) {
-  await supabase.from('user_location_cache').upsert(
+  await backend.from('user_location_cache').upsert(
     {
       user_id: userId,
       latitude: roundTo3(location.latitude),
@@ -233,7 +233,7 @@ async function detectLocationByIP(): Promise<ResolvedLocation> {
 }
 
 async function reverseGeocode(latitude: number, longitude: number): Promise<ResolvedLocation> {
-  const { data, error } = await supabase.functions.invoke('reverse-geocode', {
+  const { data, error } = await backend.functions.invoke('reverse-geocode', {
     body: { latitude, longitude },
   });
 

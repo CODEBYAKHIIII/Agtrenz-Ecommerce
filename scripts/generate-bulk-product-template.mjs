@@ -3,67 +3,11 @@
  * Seller-friendly bulk listing Excel template (plain English).
  * Output: public/templates/BZEAD-Bulk-Product-Listing-Template.xlsx
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
 import ExcelJS from 'exceljs';
 
 const ABOUT_POINT_COUNT = 10;
 const SPEC_PAIR_COUNT = 6;
-
-async function loadLocalEnv() {
-  if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) return;
-  try {
-    const raw = await readFile(path.resolve(process.cwd(), '.env'), 'utf8');
-    for (const line of raw.split(/\r?\n/)) {
-      const t = line.trim();
-      if (!t || t.startsWith('#')) continue;
-      const i = t.indexOf('=');
-      if (i <= 0) continue;
-      const k = t.slice(0, i).trim();
-      const v = t.slice(i + 1).trim();
-      if (k && (process.env[k] == null || process.env[k] === '')) process.env[k] = v;
-    }
-  } catch {
-    // optional
-  }
-}
-
-async function fetchCategories() {
-  const url = process.env.VITE_SUPABASE_URL;
-  const key = process.env.VITE_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
-
-  const res = await fetch(
-    `${url}/rest/v1/categories?select=id,name,parent_id,level&order=level.asc,name.asc&limit=5000`,
-    { headers: { apikey: key, Authorization: `Bearer ${key}` } },
-  );
-  if (!res.ok) return [];
-  return res.json();
-}
-
-function buildCategoryPaths(rows) {
-  const l1 = rows.filter((r) => r.level === 1);
-  const paths = [];
-
-  for (const c1 of l1) {
-    const l2s = rows.filter((r) => r.parent_id === c1.id && r.level === 2);
-    if (!l2s.length) {
-      paths.push({ l1: c1.name, l2: '', l3: '' });
-      continue;
-    }
-    for (const c2 of l2s) {
-      const l3s = rows.filter((r) => r.parent_id === c2.id && r.level === 3);
-      if (!l3s.length) {
-        paths.push({ l1: c1.name, l2: c2.name, l3: '' });
-        continue;
-      }
-      for (const c3 of l3s) {
-        paths.push({ l1: c1.name, l2: c2.name, l3: c3.name });
-      }
-    }
-  }
-  return paths.sort((a, b) => `${a.l1}|${a.l2}|${a.l3}`.localeCompare(`${b.l1}|${b.l2}|${b.l3}`));
-}
 
 function buildProductHeaders() {
   const headers = [
@@ -222,9 +166,7 @@ const COLUMN_NOTES = {
 };
 
 async function main() {
-  await loadLocalEnv();
-  const categories = await fetchCategories();
-  const paths = buildCategoryPaths(categories);
+  const paths = [];
   const headers = buildProductHeaders();
 
   const wb = new ExcelJS.Workbook();
@@ -244,7 +186,7 @@ async function main() {
   if (paths.length) {
     paths.forEach((p) => wsCat.addRow([p.l1, p.l2, p.l3]));
   } else {
-    wsCat.addRow(['(Could not load categories — run npm run generate:bulk-template again)', '', '']);
+    wsCat.addRow(['Category data is not included in this UI-only build.', '', '']);
   }
   wsCat.getColumn(1).width = 28;
   wsCat.getColumn(2).width = 28;

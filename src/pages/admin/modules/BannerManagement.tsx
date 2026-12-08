@@ -7,7 +7,7 @@ import {
   updateBanner,
   deleteBanner,
 } from '../../../lib/adminService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import type { Banner } from '../../../types';
 
 /* ───────── banner image uploader ───────── */
@@ -32,13 +32,13 @@ function uploadBannerImage(file: File, type: 'hero' | 'ad' | 'video' = 'hero'): 
     const bucket = getBucketForType(type);
     const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
-    const { error } = await supabase.storage
+    const { error } = await backend.storage
       .from(bucket)
       .upload(path, file, { contentType: file.type });
 
     if (error) { reject(new Error(error.message)); return; }
 
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    const { data } = backend.storage.from(bucket).getPublicUrl(path);
     resolve({ publicUrl: data.publicUrl, bucket, path });
   });
 }
@@ -53,13 +53,13 @@ function uploadVideoFile(file: File): Promise<UploadResult> {
     const bucket = 'video-ads';
     const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
-    const { error } = await supabase.storage
+    const { error } = await backend.storage
       .from(bucket)
       .upload(path, file, { contentType: file.type, upsert: false });
 
     if (error) { reject(new Error(error.message)); return; }
 
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    const { data } = backend.storage.from(bucket).getPublicUrl(path);
     resolve({ publicUrl: data.publicUrl, bucket, path });
   });
 }
@@ -71,7 +71,7 @@ async function removeStorageFile(imageUrl: string) {
     const idx = imageUrl.indexOf(marker);
     if (idx !== -1) {
       const path = decodeURIComponent(imageUrl.slice(idx + marker.length));
-      await supabase.storage.from(bucket).remove([path]);
+      await backend.storage.from(bucket).remove([path]);
       return;
     }
   }
@@ -178,7 +178,7 @@ export default function BannerManagement() {
         }
       } catch (dbErr) {
         // DB failed — remove the already-uploaded file to avoid orphans
-        await supabase.storage.from(uploaded.bucket).remove([uploaded.path]);
+        await backend.storage.from(uploaded.bucket).remove([uploaded.path]);
         throw dbErr;
       }
       load();
@@ -270,7 +270,7 @@ export default function BannerManagement() {
         banner_type: 'video',
       });
       if (err) {
-        await supabase.storage.from(uploaded.bucket).remove([uploaded.path]);
+        await backend.storage.from(uploaded.bucket).remove([uploaded.path]);
         throw new Error(err);
       }
       setSuccess('Video ad uploaded');

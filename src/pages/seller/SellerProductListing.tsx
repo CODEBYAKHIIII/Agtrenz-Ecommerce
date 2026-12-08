@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import {
   fetchProducts as fetchProductsFromDB,
   createProduct,
@@ -351,7 +351,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
 
       let resolvedCountryId = '';
 
-      const { data: kycRow } = await supabase
+      const { data: kycRow } = await backend
         .from('seller_kyc')
         .select('kyc_status, business_country, country, business_postal_code, business_name, business_street_address_1, business_street_address_2, business_city, business_state')
         .eq('seller_id', sellerId)
@@ -361,7 +361,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
 
       const kycCountryName = String(kycRow?.business_country || kycRow?.country || '').trim();
       if (String(kycRow?.kyc_status || '').toLowerCase() === 'approved' && kycCountryName) {
-        const { data: countryByName } = await supabase
+        const { data: countryByName } = await backend
           .from('countries')
           .select('id, currency_code')
           .ilike('country_name', kycCountryName)
@@ -371,7 +371,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       }
 
       if (!resolvedCountryId) {
-        const { data: profile } = await supabase
+        const { data: profile } = await backend
           .from('profiles')
           .select('country_id')
           .eq('id', sellerId)
@@ -383,7 +383,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
 
       // If currency wasn't resolved from KYC query, look up from country_id
       if (!resolvedCurrencyCode) {
-        const { data: countryById } = await supabase
+        const { data: countryById } = await backend
           .from('countries')
           .select('currency_code')
           .eq('id', resolvedCountryId)
@@ -470,7 +470,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
           const productIds = allProducts.map((p: any) => String(p.id)).filter(Boolean);
 
           const variantsResponse = productIds.length > 0
-            ? await supabase.from('product_variants').select('product_id, stock').in('product_id', productIds).eq('variant_type', 'combination')
+            ? await backend.from('product_variants').select('product_id, stock').in('product_id', productIds).eq('variant_type', 'combination')
             : { data: [], error: null } as any;
 
           const variantAggByProduct = new Map<string, VariantStockAgg>();
@@ -566,7 +566,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       if (!isCreateFlow || !currentDraftId || !user?.id) return;
       if (hydratedDraftId === currentDraftId) return;
 
-      const { data: draftProduct, error: draftError } = await supabase
+      const { data: draftProduct, error: draftError } = await backend
         .from('products')
         .select('id, name, category, sub_category, product_type, hsn_code, brand, ingredients, directions, important_note, manufacturer_name, manufacturer_country, manufacturer_address, short_description, description, origin_country_id, currency, mrp, price, stock, sku, images, videos, is_cod_available, packing_type_id, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id, highlights, specifications, ships_internationally, item_condition')
         .eq('id', currentDraftId)
@@ -581,11 +581,11 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
         draftVariantsResponse,
         offersResponse,
       ] = await Promise.all([
-        supabase
+        backend
           .from('product_variants')
           .select('id, variant_type, size_system, size_value, size, color, color_hex, sku, price, mrp, stock, images, weight, weight_unit, length, width, height, dimension_unit')
           .eq('product_id', currentDraftId),
-        supabase
+        backend
           .from('offer_rules')
           .select('id, offer_type, buy_quantity, get_quantity, special_day_name, discount_percent, start_time, end_time, bundle_min_qty, bundle_discount')
           .eq('product_id', currentDraftId),
@@ -624,7 +624,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       const catIds = [draftProduct.category, draftProduct.sub_category, (draftProduct as any).product_type].filter(Boolean);
       let catSlugMap: Record<string, string> = {};
       if (catIds.length > 0) {
-        const { data: catRows } = await supabase
+        const { data: catRows } = await backend
           .from('categories')
           .select('id, slug')
           .in('id', catIds);
@@ -961,7 +961,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       // Resolve origin country name — if allCountries didn't have it, fetch from DB
       let originCountryName = selectedCountry?.country_name || '';
       if (!originCountryName && basicInfo.originCountryId) {
-        const { data: dbCountry } = await supabase
+        const { data: dbCountry } = await backend
           .from('countries')
           .select('country_name')
           .eq('id', basicInfo.originCountryId)
@@ -1114,7 +1114,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
         };
 
         // Save ships_internationally flag on the product
-        const { error: intlFlagErr } = await supabase
+        const { error: intlFlagErr } = await backend
           .from('products')
           .update({ ships_internationally: Boolean(domesticShipping.shipsInternationally) })
           .eq('id', productId);
@@ -1294,7 +1294,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
     setActionLoadingByProduct((prev) => ({ ...prev, [product.id]: 'out_of_stock' }));
 
     try {
-      const { error } = await supabase.rpc('mark_seller_product_out_of_stock', {
+      const { error } = await backend.rpc('mark_seller_product_out_of_stock', {
         p_product_id: product.id,
       });
       if (error) {
@@ -1366,16 +1366,16 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       offersRes,
       variantsRes,
     ] = await Promise.all([
-      supabase
+      backend
         .from('products')
         .select('name, short_description, description, images, image_url, videos, mrp, sku, origin_country_id, category, sub_category, product_type, packing_type_id, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id, highlights, specifications, manufacturer_name, manufacturer_country, manufacturer_address, ingredients, directions, important_note, ships_internationally')
         .eq('id', product.id)
         .maybeSingle(),
-      supabase
+      backend
         .from('offer_rules')
         .select('id, offer_type, buy_quantity, get_quantity, special_day_name, discount_percent, start_time, end_time, bundle_min_qty, bundle_discount, is_active')
         .eq('product_id', product.id),
-      supabase
+      backend
         .from('product_variants')
         .select('id, variant_type, size_system, size_value, size, color, color_hex, sku, price, mrp, stock, images')
         .eq('product_id', product.id),
@@ -1425,7 +1425,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
     let kycBusinessName = '';
     let kycBusinessAddress = '';
     if (sellerId) {
-      const { data: kyc } = await supabase
+      const { data: kyc } = await backend
         .from('seller_kyc')
         .select('business_name, business_street_address_1, business_street_address_2, business_city, business_state, business_postal_code, business_country')
         .eq('seller_id', sellerId)
@@ -1546,7 +1546,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
     // Resolve category slugs for variant theme
     const catIds = [productData?.category, productData?.sub_category, productData?.product_type].filter(Boolean);
     if (catIds.length > 0) {
-      const { data: catRows } = await supabase.from('categories').select('id, slug, name').in('id', catIds);
+      const { data: catRows } = await backend.from('categories').select('id, slug, name').in('id', catIds);
       const slugMap: Record<string, string> = {};
       const nameMap: Record<string, string> = {};
       if (catRows) for (const r of catRows) { slugMap[r.id] = r.slug; nameMap[r.id] = r.name; }
@@ -1564,7 +1564,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
 
     // Brand & HSN — best-effort fetch; tolerate missing columns
     try {
-      const { data: extra } = await supabase
+      const { data: extra } = await backend
         .from('products')
         .select('brand, hsn_code')
         .eq('id', product.id)
@@ -1738,7 +1738,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
 
     let dbComboFallback: Array<{ price: string; mrp: string; stock: string }> = [];
     if (!variantsFromForm) {
-      const { data: existingCombos } = await supabase
+      const { data: existingCombos } = await backend
         .from('product_variants')
         .select('price, mrp, stock')
         .eq('product_id', productId)
@@ -1897,8 +1897,8 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
           };
         });
 
-        await supabase.from('product_variants').delete().eq('product_id', productId);
-        const { error: variantInsertError } = await supabase.from('product_variants').insert(variantRows);
+        await backend.from('product_variants').delete().eq('product_id', productId);
+        const { error: variantInsertError } = await backend.from('product_variants').insert(variantRows);
         if (variantInsertError) {
           console.warn('Variant update failed:', variantInsertError.message);
         }
@@ -1932,7 +1932,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       }
 
       // Save ships_internationally flag
-      const { error: intlFlagErr } = await supabase
+      const { error: intlFlagErr } = await backend
         .from('products')
         .update({ ships_internationally: Boolean(editDomesticShipping.shipsInternationally) })
         .eq('id', productId);
@@ -2465,7 +2465,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
       setCreateFeedback(null);
 
       // Ensure shipping_type is 'shiprocket' and ships_internationally flag on the product row
-      const { error: shippingTypeErr } = await supabase
+      const { error: shippingTypeErr } = await backend
         .from('products')
         .update({ shipping_type: 'shiprocket', courier_partner: 'shiprocket', ships_internationally: Boolean(domesticShipping.shipsInternationally) })
         .eq('id', currentDraftId);

@@ -13,7 +13,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, BellOff, Check, Loader2, ShieldAlert } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import logger from '../../utils/logger';
 import { isOneSignalConfigured } from '../../lib/oneSignalConfig';
 import { useWebPushSubscription } from '../../hooks/useWebPushSubscription';
@@ -61,7 +61,7 @@ export const PushNotificationSettings: React.FC<PushNotificationSettingsProps> =
     if (!userId) return;
     (async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await backend
           .from('profiles')
           .select('notification_preferences')
           .eq('id', userId)
@@ -91,7 +91,7 @@ export const PushNotificationSettings: React.FC<PushNotificationSettingsProps> =
     try {
       // Read-merge-write so we never lose keys owned by other sections
       // (e.g. legacy email preferences edited in parallel).
-      const { data, error: readError } = await supabase
+      const { data, error: readError } = await backend
         .from('profiles')
         .select('notification_preferences')
         .eq('id', userId)
@@ -107,7 +107,7 @@ export const PushNotificationSettings: React.FC<PushNotificationSettingsProps> =
         push_system: next.push_system,
         push_promotions: next.push_promotions,
       };
-      const { error: writeError } = await supabase
+      const { error: writeError } = await backend
         .from('profiles')
         .update({ notification_preferences: merged })
         .eq('id', userId);

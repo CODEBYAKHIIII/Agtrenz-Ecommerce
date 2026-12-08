@@ -20,7 +20,7 @@ import { fetchProductsBySection } from '../lib/productService';
 /** Max products shown per homepage section row (Featured / Hot Deals / Trending). */
 const HOMEPAGE_SECTION_MAX = 100;
 import { useDestinationCountry } from '../hooks/useDestinationCountry';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 import type { Product } from '../types';
 
 const AdBanner: React.FC<{ src: string; alt: string; link?: string }> = ({ src, alt, link }) => {
@@ -216,7 +216,7 @@ export const BzeadHomePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    supabase
+    backend
       .from('banners')
       .select('id, title, image_url, link, ad_slot')
       .eq('is_active', true)

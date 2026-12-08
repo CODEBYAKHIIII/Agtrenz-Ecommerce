@@ -3,7 +3,7 @@ import logger from '../../utils/logger';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, CheckCircle, X, Trash2, Home, Briefcase, MapPin, Plus, Shield, User, Mail, Phone, Globe, Lock, Key, Download, Edit2, SlidersHorizontal, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { getUserAddresses } from '../../lib/adminService';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
@@ -110,7 +110,7 @@ export const Profile: React.FC = () => {
   useEffect(() => {
     const loadCountries = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await backend
           .from('countries')
           .select('id, country_name, country_code, short_code, iso2')
           .eq('is_active', true)
@@ -161,7 +161,7 @@ export const Profile: React.FC = () => {
           return;
         }
 
-        const { data, error: fetchError } = await supabase
+        const { data, error: fetchError } = await backend
           .from('profiles')
           .select('full_name, email, phone, country_id')
           .eq('id', userId)
@@ -174,7 +174,7 @@ export const Profile: React.FC = () => {
           let resolvedCountryId = '';
 
           try {
-            const { data: authData } = await supabase.auth.getUser();
+            const { data: authData } = await backend.auth.getUser();
             const authUser = authData?.user;
             const metaCountryId = String(authUser?.user_metadata?.country_id || '').trim();
             const metaFullName = String(authUser?.user_metadata?.full_name || user?.full_name || '').trim();
@@ -183,7 +183,7 @@ export const Profile: React.FC = () => {
 
             if (metaCountryId) {
               resolvedCountryId = metaCountryId;
-              const { data: countryRow } = await supabase
+              const { data: countryRow } = await backend
                 .from('countries')
                 .select('id, country_name')
                 .eq('id', metaCountryId)
@@ -195,7 +195,7 @@ export const Profile: React.FC = () => {
 
             // Best-effort backfill so future reads use profiles as source of truth.
             if (authUser?.id) {
-              await supabase
+              await backend
                 .from('profiles')
                 .upsert(
                   {
@@ -226,7 +226,7 @@ export const Profile: React.FC = () => {
           // Fallback: if profile has country_id but relation did not resolve, fetch country name directly
           if (resolvedCountryId && !resolvedCountry) {
             try {
-              const { data: countryRow } = await supabase
+              const { data: countryRow } = await backend
                 .from('countries')
                 .select('id, country_name')
                 .eq('id', resolvedCountryId)
@@ -241,11 +241,11 @@ export const Profile: React.FC = () => {
           // Fallback: if profile has no country_id, check auth metadata and try to backfill
           if (!resolvedCountryId) {
             try {
-              const { data: authData } = await supabase.auth.getUser();
+              const { data: authData } = await backend.auth.getUser();
               const metaCountryId = authData?.user?.user_metadata?.country_id;
               if (metaCountryId) {
                 // Resolve country name from the ID
-                const { data: countryRow } = await supabase
+                const { data: countryRow } = await backend
                   .from('countries')
                   .select('id, country_name')
                   .eq('id', metaCountryId)
@@ -254,7 +254,7 @@ export const Profile: React.FC = () => {
                   resolvedCountry = countryRow.country_name;
                   resolvedCountryId = countryRow.id;
                   // Backfill the profile so it won't be missing next time — verify with .select()
-                  await supabase
+                  await backend
                     .from('profiles')
                     .update({ country_id: metaCountryId })
                     .eq('id', userId)
@@ -325,7 +325,7 @@ export const Profile: React.FC = () => {
       // Guard: only apply once per lock ID to avoid infinite update loops
       if (countryLockAppliedRef.current === locationLockedCountryId) return;
 
-      const { error: updateError } = await supabase
+      const { error: updateError } = await backend
         .from('profiles')
         .update({ country_id: locationLockedCountryId })
         .eq('id', userId);
@@ -336,7 +336,7 @@ export const Profile: React.FC = () => {
       }
 
       countryLockAppliedRef.current = locationLockedCountryId;
-      await supabase.auth.updateUser({ data: { country_id: locationLockedCountryId } });
+      await backend.auth.updateUser({ data: { country_id: locationLockedCountryId } });
       setProfileData((prev) => ({
         ...prev,
         countryId: locationLockedCountryId,
@@ -383,7 +383,7 @@ export const Profile: React.FC = () => {
 
       if (field === 'country') {
         // Update country_id FK — use .select() to verify the row was actually updated
-        const { data: updatedRow, error: updateError } = await supabase
+        const { data: updatedRow, error: updateError } = await backend
           .from('profiles')
           .update({ country_id: trimmed })
           .eq('id', userId)
@@ -393,9 +393,9 @@ export const Profile: React.FC = () => {
         if (!updatedRow) throw new Error('Profile update returned no data — row may not exist or RLS blocked the write.');
 
         // Also sync country_id into auth user_metadata so the fallback always works
-        await supabase.auth.updateUser({ data: { country_id: trimmed } });
+        await backend.auth.updateUser({ data: { country_id: trimmed } });
 
-        const { data: selectedCountryRow, error: countryFetchError } = await supabase
+        const { data: selectedCountryRow, error: countryFetchError } = await backend
           .from('countries')
           .select('id, country_name')
           .eq('id', trimmed)
@@ -421,7 +421,7 @@ export const Profile: React.FC = () => {
         }
 
         const dbColumn = updateMap[field];
-        const { data: updatedRow, error: updateError } = await supabase
+        const { data: updatedRow, error: updateError } = await backend
           .from('profiles')
           .update({ [dbColumn]: trimmed })
           .eq('id', userId)

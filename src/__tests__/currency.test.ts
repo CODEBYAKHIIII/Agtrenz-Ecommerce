@@ -7,8 +7,8 @@ import {
   isExchangeRateUnavailable,
 } from '../utils/currency';
 
-// Mock supabase so DB queries fail immediately (no real network calls in tests)
-vi.mock('../lib/supabase', () => {
+// Mock backend so DB queries fail immediately (no real network calls in tests)
+vi.mock('../lib/backend', () => {
   const makeBuilder = (): any => {
     const p = Promise.resolve({ data: null, error: { message: 'DB unavailable in tests' } });
     return Object.assign(p, {
@@ -17,7 +17,7 @@ vi.mock('../lib/supabase', () => {
       not: () => makeBuilder(),
     });
   };
-  return { supabase: { from: () => makeBuilder() } };
+  return { backend: { from: () => makeBuilder() } };
 });
 
 afterEach(() => {

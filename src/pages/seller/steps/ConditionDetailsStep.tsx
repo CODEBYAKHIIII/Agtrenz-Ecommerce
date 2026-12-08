@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, X, Loader2 } from 'lucide-react';
 import type { ProductConditionDetails, ItemCondition } from '../../../types';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 
 export type ConditionDetailsData = Omit<ProductConditionDetails, 'id' | 'product_id'>;
 
@@ -67,9 +67,9 @@ const ConditionDetailsStep: React.FC<Props> = ({ data, onChange, itemCondition, 
     for (const file of Array.from(files)) {
       const ext = file.name.split('.').pop() || 'jpg';
       const path = `scratch-photos/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from('product-images').upload(path, file);
+      const { error } = await backend.storage.from('product-images').upload(path, file);
       if (!error) {
-        const { data: urlData } = supabase.storage.from('product-images').getPublicUrl(path);
+        const { data: urlData } = backend.storage.from('product-images').getPublicUrl(path);
         newUrls.push(urlData.publicUrl);
       }
     }

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 /* ═══════════════════════════════════════════════════════════════
    Category Service — CRUD for 3-level categories + HSN codes
@@ -43,7 +43,7 @@ function slugify(text: string): string {
 // `<base>`, `<base>-2`, `<base>-3`, ... based on slugs already in the table.
 async function generateUniqueSlug(base: string): Promise<string> {
   const safeBase = base || 'category';
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('categories')
     .select('slug')
     .or(`slug.eq.${safeBase},slug.like.${safeBase}-%`);
@@ -65,7 +65,7 @@ export async function fetchAllCategories(): Promise<Category[]> {
   let from = 0;
   // eslint-disable-next-line no-constant-condition
   while (true) {
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('categories')
       .select('*')
       .order('level', { ascending: true })
@@ -81,7 +81,7 @@ export async function fetchAllCategories(): Promise<Category[]> {
 }
 
 export async function fetchCategoriesByLevel(level: number, parentId?: string | null): Promise<Category[]> {
-  let query = supabase
+  let query = backend
     .from('categories')
     .select('*')
     .eq('level', level)
@@ -103,7 +103,7 @@ export async function fetchAllHsnCodes(): Promise<CategoryHsnCode[]> {
   let from = 0;
   // eslint-disable-next-line no-constant-condition
   while (true) {
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('category_hsn_codes')
       .select('*')
       .order('category_slug', { ascending: true })
@@ -132,7 +132,7 @@ export async function createCategory(input: {
   // read above and our write). The only unique constraint on categories is
   // categories_slug_key, so a 23505 here always means the slug collided.
   for (let attempt = 0; attempt < 4; attempt++) {
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('categories')
       .insert({ ...input, slug })
       .select()
@@ -149,7 +149,7 @@ export async function createHsnCode(input: {
   hsn_code: string;
   description: string;
 }): Promise<CategoryHsnCode> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('category_hsn_codes')
     .insert(input)
     .select()
@@ -170,7 +170,7 @@ export async function updateCategory(
   // Regenerating it on every rename silently orphaned the HSN row and broke
   // existing category links. Renames only change the display name.
   const payload: Record<string, unknown> = { ...input };
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('categories')
     .update(payload)
     .eq('id', id)
@@ -184,7 +184,7 @@ export async function updateHsnCode(
   id: string,
   input: Partial<Pick<CategoryHsnCode, 'hsn_code' | 'description'>>,
 ): Promise<CategoryHsnCode> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('category_hsn_codes')
     .update(input)
     .eq('id', id)
@@ -197,11 +197,11 @@ export async function updateHsnCode(
 /* ── Delete ──────────────────────────────────────────────────── */
 
 export async function deleteCategory(id: string): Promise<void> {
-  const { error } = await supabase.from('categories').delete().eq('id', id);
+  const { error } = await backend.from('categories').delete().eq('id', id);
   if (error) throw error;
 }
 
 export async function deleteHsnCode(id: string): Promise<void> {
-  const { error } = await supabase.from('category_hsn_codes').delete().eq('id', id);
+  const { error } = await backend.from('category_hsn_codes').delete().eq('id', id);
   if (error) throw error;
 }

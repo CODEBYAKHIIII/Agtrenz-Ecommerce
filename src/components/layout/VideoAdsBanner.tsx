@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Volume2, VolumeX } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { AdSenseSlot } from '../ads/AdSenseSlot';
 
 const ADSENSE_SLOT_HOME_FOOTER = (import.meta.env.VITE_ADSENSE_SLOT_HOME_FOOTER as string | undefined)?.trim() || '';
@@ -21,7 +21,7 @@ export const VideoAdsBanner: React.FC = () => {
   const [mediaFailed, setMediaFailed] = useState(false);
 
   useEffect(() => {
-    supabase
+    backend
       .from('banners')
       .select('id, title, video_url, is_active, position')
       .eq('is_active', true)

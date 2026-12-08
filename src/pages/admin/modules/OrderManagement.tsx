@@ -10,7 +10,7 @@ import { notifyOrderEvent } from '../../../lib/notificationService';
 import { createDomesticShipmentFromOrder as createShiprocketDomesticShipmentFromOrder, createIntlShipmentFromOrder as createShiprocketShipmentFromOrder, cancelOrder as cancelShiprocketOrder, cancelShipment as cancelShiprocketShipment, checkInternationalServiceability, resolveCountryToISO2, ndrReattempt, ndrReturnToOrigin, trackByAwb, syncAllActiveShipments, syncOrderToShiprocket } from '../../../lib/shiprocketOpsService';
 import { createShippoShipmentFromOrder, getShippingProvider, trackShipment as shippoTrackShipment, refundLabel as shippoRefundLabel, createReturnLabel as shippoCreateReturnLabel } from '../../../lib/shippoOpsService';
 import { useCurrency } from '../../../contexts/CurrencyContext';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { buildInvoiceNumber, formatFrontend12DigitId } from '../../../utils/idFormatter';
 import { generateInvoicePdf } from '../../../utils/invoicePdf';
 import { resolveCustomerLineTotal, resolveCustomerUnitPrice, sumCustomerOrderTotal } from '../../../lib/orderPricingViews';
@@ -104,7 +104,7 @@ export const OrderManagement: React.FC = () => {
 
   // Realtime: refresh on any orders change (admin sees all)
   useEffect(() => {
-    const channel = supabase
+    const channel = backend
       .channel('admin-orders-stream')
       .on(
         'postgres_changes',
@@ -112,7 +112,7 @@ export const OrderManagement: React.FC = () => {
         () => { fetchOrders(); }
       )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { backend.removeChannel(channel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -133,7 +133,7 @@ export const OrderManagement: React.FC = () => {
     if (Number.isNaN(bookingDate.getTime())) return 1;
 
     const monthStart = new Date(bookingDate.getFullYear(), bookingDate.getMonth(), 1).toISOString();
-    const { count } = await supabase
+    const { count } = await backend
       .from('orders')
       .select('id', { count: 'exact', head: true })
       .gte('created_at', monthStart)
@@ -180,7 +180,7 @@ export const OrderManagement: React.FC = () => {
         const paidByOrderId = new Map<string, { amount: number; currency: string }>();
         const orderIds = rawOrders.map((o: any) => String(o.id)).filter(Boolean);
         if (orderIds.length > 0) {
-          const { data: paymentRows } = await supabase
+          const { data: paymentRows } = await backend
             .from('payment_intents')
             .select('order_id, amount, currency, created_at')
             .in('order_id', orderIds)
@@ -203,7 +203,7 @@ export const OrderManagement: React.FC = () => {
         const addressById = new Map<string, any>();
         const defaultAddressByUserId = new Map<string, any>();
         if (profileIds.size > 0) {
-          const { data: profiles } = await supabase
+          const { data: profiles } = await backend
             .from('profiles')
             .select('id, full_name, email')
             .in('id', Array.from(profileIds));
@@ -212,7 +212,7 @@ export const OrderManagement: React.FC = () => {
             profileById.set(String(profile.id), profile);
           });
 
-          const { data: kycRows } = await supabase
+          const { data: kycRows } = await backend
             .from('seller_kyc')
             .select('seller_id, business_name, full_name, email, phone, business_street_address_1, business_street_address_2, business_city, business_state, business_postal_code, business_country')
             .in('seller_id', Array.from(profileIds));
@@ -221,7 +221,7 @@ export const OrderManagement: React.FC = () => {
             kycBySellerId.set(String(row.seller_id), row);
           });
 
-          const { data: addressRows } = await supabase
+          const { data: addressRows } = await backend
             .from('user_addresses')
             .select('id, user_id, full_name, phone_number, street_address_1, street_address_2, city, state, postal_code, country, is_default, created_at')
             .in('user_id', Array.from(profileIds));
@@ -248,7 +248,7 @@ export const OrderManagement: React.FC = () => {
         }
 
         if (shippingAddressIds.size > 0) {
-          const { data: selectedAddressRows } = await supabase
+          const { data: selectedAddressRows } = await backend
             .from('user_addresses')
             .select('id, user_id, full_name, phone_number, street_address_1, street_address_2, city, state, postal_code, country, is_default, created_at')
             .in('id', Array.from(shippingAddressIds));
@@ -430,7 +430,7 @@ export const OrderManagement: React.FC = () => {
         // (includes cancelled rows so the Recreate button stays visible after a failed recreate)
         const allOrderIds = enrichedOrders.map((o: any) => o.id);
         if (allOrderIds.length > 0) {
-          const { data: shipments } = await supabase
+          const { data: shipments } = await backend
             .from('shiprocket_shipments')
             .select('order_id, label_url, manifest_url, status, ndr_reason, ndr_action_required, awb_number, courier_name, sr_order_id, sr_shipment_id')
             .in('order_id', allOrderIds)
@@ -731,7 +731,7 @@ export const OrderManagement: React.FC = () => {
       }
 
       // Update order tracking_number with AWB
-      const { error: updateErr } = await supabase
+      const { error: updateErr } = await backend
         .from('orders')
         .update({ tracking_number: result.awbNumber })
         .eq('id', order.id);
@@ -783,7 +783,7 @@ export const OrderManagement: React.FC = () => {
       setError(null);
 
       // Get seller pickup pin code
-      const { data: pickupLoc } = await supabase
+      const { data: pickupLoc } = await backend
         .from('seller_pickup_locations')
         .select('pin_code')
         .eq('seller_id', orderSellerId)
@@ -815,11 +815,11 @@ export const OrderManagement: React.FC = () => {
       }
 
       const [productsResult, unitsResult] = await Promise.all([
-        supabase
+        backend
           .from('products')
           .select('id, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id')
           .in('id', itemProductIds),
-        supabase
+        backend
           .from('measurement_units')
           .select('id, code')
           .eq('is_active', true),
@@ -990,7 +990,7 @@ export const OrderManagement: React.FC = () => {
         return;
       }
       // Refresh shipment record for this order so subsequent UI reflects new state.
-      const { data: refreshed } = await supabase
+      const { data: refreshed } = await backend
         .from('shiprocket_shipments')
         .select('order_id, label_url, manifest_url, status, ndr_reason, ndr_action_required, awb_number, courier_name, sr_order_id, sr_shipment_id')
         .eq('order_id', order.id)
@@ -1032,7 +1032,7 @@ export const OrderManagement: React.FC = () => {
       }
 
       // Update order tracking_number with AWB
-      const { error: updateErr } = await supabase
+      const { error: updateErr } = await backend
         .from('orders')
         .update({ tracking_number: result.awbNumber })
         .eq('id', order.id);
@@ -1093,7 +1093,7 @@ export const OrderManagement: React.FC = () => {
       setRecreatingShiprocketShipmentId(order.id);
       setError(null);
 
-      const { data: existingShipment, error: existingShipmentErr } = await supabase
+      const { data: existingShipment, error: existingShipmentErr } = await backend
         .from('shiprocket_shipments')
         .select('id, sr_order_id, awb_number, status')
         .eq('order_id', order.id)
@@ -1133,7 +1133,7 @@ export const OrderManagement: React.FC = () => {
         }
       }
 
-      const { error: markCancelledErr } = await supabase
+      const { error: markCancelledErr } = await backend
         .from('shiprocket_shipments')
         .update({ status: 'cancelled' })
         .eq('order_id', order.id)
@@ -1147,7 +1147,7 @@ export const OrderManagement: React.FC = () => {
 
       // Reset tracking and ensure order stays in a shippable status (not cancelled)
       const prevStatus = ['new', 'accepted', 'processing', 'packed'].includes(order.status) ? order.status : 'processing';
-      const { error: resetTrackingErr } = await supabase
+      const { error: resetTrackingErr } = await backend
         .from('orders')
         .update({ tracking_number: null, status: prevStatus })
         .eq('id', order.id);
@@ -1171,7 +1171,7 @@ export const OrderManagement: React.FC = () => {
         return;
       }
 
-      const { error: updateErr } = await supabase
+      const { error: updateErr } = await backend
         .from('orders')
         .update({ tracking_number: createResult.awbNumber })
         .eq('id', order.id);
@@ -1210,7 +1210,7 @@ export const OrderManagement: React.FC = () => {
       }
 
       // Update order tracking_number
-      const { error: updateErr } = await supabase
+      const { error: updateErr } = await backend
         .from('orders')
         .update({ tracking_number: result.trackingNumber })
         .eq('id', order.id);
@@ -1293,7 +1293,7 @@ export const OrderManagement: React.FC = () => {
       const shipment = shipmentDetails[orderId];
       if (!shipment) {
         // Try fetching shipment directly
-        const { data: shipmentRow } = await supabase
+        const { data: shipmentRow } = await backend
           .from('shiprocket_shipments')
           .select('id, order_id, awb_number, seller_id')
           .eq('order_id', orderId)
@@ -1310,7 +1310,7 @@ export const OrderManagement: React.FC = () => {
           });
         }
         // Fetch events from DB
-        const { data: events } = await supabase
+        const { data: events } = await backend
           .from('shiprocket_tracking_events')
           .select('id, sr_status, sr_status_label, activity, location, event_at')
           .eq('shipment_id', shipmentRow.id)
@@ -1326,13 +1326,13 @@ export const OrderManagement: React.FC = () => {
         });
       }
       // Fetch shipment ID first, then events
-      const { data: shipmentRow } = await supabase
+      const { data: shipmentRow } = await backend
         .from('shiprocket_shipments')
         .select('id')
         .eq('order_id', orderId)
         .maybeSingle();
       if (shipmentRow) {
-        const { data: events } = await supabase
+        const { data: events } = await backend
           .from('shiprocket_tracking_events')
           .select('id, sr_status, sr_status_label, activity, location, event_at')
           .eq('shipment_id', shipmentRow.id)
@@ -1375,7 +1375,7 @@ export const OrderManagement: React.FC = () => {
       setTrackingLoading(orderId);
 
       // Look up carrier from shippo_shipments
-      const { data: shippoShipment } = await supabase
+      const { data: shippoShipment } = await backend
         .from('shippo_shipments')
         .select('id, courier_name, status')
         .eq('order_id', orderId)
@@ -1386,7 +1386,7 @@ export const OrderManagement: React.FC = () => {
       if (!shippoShipment?.courier_name) {
         // Fallback: show tracking events from DB only
         if (shippoShipment?.id) {
-          const { data: events } = await supabase
+          const { data: events } = await backend
             .from('shippo_tracking_events')
             .select('id, status, status_details, location, event_at')
             .eq('shipment_id', shippoShipment.id)
@@ -1415,7 +1415,7 @@ export const OrderManagement: React.FC = () => {
 
       // Fetch events from DB after refresh
       if (shippoShipment.id) {
-        const { data: events } = await supabase
+        const { data: events } = await backend
           .from('shippo_tracking_events')
           .select('id, status, status_details, location, event_at')
           .eq('shipment_id', shippoShipment.id)
@@ -1446,7 +1446,7 @@ export const OrderManagement: React.FC = () => {
     try {
       setRefundingLabelId(order.id);
 
-      const { data: shippoShipment } = await supabase
+      const { data: shippoShipment } = await backend
         .from('shippo_shipments')
         .select('shippo_transaction_id')
         .eq('order_id', order.id)
@@ -1525,7 +1525,7 @@ export const OrderManagement: React.FC = () => {
 
     let productMetaMap = new Map<string, { sku: string | null; hsn_code: string | null }>();
     if (productIdsNeedingMeta.length > 0) {
-      const { data: products } = await supabase
+      const { data: products } = await backend
         .from('products')
         .select('id, sku, hsn_code')
         .in('id', productIdsNeedingMeta);

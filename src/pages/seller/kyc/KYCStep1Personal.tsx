@@ -4,7 +4,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { FormSkeleton } from '../../../components/common/Skeleton';
 
 interface PersonalData {
@@ -58,8 +58,8 @@ const KYCStep1Personal: React.FC<Props> = ({ sellerId, initialData, onSaveNext, 
     (async () => {
       try {
         const [profileRes, countriesRes] = await Promise.all([
-          supabase.from('profiles').select('full_name, email, phone, country_id').eq('id', sellerId).single(),
-          supabase.from('countries').select('id, country_name, country_code').eq('is_active', true).order('country_name'),
+          backend.from('profiles').select('full_name, email, phone, country_id').eq('id', sellerId).single(),
+          backend.from('countries').select('id, country_name, country_code').eq('is_active', true).order('country_name'),
         ]);
 
         const p = profileRes.data;
@@ -103,7 +103,7 @@ const KYCStep1Personal: React.FC<Props> = ({ sellerId, initialData, onSaveNext, 
     setSaving(true);
     try {
       // Sync editable fields back to profile
-      await supabase.from('profiles').update({
+      await backend.from('profiles').update({
         full_name: form.full_name.trim(),
         phone: form.phone.trim(),
         country_id: form.country_id,

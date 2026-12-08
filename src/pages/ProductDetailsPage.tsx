@@ -23,7 +23,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { fetchPublicProductPrices } from '../lib/pricingService';
 import { useDestinationCountry } from '../hooks/useDestinationCountry';
 import { useDeliveryEstimate } from '../hooks/useDeliveryEstimate';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 import { flyToCart, getCartTarget } from '../utils/flyToCart';
 import { buildAppRedirect } from '../utils/authEnv';
 import { shareProduct } from '../utils/shareProduct';
@@ -214,7 +214,7 @@ const ProductDetailsPage: React.FC = () => {
             productType: data.product_type,
           }),
           data.package_weight_unit_id
-            ? supabase.from('measurement_units').select('code, name').eq('id', data.package_weight_unit_id).maybeSingle()
+            ? backend.from('measurement_units').select('code, name').eq('id', data.package_weight_unit_id).maybeSingle()
             : Promise.resolve({ data: null } as any),
         ]);
 

@@ -1,5 +1,5 @@
 
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { sanitizeSearchQuery } from '../utils/validation';
 
 // ============================================================
@@ -18,7 +18,7 @@ export async function getAllSellers(options?: {
     ? '*, seller_kyc!inner(kyc_status, business_name), products(count)'
     : '*, seller_kyc(kyc_status, business_name), products(count)';
 
-  let query = supabase
+  let query = backend
     .from('profiles')
     .select(selectCols, { count: 'exact' })
     .eq('role', 'seller')
@@ -68,7 +68,7 @@ export async function updateSellerKYC(
   status: string,
   reason?: string
 ) {
-  const { data, error } = await supabase.rpc('admin_update_seller_kyc', {
+  const { data, error } = await backend.rpc('admin_update_seller_kyc', {
     p_seller_id: sellerId,
     p_status: status,
     p_reason: reason || null,
@@ -82,7 +82,7 @@ export async function updateSellerBadge(
   sellerId: string,
   badge: string
 ) {
-  const { error } = await supabase.rpc('admin_update_seller_badge', {
+  const { error } = await backend.rpc('admin_update_seller_badge', {
     p_seller_id: sellerId,
     p_badge: badge,
   });
@@ -97,7 +97,7 @@ export async function getAllUsers(options?: {
   offset?: number;
   search?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('profiles')
     .select('*', { count: 'exact' })
     .eq('role', 'user')
@@ -119,7 +119,7 @@ export async function getAllUsers(options?: {
 }
 
 export async function banUser(userId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('profiles')
     .update({ is_banned: true })
     .eq('id', userId);
@@ -127,7 +127,7 @@ export async function banUser(userId: string) {
 }
 
 export async function unbanUser(userId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('profiles')
     .update({ is_banned: false })
     .eq('id', userId);
@@ -135,7 +135,7 @@ export async function unbanUser(userId: string) {
 }
 
 export async function deleteUser(userId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('profiles')
     .delete()
     .eq('id', userId);
@@ -149,7 +149,7 @@ export async function getAllOrders(options?: {
   offset?: number;
   status?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('orders')
     .select('*, order_items(*)', { count: 'exact' })
     .order('created_at', { ascending: false });
@@ -165,7 +165,7 @@ export async function getAllOrders(options?: {
 }
 
 export async function updateOrderStatus(orderId: string, status: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('orders')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', orderId);
@@ -177,7 +177,7 @@ export async function processRefund(
   amount: number,
   reason?: string
 ) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('payment_refunds')
     .insert({
       order_id: orderId,
@@ -189,7 +189,7 @@ export async function processRefund(
     .single();
 
   if (!error) {
-    await supabase
+    await backend
       .from('orders')
       .update({ status: 'refunded' })
       .eq('id', orderId);
@@ -209,7 +209,7 @@ export async function getAllComplaints(options?: {
   offset?: number;
   status?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('complaints')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
@@ -229,7 +229,7 @@ export async function updateComplaintStatus(
   status: string,
   resolution?: string
 ) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('complaints')
     .update({
       status,
@@ -247,7 +247,7 @@ export async function getAllReviews(options?: {
   offset?: number;
   flagged?: boolean;
 }) {
-  let query = supabase
+  let query = backend
     .from('reviews')
     .select('*, profiles:user_id(full_name, email)', { count: 'exact' })
     .order('created_at', { ascending: false });
@@ -265,7 +265,7 @@ export async function getAllReviews(options?: {
 }
 
 export async function flagReview(reviewId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('reviews')
     .update({ is_flagged: true })
     .eq('id', reviewId);
@@ -273,7 +273,7 @@ export async function flagReview(reviewId: string) {
 }
 
 export async function deleteReview(reviewId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('reviews')
     .delete()
     .eq('id', reviewId);
@@ -283,7 +283,7 @@ export async function deleteReview(reviewId: string) {
 // ---------- BANNERS ----------
 
 export async function getAllBanners() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('banners')
     .select('*')
     .order('position', { ascending: true });
@@ -300,7 +300,7 @@ export async function createBanner(banner: {
   video_url?: string;
   ad_slot?: number;
 }) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('banners')
     .insert(banner)
     .select()
@@ -312,7 +312,7 @@ export async function updateBanner(
   bannerId: string,
   updates: Partial<Pick<import('../types').Banner, 'title' | 'image_url' | 'link' | 'is_active' | 'position' | 'banner_type' | 'video_url' | 'ad_slot'>>
 ) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('banners')
     .update(updates)
     .eq('id', bannerId)
@@ -322,7 +322,7 @@ export async function updateBanner(
 }
 
 export async function deleteBanner(bannerId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('banners')
     .delete()
     .eq('id', bannerId);
@@ -332,7 +332,7 @@ export async function deleteBanner(bannerId: string) {
 // ---------- PROMOTIONS ----------
 
 export async function getAllPromotions() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('promotions')
     .select('*')
     .order('created_at', { ascending: false });
@@ -340,7 +340,7 @@ export async function getAllPromotions() {
 }
 
 export async function createPromotion(promo: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('promotions')
     .insert(promo)
     .select()
@@ -352,7 +352,7 @@ export async function updatePromotion(
   promoId: string,
   updates: Record<string, unknown>
 ) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('promotions')
     .update(updates)
     .eq('id', promoId)
@@ -362,7 +362,7 @@ export async function updatePromotion(
 }
 
 export async function deletePromotion(promoId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('promotions')
     .delete()
     .eq('id', promoId);
@@ -381,11 +381,11 @@ export async function getAccountSummary(options?: {
     p_start_date: options?.startDate || null,
     p_end_date: options?.endDate || null,
   };
-  const { data, error } = await supabase.rpc('get_account_summary_safe', rpcParams);
+  const { data, error } = await backend.rpc('get_account_summary_safe', rpcParams);
 
   if (error || !data) {
     // Fallback: client-side computation
-    let fallbackQuery = supabase
+    let fallbackQuery = backend
       .from('orders')
       .select('product_subtotal, total_amount, platform_fee, seller_earning, shipping_charge, actual_shipping_cost, platform_shipping_margin, status, payment_status, created_at');
 
@@ -445,7 +445,7 @@ export async function getDaybook(options?: {
   startDate?: string;
   endDate?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('daybook_entries')
     .select('*', { count: 'exact' })
     .order('entry_date', { ascending: false });
@@ -465,7 +465,7 @@ export async function getBankBook(options?: {
   limit?: number;
   offset?: number;
 }) {
-  let query = supabase
+  let query = backend
     .from('bank_book_entries')
     .select('*', { count: 'exact' })
     .order('entry_date', { ascending: false });
@@ -479,7 +479,7 @@ export async function getBankBook(options?: {
 }
 
 export async function getAccountHeads() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('account_heads')
     .select('*')
     .order('name');
@@ -490,7 +490,7 @@ export async function getExpenses(options?: {
   limit?: number;
   offset?: number;
 }) {
-  let query = supabase
+  let query = backend
     .from('expense_entries')
     .select('*', { count: 'exact' })
     .order('expense_date', { ascending: false });
@@ -507,7 +507,7 @@ export async function getSellerPayouts(options?: {
   limit?: number;
   offset?: number;
 }) {
-  let query = supabase
+  let query = backend
     .from('seller_payouts')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
@@ -521,7 +521,7 @@ export async function getSellerPayouts(options?: {
 }
 
 export async function getMembershipPlans() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('membership_plans')
     .select('*')
     .order('price');
@@ -529,7 +529,7 @@ export async function getMembershipPlans() {
 }
 
 export async function getPlatformCosts() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_costs')
     .select('*')
     .order('created_at', { ascending: false });
@@ -537,7 +537,7 @@ export async function getPlatformCosts() {
 }
 
 export async function getPlatformCommissionRules() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_commission_rules')
     .select('id, country_id, from_price, to_price, charge_percent, extra_charge, is_active, created_at, updated_at, countries:country_id(country_name, country_code)')
     .order('created_at', { ascending: false });
@@ -547,7 +547,7 @@ export async function getPlatformCommissionRules() {
 // ---------- ACCOUNTS CUD ----------
 
 export async function createExpense(expense: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('expense_entries')
     .insert(expense)
     .select()
@@ -556,7 +556,7 @@ export async function createExpense(expense: Record<string, unknown>) {
 }
 
 export async function updateExpense(id: string, updates: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('expense_entries')
     .update(updates)
     .eq('id', id)
@@ -566,7 +566,7 @@ export async function updateExpense(id: string, updates: Record<string, unknown>
 }
 
 export async function deleteExpense(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('expense_entries')
     .delete()
     .eq('id', id);
@@ -574,7 +574,7 @@ export async function deleteExpense(id: string) {
 }
 
 export async function createAccountHead(head: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('account_heads')
     .insert(head)
     .select()
@@ -583,7 +583,7 @@ export async function createAccountHead(head: Record<string, unknown>) {
 }
 
 export async function updateAccountHead(id: string, updates: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('account_heads')
     .update(updates)
     .eq('id', id)
@@ -593,7 +593,7 @@ export async function updateAccountHead(id: string, updates: Record<string, unkn
 }
 
 export async function deleteAccountHead(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('account_heads')
     .delete()
     .eq('id', id);
@@ -601,7 +601,7 @@ export async function deleteAccountHead(id: string) {
 }
 
 export async function createMembershipPlan(plan: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('membership_plans')
     .insert(plan)
     .select()
@@ -610,7 +610,7 @@ export async function createMembershipPlan(plan: Record<string, unknown>) {
 }
 
 export async function updateMembershipPlan(id: string, updates: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('membership_plans')
     .update(updates)
     .eq('id', id)
@@ -620,7 +620,7 @@ export async function updateMembershipPlan(id: string, updates: Record<string, u
 }
 
 export async function deleteMembershipPlan(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('membership_plans')
     .delete()
     .eq('id', id);
@@ -628,7 +628,7 @@ export async function deleteMembershipPlan(id: string) {
 }
 
 export async function createPlatformCost(cost: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_costs')
     .insert(cost)
     .select()
@@ -637,7 +637,7 @@ export async function createPlatformCost(cost: Record<string, unknown>) {
 }
 
 export async function updatePlatformCost(id: string, updates: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_costs')
     .update(updates)
     .eq('id', id)
@@ -647,7 +647,7 @@ export async function updatePlatformCost(id: string, updates: Record<string, unk
 }
 
 export async function deletePlatformCost(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('platform_costs')
     .delete()
     .eq('id', id);
@@ -655,7 +655,7 @@ export async function deletePlatformCost(id: string) {
 }
 
 export async function createPlatformCommissionRule(rule: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_commission_rules')
     .insert(rule)
     .select('id, country_id, from_price, to_price, charge_percent, extra_charge, is_active, created_at, updated_at, countries:country_id(country_name, country_code)')
@@ -664,7 +664,7 @@ export async function createPlatformCommissionRule(rule: Record<string, unknown>
 }
 
 export async function updatePlatformCommissionRule(id: string, updates: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_commission_rules')
     .update(updates)
     .eq('id', id)
@@ -674,7 +674,7 @@ export async function updatePlatformCommissionRule(id: string, updates: Record<s
 }
 
 export async function deletePlatformCommissionRule(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('platform_commission_rules')
     .delete()
     .eq('id', id);
@@ -682,7 +682,7 @@ export async function deletePlatformCommissionRule(id: string) {
 }
 
 export async function approveSellerPayout(id: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_payouts')
     .update({ status: 'approved', processed_at: new Date().toISOString() })
     .eq('id', id)
@@ -699,7 +699,7 @@ export async function getPlatformTransactions(options?: {
   type?: string;
   search?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('platform_transactions')
     .select('*', { count: 'exact' })
     .order('txn_date', { ascending: false });
@@ -720,7 +720,7 @@ export async function getPlatformTransactions(options?: {
 }
 
 export async function createPlatformTransaction(txn: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('platform_transactions')
     .insert(txn)
     .select()
@@ -738,7 +738,7 @@ export async function getDailyProfitBreakup(options?: {
     p_start_date: options?.startDate || null,
     p_end_date: options?.endDate || null,
   };
-  const { data, error } = await supabase.rpc('get_daily_profit_breakup', rpcParams);
+  const { data, error } = await backend.rpc('get_daily_profit_breakup', rpcParams);
   if (error) {
     return { data: null, error: error.message };
   }
@@ -746,7 +746,7 @@ export async function getDailyProfitBreakup(options?: {
 }
 
 export async function getSellerPayoutSummary() {
-  const { data, error } = await supabase.rpc('get_seller_payout_summary');
+  const { data, error } = await backend.rpc('get_seller_payout_summary');
   if (error) {
     return { data: null, error: error.message };
   }
@@ -758,7 +758,7 @@ export async function getSellerPayoutsDetailed(options?: {
   offset?: number;
   status?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('seller_payouts')
     .select(`
       *,
@@ -782,7 +782,7 @@ export async function getSellerPayoutsDetailed(options?: {
 }
 
 export async function getSettlementRecords() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_settlements')
     .select('*')
     .order('created_at', { ascending: false })
@@ -791,7 +791,7 @@ export async function getSettlementRecords() {
 }
 
 export async function getExpensesByCategory() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('expense_entries')
     .select('category, amount')
     .order('expense_date', { ascending: false });
@@ -816,7 +816,7 @@ export async function getOrdersForAccounts(options?: {
   status?: string;
   search?: string;
 }) {
-  let query = supabase
+  let query = backend
     .from('orders')
     .select(`
       id, order_number, created_at, status, payment_status, payment_method,
@@ -854,7 +854,7 @@ export async function getOrdersForAccounts(options?: {
 
   let profileMap: Record<string, string> = {};
   if (allIds.length > 0) {
-    const { data: profiles } = await supabase
+    const { data: profiles } = await backend
       .from('profiles')
       .select('id, full_name')
       .in('id', allIds);
@@ -872,7 +872,7 @@ export async function getOrdersForAccounts(options?: {
 
 /* ───── Sellers list (for filter dropdown) ───── */
 export async function getSellersList() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('profiles')
     .select('id, full_name')
     .eq('role', 'seller')
@@ -883,7 +883,7 @@ export async function getSellersList() {
 // ---------- PRODUCT VARIANTS ----------
 
 export async function getProductVariants(productId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_variants')
     .select('*')
     .eq('product_id', productId)
@@ -892,7 +892,7 @@ export async function getProductVariants(productId: string) {
 }
 
 export async function createProductVariant(variant: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_variants')
     .insert(variant)
     .select()
@@ -901,7 +901,7 @@ export async function createProductVariant(variant: Record<string, unknown>) {
 }
 
 export async function updateProductVariant(id: string, updates: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_variants')
     .update(updates)
     .eq('id', id)
@@ -911,7 +911,7 @@ export async function updateProductVariant(id: string, updates: Record<string, u
 }
 
 export async function deleteProductVariant(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('product_variants')
     .delete()
     .eq('id', id);
@@ -919,7 +919,7 @@ export async function deleteProductVariant(id: string) {
 }
 
 export async function getProductColors() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_colors')
     .select('*')
     .order('name');
@@ -927,7 +927,7 @@ export async function getProductColors() {
 }
 
 export async function createProductColor(color: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_colors')
     .insert(color)
     .select()
@@ -938,7 +938,7 @@ export async function createProductColor(color: Record<string, unknown>) {
 // ---------- ADMIN USERS ----------
 
 export async function getAdminUsers() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('profiles')
     .select('*')
     .eq('role', 'admin')
@@ -947,7 +947,7 @@ export async function getAdminUsers() {
 }
 
 export async function updateAdminRole(userId: string, _role: string) {
-  const { data, error } = await supabase.rpc('admin_promote_user', {
+  const { data, error } = await backend.rpc('admin_promote_user', {
     p_user_id: userId,
   });
   if (error) return { data: null, error: error.message };
@@ -957,7 +957,7 @@ export async function updateAdminRole(userId: string, _role: string) {
 
 export async function deleteAdminUser(userId: string) {
   // Demote from admin via secure RPC (prevents self-demotion)
-  const { data, error } = await supabase.rpc('admin_demote_user', {
+  const { data, error } = await backend.rpc('admin_demote_user', {
     p_user_id: userId,
   });
   if (error) return { data: null, error: error.message };
@@ -968,7 +968,7 @@ export async function deleteAdminUser(userId: string) {
 // ---------- ADMIN ADDRESSES ----------
 
 export async function getAllUsersWithAddresses() {
-  const { data: users, error: usersErr } = await supabase
+  const { data: users, error: usersErr } = await backend
     .from('profiles')
     .select('id, full_name, email')
     .order('full_name');
@@ -976,7 +976,7 @@ export async function getAllUsersWithAddresses() {
 
   const results = [];
   for (const user of (users || [])) {
-    const { data: addresses } = await supabase
+    const { data: addresses } = await backend
       .from('user_addresses')
       .select('*')
       .eq('user_id', user.id)
@@ -1019,24 +1019,24 @@ export async function generateReport(params: {
   let reportData: any[] = [];
 
   if (params.type === 'sales' || params.type === 'revenue') {
-    let query = supabase.from('orders').select('*');
+    let query = backend.from('orders').select('*');
     if (params.startDate) query = query.gte('created_at', params.startDate);
     if (params.endDate) query = query.lte('created_at', params.endDate);
     if (params.country) query = query.eq('country', params.country);
     const { data } = await query;
     reportData = data || [];
   } else if (params.type === 'sellers') {
-    let query = supabase.from('profiles').select('*').eq('role', 'seller');
+    let query = backend.from('profiles').select('*').eq('role', 'seller');
     if (params.country) query = query.eq('country', params.country);
     const { data } = await query;
     reportData = data || [];
   } else if (params.type === 'users') {
-    let query = supabase.from('profiles').select('*').eq('role', 'user');
+    let query = backend.from('profiles').select('*').eq('role', 'user');
     if (params.country) query = query.eq('country', params.country);
     const { data } = await query;
     reportData = data || [];
   } else if (params.type === 'products') {
-    let query = supabase.from('products').select('*');
+    let query = backend.from('products').select('*');
     if (params.category) query = query.eq('category', params.category);
     const { data } = await query;
     reportData = data || [];
@@ -1060,7 +1060,7 @@ export async function generateReport(params: {
 // ---------- ADMIN PROFILE ----------
 
 export async function getAdminProfile(adminId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('profiles')
     .select('*')
     .eq('id', adminId)
@@ -1071,7 +1071,7 @@ export async function getAdminProfile(adminId: string) {
 // ---------- NOTIFICATIONS ----------
 
 export async function getNotifications(userId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('notifications')
     .select('*')
     .eq('user_id', userId)
@@ -1080,7 +1080,7 @@ export async function getNotifications(userId: string) {
 }
 
 export async function markNotificationRead(notificationId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('notifications')
     .update({ is_read: true })
     .eq('id', notificationId);
@@ -1088,7 +1088,7 @@ export async function markNotificationRead(notificationId: string) {
 }
 
 export async function deleteNotification(notificationId: string, userId?: string) {
-  let query = supabase
+  let query = backend
     .from('notifications')
     .delete()
     .eq('id', notificationId);
@@ -1100,7 +1100,7 @@ export async function deleteNotification(notificationId: string, userId?: string
 // ---------- USER ADDRESSES ----------
 
 export async function getUserAddresses(userId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('user_addresses')
     .select('*')
     .eq('user_id', userId)
@@ -1109,7 +1109,7 @@ export async function getUserAddresses(userId: string) {
 }
 
 export async function createUserAddress(address: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('user_addresses')
     .insert(address)
     .select()
@@ -1121,7 +1121,7 @@ export async function updateUserAddress(
   addressId: string,
   updates: Record<string, unknown>
 ) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('user_addresses')
     .update(updates)
     .eq('id', addressId)
@@ -1131,7 +1131,7 @@ export async function updateUserAddress(
 }
 
 export async function deleteUserAddress(addressId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('user_addresses')
     .delete()
     .eq('id', addressId)
@@ -1147,7 +1147,7 @@ export async function deleteUserAddress(addressId: string) {
 
 export async function setDefaultUserAddress(userId: string, addressId: string) {
   // First ensure selected address belongs to this user and is marked default.
-  const { error: setError } = await supabase
+  const { error: setError } = await backend
     .from('user_addresses')
     .update({ is_default: true })
     .eq('id', addressId)
@@ -1157,7 +1157,7 @@ export async function setDefaultUserAddress(userId: string, addressId: string) {
   if (setError) return { success: false, error: setError.message };
 
   // Then unset all other defaults for the same user.
-  const { error: unsetError } = await supabase
+  const { error: unsetError } = await backend
     .from('user_addresses')
     .update({ is_default: false })
     .eq('user_id', userId)
@@ -1171,7 +1171,7 @@ export async function setDefaultUserAddress(userId: string, addressId: string) {
 // ---------- WISHLISTS ----------
 
 export async function getWishlist(userId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('wishlists')
     .select('*, products(*)')
     .eq('user_id', userId);
@@ -1179,14 +1179,14 @@ export async function getWishlist(userId: string) {
 }
 
 export async function addToWishlist(userId: string, productId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('wishlists')
     .upsert({ user_id: userId, product_id: productId }, { onConflict: 'user_id,product_id', ignoreDuplicates: true });
   return { success: !error, error: error?.message || null };
 }
 
 export async function removeFromWishlist(userId: string, productId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('wishlists')
     .delete()
     .eq('user_id', userId)
@@ -1197,7 +1197,7 @@ export async function removeFromWishlist(userId: string, productId: string) {
 // ---------- CART ----------
 
 export async function getCartItems(userId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('cart_items')
     .select('*, products(*)')
     .eq('user_id', userId);
@@ -1209,7 +1209,7 @@ export async function upsertCartItem(
   productId: string,
   quantity: number
 ) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('cart_items')
     .upsert(
       { user_id: userId, product_id: productId, quantity },
@@ -1219,7 +1219,7 @@ export async function upsertCartItem(
 }
 
 export async function removeCartItem(userId: string, productId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('cart_items')
     .delete()
     .eq('user_id', userId)
@@ -1228,7 +1228,7 @@ export async function removeCartItem(userId: string, productId: string) {
 }
 
 export async function clearCart(userId: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('cart_items')
     .delete()
     .eq('user_id', userId);
@@ -1246,7 +1246,7 @@ export async function createReview(review: {
   images?: string[];
   benefits?: string[];
 }) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('reviews')
     .insert(review)
     .select()
@@ -1254,13 +1254,13 @@ export async function createReview(review: {
 
   // Recalculate product rating
   if (!error && data) {
-    const { data: allReviews } = await supabase
+    const { data: allReviews } = await backend
       .from('reviews')
       .select('rating')
       .eq('product_id', review.product_id);
     if (allReviews && allReviews.length > 0) {
       const avg = allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length;
-      await supabase
+      await backend
         .from('products')
         .update({ rating: Math.round(avg * 10) / 10, review_count: allReviews.length })
         .eq('id', review.product_id);
@@ -1276,7 +1276,7 @@ export async function getAuditLogs(options?: {
   limit?: number;
   offset?: number;
 }) {
-  let query = supabase
+  let query = backend
     .from('audit_logs')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
@@ -1306,7 +1306,7 @@ export async function adminGlobalSearch(
   const safeTerm = `%${sanitizeSearchQuery(query)}%`;
 
   if (filters.length === 0 || filters.includes('users')) {
-    const { data } = await supabase
+    const { data } = await backend
       .from('profiles')
       .select('id, full_name, email, role')
       .eq('role', 'user')
@@ -1324,7 +1324,7 @@ export async function adminGlobalSearch(
   }
 
   if (filters.length === 0 || filters.includes('sellers')) {
-    const { data } = await supabase
+    const { data } = await backend
       .from('profiles')
       .select('id, full_name, email, role')
       .eq('role', 'seller')
@@ -1342,7 +1342,7 @@ export async function adminGlobalSearch(
   }
 
   if (filters.length === 0 || filters.includes('products')) {
-    const { data } = await supabase
+    const { data } = await backend
       .from('products')
       .select('id, name, category, price, currency')
       .or(`name.ilike.${safeTerm},description.ilike.${safeTerm}`)
@@ -1359,7 +1359,7 @@ export async function adminGlobalSearch(
   }
 
   if (filters.length === 0 || filters.includes('orders')) {
-    const { data } = await supabase
+    const { data } = await backend
       .from('orders')
       .select('id, status, total_amount, created_at, currency')
       .or(`id.ilike.${safeTerm},status.ilike.${safeTerm}`)
@@ -1381,7 +1381,7 @@ export async function adminGlobalSearch(
 // ---------- PRODUCT IMAGES (Admin) ----------
 
 export async function getProductImages(productId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('products')
     .select('id, images, image_url')
     .eq('id', productId)
@@ -1454,18 +1454,18 @@ export async function uploadProductImageFile(
   validateImageUpload(file);
   const ext = file.name.split('.').pop() || 'jpg';
   const path = `products/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage
+  const { error } = await backend.storage
     .from('product-images')
     .upload(path, file, { contentType: file.type });
   if (error) throw new Error(error.message);
-  const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+  const { data } = backend.storage.from('product-images').getPublicUrl(path);
   return data.publicUrl;
 }
 
 // ---------- KYC REQUIREMENTS ----------
 
 export async function getAllKYCRequirements() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_kyc_documents')
     .select('*')
     .order('created_at', { ascending: false });
@@ -1473,7 +1473,7 @@ export async function getAllKYCRequirements() {
 }
 
 export async function createKYCRequirement(req: Record<string, unknown>) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_kyc_documents')
     .insert(req)
     .select()
@@ -1485,7 +1485,7 @@ export async function updateKYCRequirement(
   id: string,
   updates: Record<string, unknown>
 ) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_kyc_documents')
     .update(updates)
     .eq('id', id)
@@ -1495,7 +1495,7 @@ export async function updateKYCRequirement(
 }
 
 export async function deleteKYCRequirement(id: string) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('seller_kyc_documents')
     .delete()
     .eq('id', id);
@@ -1507,10 +1507,10 @@ export async function deleteKYCRequirement(id: string) {
 export async function getSystemHealth() {
   // Gather counts from key tables
   const [profiles, products, orders, complaints] = await Promise.all([
-    supabase.from('profiles').select('id', { count: 'exact', head: true }),
-    supabase.from('products').select('id', { count: 'exact', head: true }),
-    supabase.from('orders').select('id', { count: 'exact', head: true }),
-    supabase.from('complaints').select('id', { count: 'exact', head: true }),
+    backend.from('profiles').select('id', { count: 'exact', head: true }),
+    backend.from('products').select('id', { count: 'exact', head: true }),
+    backend.from('orders').select('id', { count: 'exact', head: true }),
+    backend.from('complaints').select('id', { count: 'exact', head: true }),
   ]);
 
   return {
@@ -1529,7 +1529,7 @@ export async function getSystemHealth() {
 
 /** Get all manual payout records with seller names */
 export async function getManualPayouts() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('manual_payouts')
     .select('*, profiles!manual_payouts_seller_id_fkey(full_name)')
     .order('created_at', { ascending: false });
@@ -1544,7 +1544,7 @@ export async function getManualPayouts() {
 
 /** Server-side aggregated payout cycles per seller (uses DB RPC — zero client-side grouping) */
 export async function getPayoutCycleSummary() {
-  const { data, error } = await supabase.rpc('get_payout_cycle_summary');
+  const { data, error } = await backend.rpc('get_payout_cycle_summary');
   if (error) return { cycles: [], error: error.message };
   return {
     cycles: (data || []).map((r: any) => ({
@@ -1577,7 +1577,7 @@ export async function createManualPayout(payout: {
   platform_cut: number;
   currency: string;
 }) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('manual_payouts')
     .insert({ ...payout, status: 'paid' });
   return { error: error?.message || null };
@@ -1585,7 +1585,7 @@ export async function createManualPayout(payout: {
 
 /** Get all manual payouts for a specific seller (for seller wallet view) */
 export async function getSellerManualPayouts(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('manual_payouts')
     .select('*')
     .eq('seller_id', sellerId)
@@ -1595,7 +1595,7 @@ export async function getSellerManualPayouts(sellerId: string) {
 
 /** Fetch active payment modes from DB (no hardcoding) */
 export async function getPaymentModes() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('payment_modes')
     .select('code, label')
     .eq('is_active', true)
@@ -1605,7 +1605,7 @@ export async function getPaymentModes() {
 
 /** Fetch platform commission rate from DB */
 export async function getPlatformCommissionRate() {
-  const { data, error } = await supabase.rpc('get_platform_commission_rate');
+  const { data, error } = await backend.rpc('get_platform_commission_rate');
   if (error) return { rate: 9, error: error.message };
   return { rate: Number(data) || 9, error: null };
 }

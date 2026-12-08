@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import NotificationInbox from '../../../components/common/NotificationInbox';
 import type { ReadFilterKey } from '../../../components/common/NotificationInbox';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import {
   deleteNotification,
   getNotifications,
@@ -85,13 +85,13 @@ const NotificationsPage: React.FC = () => {
     setTestBusy(true);
     setTestResult(null);
     try {
-      const { data: { session }, error: sessErr } = await supabase.auth.getSession();
+      const { data: { session }, error: sessErr } = await backend.auth.getSession();
       if (sessErr || !session?.access_token) {
         setTestResult({ ok: false, message: 'You must be logged in to send a test push.' });
         return;
       }
       const recipientUserId = testTargetId.trim() || undefined;
-      const { data, error: invokeErr } = await supabase.functions.invoke('test-push', {
+      const { data, error: invokeErr } = await backend.functions.invoke('test-push', {
         body: recipientUserId ? { recipientUserId } : {},
         headers: { Authorization: `Bearer ${session.access_token}` },
       });

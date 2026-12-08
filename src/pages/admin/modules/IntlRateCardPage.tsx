@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { Loader2, Plus, Trash2, Save, X, Globe, Pencil } from 'lucide-react';
 import { TableSkeleton } from '../../../components/common/Skeleton';
 
@@ -79,7 +79,7 @@ export default function IntlRateCardPage() {
   // Fetch countries from backend
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
+      const { data } = await backend
         .from('countries')
         .select('country_code, country_name')
         .eq('is_active', true)
@@ -91,7 +91,7 @@ export default function IntlRateCardPage() {
   const fetchRates = useCallback(async () => {
     setLoading(true);
     setError('');
-    let query = supabase
+    let query = backend
       .from('intl_rate_card')
       .select('*')
       .order('country_code', { ascending: true })
@@ -147,7 +147,7 @@ export default function IntlRateCardPage() {
 
     setSaving(true);
     setError('');
-    const { error: insertErr } = await supabase.from('intl_rate_card').insert({
+    const { error: insertErr } = await backend.from('intl_rate_card').insert({
       country_code: code,
       country_name: name,
       service_type: newRate.service_type,
@@ -191,7 +191,7 @@ export default function IntlRateCardPage() {
       expected_delivery_days: isNaN(days) || days < 1 ? 11 : days,
     }));
 
-    const { error: insertErr } = await supabase.from('intl_rate_card').insert(rows);
+    const { error: insertErr } = await backend.from('intl_rate_card').insert(rows);
     if (insertErr) {
       setError(insertErr.message);
     } else {
@@ -205,7 +205,7 @@ export default function IntlRateCardPage() {
   };
 
   const handleUpdateRow = async (id: string, updates: Partial<Pick<RateRow, 'rate_inr' | 'expected_delivery_days' | 'service_type' | 'weight_min_kg' | 'weight_max_kg'>>) => {
-    const { error: updateErr } = await supabase
+    const { error: updateErr } = await backend
       .from('intl_rate_card')
       .update(updates)
       .eq('id', id);
@@ -219,7 +219,7 @@ export default function IntlRateCardPage() {
   };
 
   const handleToggleActive = async (id: string, active: boolean) => {
-    const { error: updateErr } = await supabase
+    const { error: updateErr } = await backend
       .from('intl_rate_card')
       .update({ is_active: active })
       .eq('id', id);
@@ -234,7 +234,7 @@ export default function IntlRateCardPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
-    const { error: deleteErr } = await supabase.from('intl_rate_card').delete().eq('id', deleteTarget.id);
+    const { error: deleteErr } = await backend.from('intl_rate_card').delete().eq('id', deleteTarget.id);
     if (deleteErr) {
       setError(deleteErr.message);
     } else {

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { Product } from '../types';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 
 interface WishlistContextType {
   items: Product[];
@@ -35,7 +35,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const syncToBackend = useCallback(async (userId: string) => {
     for (const product of itemsRef.current) {
-      await supabase
+      await backend
         .from('wishlists')
         .upsert(
           { user_id: userId, product_id: product.id },
@@ -45,7 +45,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const loadFromBackend = useCallback(async (userId: string, options?: { mergeLocal?: boolean }) => {
-    const { data } = await supabase
+    const { data } = await backend
       .from('wishlists')
       .select('*, products(*)')
       .eq('user_id', userId);
@@ -69,7 +69,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setItems(mergedProducts);
 
     if (mergedProducts.length > 0) {
-      await supabase
+      await backend
         .from('wishlists')
         .upsert(
           mergedProducts.map((p) => ({ user_id: userId, product_id: p.id })),
@@ -85,9 +85,9 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
     (async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await backend.auth.getUser();
         if (user) {
-          await supabase
+          await backend
             .from('wishlists')
             .upsert(
               { user_id: user.id, product_id: product.id },
@@ -102,9 +102,9 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setItems((prev) => prev.filter((item) => item.id !== productId));
     (async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await backend.auth.getUser();
         if (user) {
-          await supabase
+          await backend
             .from('wishlists')
             .delete()
             .eq('user_id', user.id)
@@ -120,7 +120,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Clear wishlist from localStorage + state on logout
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const { data: { subscription } } = backend.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
         setItems([]);
         localStorage.removeItem('beauzead_wishlist');

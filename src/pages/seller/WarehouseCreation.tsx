@@ -7,7 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { getSellerKYCStatus } from '../../lib/kycService';
 import WarehousePickupForm from './warehouse/WarehousePickupForm';
 import { ChevronLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
@@ -51,7 +51,7 @@ const WarehouseCreation: React.FC = () => {
         }
 
         // Fetch ALL warehouse rows (not just is_verified=true) so we detect in-progress warehouses
-        const { data: pickupRows } = await supabase
+        const { data: pickupRows } = await backend
           .from('seller_pickup_locations')
           .select('pickup_location_name, warehouse_type, is_verified, shiprocket_synced, shippo_synced, provider, phone_verified')
           .eq('seller_id', sellerId);
@@ -102,7 +102,7 @@ const WarehouseCreation: React.FC = () => {
         }
 
         // Prefill from seller_kyc (where address data actually lives)
-        const { data: kycData2 } = await supabase
+        const { data: kycData2 } = await backend
           .from('seller_kyc')
           .select('business_city, business_state, business_country, business_postal_code, phone')
           .eq('seller_id', sellerId)

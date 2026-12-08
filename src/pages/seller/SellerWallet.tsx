@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { SUPPORTED_CURRENCIES } from '../../utils/currency';
 import { Skeleton, ListSkeleton } from '../../components/common/Skeleton';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { useSellerDisplayCurrency } from '../../hooks/useSellerDisplayCurrency';
 import {
   fetchSellerSettlementOrders,
@@ -210,7 +210,7 @@ const SellerWallet: React.FC<SellerWalletProps> = ({ onNavigate }) => {
         if (modesRes.modes) setPaymentModes(modesRes.modes);
 
         // Fetch active commission rate from platform_commission_rules
-        const { data: commissionRule } = await supabase
+        const { data: commissionRule } = await backend
           .from('platform_commission_rules')
           .select('charge_percent')
           .eq('is_active', true)

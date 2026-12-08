@@ -7,7 +7,7 @@ import { useWishlist } from '../../contexts/WishlistContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { resolveCurrencyFromCountry, SUPPORTED_CURRENCIES } from '../../utils/currency';
 import { detectLocationWithCaching, getLocationLabel, type ResolvedLocation } from '../../lib/locationService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import logger from '../../utils/logger';
 import { useAppNavigation } from '../../App';
 
@@ -60,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
         return;
       }
 
-      const { data: profileRow } = await supabase
+      const { data: profileRow } = await backend
         .from('profiles')
         .select('country_id')
         .eq('id', userId)
@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       setProfileCountryId(countryId);
 
-      const { data: countryRow } = await supabase
+      const { data: countryRow } = await backend
         .from('countries')
         .select('country_name, short_code, country_code, iso2')
         .eq('id', countryId)
@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (!iso2 && !name) return false;
 
     // Resolve the detected country to a countries row (id + currency).
-    let query = supabase.from('countries').select('id, currency_code');
+    let query = backend.from('countries').select('id, currency_code');
     query = iso2
       ? query.eq('iso2', iso2)
       : query.ilike('country_name', name);
@@ -124,7 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
     const updatePayload: Record<string, string> = { country_id: detectedCountryId };
     if (newCurrency) updatePayload.currency = newCurrency;
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await backend
       .from('profiles')
       .update(updatePayload)
       .eq('id', userId);

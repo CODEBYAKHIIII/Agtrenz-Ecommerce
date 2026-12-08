@@ -10,7 +10,7 @@ import {
   type DestinationCheckoutPricing,
 } from '../../lib/checkoutPricingService';
 import { fetchPublicProductPrices } from '../../lib/pricingService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { formatCurrency, isExchangeRateUnavailable } from '../../utils/currency';
 import { fetchMultiSellerTat, checkDeliveryServiceability } from '../../lib/tatService';
 import { Footer } from '../../components/layout/Footer';
@@ -189,7 +189,7 @@ const OrderSummaryPage: React.FC = () => {
 
         // Validate products have weight configured (required for shipping)
         const productIds = activeCartItems.map((item) => item.product.id);
-        const { data: productWeights } = await supabase
+        const { data: productWeights } = await backend
           .from('products')
           .select('id, name, package_weight')
           .in('id', productIds);
@@ -385,7 +385,7 @@ const OrderSummaryPage: React.FC = () => {
     // M14: Re-check stock at payment stage
     try {
       const productIds = activeCartItems.map((item) => item.product.id);
-      const { data: freshProducts } = await supabase
+      const { data: freshProducts } = await backend
         .from('products')
         .select('id, stock, name')
         .in('id', productIds);

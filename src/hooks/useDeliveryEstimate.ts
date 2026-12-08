@@ -12,7 +12,7 @@ import {
   type DeliveryProvider,
 } from '../lib/tatService';
 import { checkInternationalServiceability } from '../lib/shiprocketOpsService';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 import type { UserAddress } from '../types';
 
 type RateCardCountryRow = {
@@ -85,7 +85,7 @@ const fetchIndiaDestinationRateCardEta = async (
     const destinationTokens = buildCountryTokenSet(destinationCountry);
     if (destinationTokens.size === 0) return null;
 
-    const { data: countries, error: countriesError } = await supabase
+    const { data: countries, error: countriesError } = await backend
       .from('countries')
       .select('id, country_name, country_code, short_code, iso2')
       .eq('is_active', true);
@@ -115,7 +115,7 @@ const fetchIndiaDestinationRateCardEta = async (
       return null;
     }
 
-    const { data: rates, error: ratesError } = await supabase
+    const { data: rates, error: ratesError } = await backend
       .from('product_origin_destination_shipping_rates')
       .select('weight_band_unit, weight_band_from, weight_band_to, standard_est_delivery_date')
       .eq('product_origin_country_id', india.id)
@@ -301,7 +301,7 @@ export function useDeliveryEstimate(
         if (effectiveSellerId && buyerCountryISO) {
           try {
             // Fetch seller pickup postal code from DB
-            const { data: kycData } = await supabase
+            const { data: kycData } = await backend
               .from('seller_kyc')
               .select('business_postal_code')
               .eq('seller_id', effectiveSellerId)

@@ -8,7 +8,7 @@ import { fetchProductById } from '../../lib/productService';
 import { Skeleton, FormSkeleton } from '../../components/common/Skeleton';
 import { fetchPublicProductPrices } from '../../lib/pricingService';
 import { createReview } from '../../lib/adminService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { useDestinationCountry } from '../../hooks/useDestinationCountry';
 import { Header } from '../../components/layout/Header';
 
@@ -149,13 +149,13 @@ export const WriteReview: React.FC = () => {
         const fileName = `${productId}-${timestamp}-${index}-${file.name}`;
         const path = `reviews/${fileName}`;
 
-        const { error } = await supabase.storage
+        const { error } = await backend.storage
           .from('product-images')
           .upload(path, file, { contentType: file.type });
 
         if (error) throw error;
 
-        const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+        const { data } = backend.storage.from('product-images').getPublicUrl(path);
         return data.publicUrl;
       });
 
@@ -200,7 +200,7 @@ export const WriteReview: React.FC = () => {
 
     try {
       // Check for duplicate review by this user
-      const { data: existingReview } = await supabase
+      const { data: existingReview } = await backend
         .from('reviews')
         .select('id')
         .eq('product_id', product.id)

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 // Re-use the shared country resolver from shiprocketOpsService
 export { resolveCountryToISO2 } from './shiprocketOpsService';
@@ -68,125 +68,8 @@ function extractErrorMessage(error: unknown): string {
 
 // ─── Core runner ───────────────────────────────────────────────
 
-async function runOperation(action: ShippoOperation, payload: ShippoOpsRequest): Promise<ShippoOpsResult> {
-  if (!payload.sellerId?.trim()) {
-    return { data: null, error: 'sellerId is required' };
-  }
-
-  const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
-  const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const functionUrl = `${supabaseUrl}/functions/v1/shippo-ops`;
-
-  const invokeShippoOps = async (token: string) => {
-    try {
-      const response = await fetch(functionUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(anonKey ? { apikey: anonKey } : {}),
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          action,
-          sellerId: payload.sellerId,
-          orderId: payload.orderId,
-          requestData: payload.requestData || {},
-        }),
-      });
-
-      const text = await response.text();
-      let parsed: Record<string, unknown> = {};
-      if (text.trim()) {
-        try { parsed = JSON.parse(text) as Record<string, unknown>; } catch { parsed = { error: text.trim() }; }
-      }
-
-      if (!response.ok) {
-        const message = String(parsed.error || parsed.message || `shippo-ops returned HTTP ${response.status}`).trim();
-        return {
-          data: null,
-          error: { message, context: { text: async () => text } } as unknown,
-        };
-      }
-
-      return { data: parsed, error: null };
-    } catch (e) {
-      return {
-        data: null,
-        error: { message: (e as Error).message || 'Failed to reach shippo-ops' } as unknown,
-      };
-    }
-  };
-
-  const resolveValidAccessToken = async (): Promise<string> => {
-    const { data: sessionData } = await supabase.auth.getSession();
-    let token = String(sessionData.session?.access_token || '').trim();
-
-    const expiresAt = Number(sessionData.session?.expires_at || 0);
-    const now = Math.floor(Date.now() / 1000);
-    const shouldRefresh = !token || (expiresAt > 0 && expiresAt <= now + 60);
-
-    if (shouldRefresh) {
-      const { data: refreshedData, error: refreshErr } = await supabase.auth.refreshSession();
-      if (!refreshErr) {
-        token = String(refreshedData.session?.access_token || '').trim();
-      }
-    }
-
-    if (!token) return '';
-
-    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
-    if (!userErr && userData?.user?.id) return token;
-
-    const { data: refreshedData, error: secondRefreshErr } = await supabase.auth.refreshSession();
-    if (secondRefreshErr) return '';
-
-    const refreshedToken = String(refreshedData.session?.access_token || '').trim();
-    if (!refreshedToken) return '';
-
-    const { data: refreshedUserData, error: refreshedUserErr } = await supabase.auth.getUser(refreshedToken);
-    if (refreshedUserErr || !refreshedUserData?.user?.id) return '';
-
-    return refreshedToken;
-  };
-
-  let accessToken = await resolveValidAccessToken();
-  if (!accessToken) {
-    return { data: null, error: 'Session expired. Please login again and retry.' };
-  }
-
-  let { data, error } = await invokeShippoOps(accessToken);
-
-  if (error) {
-    const contextError = await extractEdgeFunctionContextError(error);
-    const combinedError = `${extractErrorMessage(error)} ${contextError}`.toLowerCase();
-    const shouldRetryWithFreshSession =
-      combinedError.includes('invalid jwt') ||
-      combinedError.includes('jwt') ||
-      combinedError.includes('invalid authentication token') ||
-      combinedError.includes('authentication token');
-
-    if (shouldRetryWithFreshSession) {
-      accessToken = await resolveValidAccessToken();
-      if (accessToken) {
-        const retryResult = await invokeShippoOps(accessToken);
-        data = retryResult.data;
-        error = retryResult.error;
-      }
-    }
-  }
-
-  if (error) {
-    const contextError = await extractEdgeFunctionContextError(error);
-    const normalizedError = normalizeEdgeFunctionError(extractErrorMessage(error), 'shippo-ops');
-    return { data: null, error: contextError || normalizedError };
-  }
-
-  const typed = data as Record<string, unknown> | null;
-  if (typed?.error && typeof typed.error === 'string') {
-    return { data: null, error: typed.error };
-  }
-
-  return { data: typed || null, error: null };
+async function runOperation(_action: ShippoOperation, _payload: ShippoOpsRequest): Promise<ShippoOpsResult> {
+  return { data: null, error: 'Backend is unavailable in this UI-only build.' };
 }
 
 // ─── Public API ────────────────────────────────────────────────
@@ -271,7 +154,7 @@ export async function createShippoShipmentFromOrder(
   rateId?: string,
 ): Promise<CreateShippoShipmentFromOrderResult> {
   // Idempotency: check for existing non-failed shipment
-  const { data: existingShipment } = await supabase
+  const { data: existingShipment } = await backend
     .from('shippo_shipments')
     .select('id, shippo_shipment_id, shippo_transaction_id, tracking_number, label_url, courier_name, status')
     .eq('order_id', orderId)
@@ -292,7 +175,7 @@ export async function createShippoShipmentFromOrder(
   }
 
   // 1. Fetch order with items
-  const { data: order, error: orderErr } = await supabase
+  const { data: order, error: orderErr } = await backend
     .from('orders')
     .select('*, order_items(*)')
     .eq('id', orderId)
@@ -310,11 +193,11 @@ export async function createShippoShipmentFromOrder(
   // 2. Fetch product details
   const productIds = [...new Set(allItems.map((i: any) => i.product_id).filter(Boolean))];
   const [productsResult, unitsResult] = await Promise.all([
-    supabase
+    backend
       .from('products')
       .select('id, name, sku, seller_id, hsn_code, package_weight, package_weight_unit_id, package_length, package_length_unit_id, package_width, package_width_unit_id, package_height, package_height_unit_id')
       .in('id', productIds),
-    supabase
+    backend
       .from('measurement_units')
       .select('id, code')
       .eq('is_active', true),
@@ -373,7 +256,7 @@ export async function createShippoShipmentFromOrder(
   }
 
   // 4. Fetch seller KYC for sender address
-  const { data: kyc } = await supabase
+  const { data: kyc } = await backend
     .from('seller_kyc')
     .select('full_name, email, phone, company_name, business_street_address_1, business_street_address_2, business_city, business_postal_code, business_state, country')
     .eq('seller_id', sellerId)

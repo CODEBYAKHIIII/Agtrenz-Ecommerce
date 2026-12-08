@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { roundMoney } from '../utils/hardening';
 import { sumSellerOrderTotal } from './orderPricingViews';
 
@@ -29,7 +29,7 @@ const getLatestShipmentsByOrderIdsInternal = async (orderIds: string[]) => {
   const uniqueOrderIds = Array.from(new Set(orderIds.filter(Boolean)));
   if (uniqueOrderIds.length === 0) return new Map<string, any>();
 
-  const { data } = await supabase
+  const { data } = await backend
     .from('shiprocket_shipments')
     .select('order_id, awb_number, status, created_at, updated_at')
     .in('order_id', uniqueOrderIds);
@@ -83,19 +83,19 @@ export async function fetchOrdersBySeller(
   };
 
   const [byItemResult, byOrderResult, sellerProductsResult] = await Promise.all([
-    supabase
+    backend
       .from('order_items')
       .select('id, order_id, product_id, product_name, product_image, quantity, price, customer_unit_price, seller_unit_price, customer_line_total, seller_line_total, seller_id, variant_info, orders:order_id(*), products:product_id(image_url, images)', { count: 'exact' })
       .eq('seller_id', sellerId)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1),
-    supabase
+    backend
       .from('orders')
       .select('*, order_items(*)')
       .eq('seller_id', sellerId)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1),
-    supabase.from('products').select('id').eq('seller_id', sellerId),
+    backend.from('products').select('id').eq('seller_id', sellerId),
   ]);
 
   if (byItemResult.error && byOrderResult.error) {
@@ -129,7 +129,7 @@ export async function fetchOrdersBySeller(
   const sellerProductIds = (sellerProductsResult.data || []).map((product: any) => product.id).filter(Boolean);
 
   if (sellerProductIds.length > 0) {
-    const { data: byProductItems } = await supabase
+    const { data: byProductItems } = await backend
       .from('order_items')
       .select('id, order_id, product_id, product_name, product_image, quantity, price, customer_unit_price, seller_unit_price, customer_line_total, seller_line_total, seller_id, variant_info, orders:order_id(*), products:product_id(image_url, images)')
       .in('product_id', sellerProductIds)
@@ -174,7 +174,7 @@ export async function fetchOrdersBySeller(
 }
 
 export async function fetchOrdersByUser(userId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('orders')
     .select('*, order_items(*)')
     .eq('user_id', userId)
@@ -198,7 +198,7 @@ export async function fetchOrdersByUser(userId: string) {
 }
 
 export async function fetchOrderById(orderId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('orders')
     .select('*, order_items(*)')
     .eq('id', orderId)
@@ -278,11 +278,11 @@ export async function createOrder(orderData: {
     rpcPayload.p_country = shippingCountry;
   }
 
-  let { data, error } = await supabase.rpc('create_order_secure', rpcPayload);
+  let { data, error } = await backend.rpc('create_order_secure', rpcPayload);
 
   if (error && shippingCountry && shouldRetryCreateOrderWithoutCountry(error.message || '')) {
     const { p_country, ...legacyPayload } = rpcPayload;
-    const retryResult = await supabase.rpc('create_order_secure', legacyPayload);
+    const retryResult = await backend.rpc('create_order_secure', legacyPayload);
     data = retryResult.data;
     error = retryResult.error;
   }
@@ -335,7 +335,7 @@ export async function updateOrderStatus(
   // Validate status transition and apply atomic status guard
   let fromStatus: string | null = null;
   if (updates.status) {
-    const { data: current, error: fetchErr } = await supabase
+    const { data: current, error: fetchErr } = await backend
       .from('orders')
       .select('status')
       .eq('id', orderId)
@@ -351,7 +351,7 @@ export async function updateOrderStatus(
   }
 
   // Use .eq('status', fromStatus) as an atomic guard against concurrent updates
-  let query = supabase
+  let query = backend
     .from('orders')
     .update(updates)
     .eq('id', orderId);
@@ -391,7 +391,7 @@ export async function cancelOrder(input: {
   // validates ownership + cancellable status server-side and writes the
   // cancellation + status-history rows atomically.
   if (role === 'buyer') {
-    const { data, error } = await supabase.rpc('cancel_order_by_user', {
+    const { data, error } = await backend.rpc('cancel_order_by_user', {
       p_order_id: orderId,
       p_reason: reason,
     });
@@ -404,7 +404,7 @@ export async function cancelOrder(input: {
   }
 
   // Fetch current order to validate
-  const { data: order, error: fetchErr } = await supabase
+  const { data: order, error: fetchErr } = await backend
     .from('orders')
     .select('id, status, total_amount')
     .eq('id', orderId)
@@ -420,7 +420,7 @@ export async function cancelOrder(input: {
   const toStatus = role === 'seller' ? 'cancelled' : 'cancelled';
 
   // Update order — includes status guard to prevent concurrent cancellations
-  const { data: updatedRows, error: updateErr } = await supabase
+  const { data: updatedRows, error: updateErr } = await backend
     .from('orders')
     .update({
       status: toStatus,
@@ -439,7 +439,7 @@ export async function cancelOrder(input: {
   if (updateErr) return { success: false, error: updateErr.message };
 
   // Insert cancellation record
-  await supabase.from('order_cancellations').insert({
+  await backend.from('order_cancellations').insert({
     order_id: orderId,
     cancelled_by: cancelledBy,
     role,
@@ -450,7 +450,7 @@ export async function cancelOrder(input: {
   });
 
   // Insert status history
-  await supabase.from('order_status_history').insert({
+  await backend.from('order_status_history').insert({
     order_id: orderId,
     from_status: fromStatus,
     to_status: toStatus,
@@ -482,7 +482,7 @@ export async function requestReturn(input: {
   const { orderId, orderItemId, userId, reason, description, quantity, images } = input;
 
   // Validate order is delivered
-  const { data: order, error: fetchErr } = await supabase
+  const { data: order, error: fetchErr } = await backend
     .from('orders')
     .select('id, status')
     .eq('id', orderId)
@@ -494,7 +494,7 @@ export async function requestReturn(input: {
     return { data: null, error: `Cannot return order in "${order.status}" status` };
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_returns')
     .insert({
       order_id: orderId,
@@ -512,10 +512,10 @@ export async function requestReturn(input: {
   if (error) return { data: null, error: error.message };
 
   // Update order status
-  await supabase.from('orders').update({ status: 'return_requested' }).eq('id', orderId);
+  await backend.from('orders').update({ status: 'return_requested' }).eq('id', orderId);
 
   // Insert status history
-  await supabase.from('order_status_history').insert({
+  await backend.from('order_status_history').insert({
     order_id: orderId,
     from_status: order.status,
     to_status: 'return_requested',
@@ -539,7 +539,7 @@ export async function processReturn(input: {
 
   const newStatus = action === 'approve' ? 'approved' : 'rejected';
 
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_returns')
     .update({
       status: newStatus,
@@ -560,9 +560,9 @@ export async function processReturn(input: {
   const orderId = data.order_id;
   const orderStatus = action === 'approve' ? 'returned' : 'delivered';
 
-  await supabase.from('orders').update({ status: orderStatus }).eq('id', orderId);
+  await backend.from('orders').update({ status: orderStatus }).eq('id', orderId);
 
-  await supabase.from('order_status_history').insert({
+  await backend.from('order_status_history').insert({
     order_id: orderId,
     from_status: 'return_requested',
     to_status: orderStatus,
@@ -575,7 +575,7 @@ export async function processReturn(input: {
 }
 
 export async function fetchOrderReturns(orderId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_returns')
     .select('*')
     .eq('order_id', orderId)
@@ -584,7 +584,7 @@ export async function fetchOrderReturns(orderId: string) {
 }
 
 export async function fetchReturnsByUser(userId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_returns')
     .select('*, orders:order_id(id, order_number, total_amount)')
     .eq('user_id', userId)
@@ -594,7 +594,7 @@ export async function fetchReturnsByUser(userId: string) {
 
 export async function fetchReturnsBySeller(sellerId: string) {
   // First get order_ids that belong to this seller (via order_items)
-  const { data: sellerItems, error: itemsErr } = await supabase
+  const { data: sellerItems, error: itemsErr } = await backend
     .from('order_items')
     .select('order_id')
     .eq('seller_id', sellerId);
@@ -605,7 +605,7 @@ export async function fetchReturnsBySeller(sellerId: string) {
 
   const orderIds = [...new Set(sellerItems.map((i: any) => i.order_id))];
 
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_returns')
     .select('*, orders:order_id(id, order_number, total_amount, user_id)')
     .in('order_id', orderIds)
@@ -624,7 +624,7 @@ export async function recordStatusChange(input: {
   role: 'buyer' | 'seller' | 'admin' | 'system';
   note?: string;
 }) {
-  const { error } = await supabase.from('order_status_history').insert({
+  const { error } = await backend.from('order_status_history').insert({
     order_id: input.orderId,
     from_status: input.fromStatus,
     to_status: input.toStatus,
@@ -636,7 +636,7 @@ export async function recordStatusChange(input: {
 }
 
 export async function fetchOrderStatusHistory(orderId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_status_history')
     .select('*')
     .eq('order_id', orderId)
@@ -647,7 +647,7 @@ export async function fetchOrderStatusHistory(orderId: string) {
 // ---------- FETCH CANCELLATION ----------
 
 export async function fetchOrderCancellation(orderId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('order_cancellations')
     .select('*')
     .eq('order_id', orderId)
@@ -660,7 +660,7 @@ export async function fetchOrderCancellation(orderId: string) {
 // ---------- SELLER PROFILE ----------
 
 export async function fetchSellerProfile(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('profiles')
     .select('*')
     .eq('id', sellerId)
@@ -672,7 +672,7 @@ export async function updateSellerProfile(
   sellerId: string,
   updates: Record<string, unknown>
 ) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('profiles')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', sellerId)
@@ -699,13 +699,13 @@ export async function uploadSellerLogo(
   const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
   const path = `${sellerId}/logo_${Date.now()}.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
+  const { error: uploadError } = await backend.storage
     .from('product-images')
     .upload(path, file, { upsert: true, contentType: file.type });
 
   if (uploadError) return { url: null, error: uploadError.message };
 
-  const { data: urlData } = supabase.storage
+  const { data: urlData } = backend.storage
     .from('product-images')
     .getPublicUrl(path);
 
@@ -715,7 +715,7 @@ export async function uploadSellerLogo(
 // ---------- SELLER BANK DETAILS (from KYC) ----------
 
 export async function fetchSellerBankDetails(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_kyc')
     .select('bank_holder_name, account_number, ifsc_code, account_type')
     .eq('seller_id', sellerId)
@@ -731,7 +731,7 @@ export async function createWithdrawal(
   currency: string,
   bankDetails?: Record<string, unknown>
 ) {
-  const { data, error } = await supabase.rpc('request_withdrawal_secure', {
+  const { data, error } = await backend.rpc('request_withdrawal_secure', {
     p_seller_id: sellerId,
     p_amount: amount,
     p_currency: currency,
@@ -742,7 +742,7 @@ export async function createWithdrawal(
 }
 
 export async function fetchWithdrawals(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('withdrawals')
     .select('*')
     .eq('seller_id', sellerId)
@@ -753,7 +753,7 @@ export async function fetchWithdrawals(sellerId: string) {
 // ---------- SELLER PAYOUTS ----------
 
 export async function fetchSellerPayouts(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_payouts')
     .select('*')
     .eq('seller_id', sellerId)
@@ -787,7 +787,7 @@ export async function fetchSellerSettlementOrders(
   filters?: { cycle?: string; status?: string; settlementStatus?: string }
 ) {
   // Get order_items for this seller, then fetch their parent orders with settlement columns
-  const { data: sellerItems, error: itemsErr } = await supabase
+  const { data: sellerItems, error: itemsErr } = await backend
     .from('order_items')
     .select('order_id')
     .eq('seller_id', sellerId);
@@ -802,7 +802,7 @@ export async function fetchSellerSettlementOrders(
 
   if (itemsErr || !sellerItems?.length) {
     // Fallback: also check orders.seller_id
-    const { data: directOrders, error: directErr } = await supabase
+    const { data: directOrders, error: directErr } = await backend
       .from('orders')
       .select(settlementSelect)
       .eq('seller_id', sellerId)
@@ -814,7 +814,7 @@ export async function fetchSellerSettlementOrders(
 
   const orderIds = [...new Set(sellerItems.map((i: any) => i.order_id))];
 
-  let query = supabase
+  let query = backend
     .from('orders')
     .select(settlementSelect)
     .in('id', orderIds)
@@ -874,7 +874,7 @@ export function calculateSettlementSummary(orders: any[]) {
 
 /** Fetch seller_settlements records */
 export async function fetchSellerSettlements(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_settlements')
     .select('*')
     .eq('seller_id', sellerId)
@@ -886,7 +886,7 @@ export async function fetchSellerSettlements(sellerId: string) {
 
 /** Get seller wallet balance from ledger via secure DB function */
 export async function getSellerWalletBalance(sellerId: string) {
-  const { data, error } = await supabase.rpc('get_seller_wallet_balance', {
+  const { data, error } = await backend.rpc('get_seller_wallet_balance', {
     p_seller_id: sellerId,
   });
   if (error) return { data: null, error: error.message };
@@ -895,7 +895,7 @@ export async function getSellerWalletBalance(sellerId: string) {
 
 /** Fetch wallet ledger transactions */
 export async function fetchWalletTransactions(sellerId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_wallet_transactions')
     .select('*, orders!seller_wallet_transactions_order_id_fkey(order_number)')
     .eq('seller_id', sellerId)
@@ -903,7 +903,7 @@ export async function fetchWalletTransactions(sellerId: string) {
 
   // Fallback if FK join fails
   if (error) {
-    const { data: fallback, error: fallbackErr } = await supabase
+    const { data: fallback, error: fallbackErr } = await backend
       .from('seller_wallet_transactions')
       .select('*')
       .eq('seller_id', sellerId)
@@ -918,7 +918,7 @@ export async function fetchWalletTransactions(sellerId: string) {
 
 /** Process settlement batch (admin only) */
 export async function processSettlementBatch(cycle?: string) {
-  const { data, error } = await supabase.rpc('process_settlement_batch', {
+  const { data, error } = await backend.rpc('process_settlement_batch', {
     p_cycle: cycle || null,
   });
   if (error) return { data: null, error: error.message };

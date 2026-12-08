@@ -31,38 +31,11 @@ export const SystemHealth: React.FC = () => {
       setHealthData(data);
       setLastRefresh(new Date().toLocaleTimeString());
 
-      // Check API server health by pinging an auth endpoint
-      let apiStatus: 'healthy' | 'warning' | 'critical' = 'healthy';
-      let apiMetric = 'Supabase connected';
-      try {
-        const start = performance.now();
-        await (await import('../../../lib/supabase')).supabase.auth.getSession();
-        const latency = Math.round(performance.now() - start);
-        apiMetric = `Latency: ${latency}ms`;
-        if (latency > 3000) apiStatus = 'warning';
-      } catch {
-        apiStatus = 'critical';
-        apiMetric = 'Auth endpoint unreachable';
-      }
-
-      // Check storage by listing buckets
-      let storageStatus: 'healthy' | 'warning' | 'critical' = 'healthy';
-      let storageMetric = 'Supabase Storage active';
-      let storageMsg = 'Buckets: product-images, kyc-documents';
-      try {
-        const { data: buckets, error: bErr } = await (await import('../../../lib/supabase')).supabase.storage.listBuckets();
-        if (bErr) {
-          storageStatus = 'warning';
-          storageMetric = 'Storage check failed';
-          storageMsg = bErr.message;
-        } else {
-          const bucketNames = (buckets || []).map((b: any) => b.name).join(', ');
-          storageMsg = bucketNames ? `Buckets: ${bucketNames}` : 'No buckets found';
-        }
-      } catch {
-        storageStatus = 'critical';
-        storageMetric = 'Storage unreachable';
-      }
+      const apiStatus: 'warning' = 'warning';
+      const apiMetric = 'Backend is not configured';
+      const storageStatus: 'warning' = 'warning';
+      const storageMetric = 'Backend is not configured';
+      const storageMsg = 'Storage operations are unavailable';
 
       const statuses: HealthStatus[] = [
         {

@@ -48,8 +48,8 @@ export const AdminManagement: React.FC = () => {
       // Find user by email first
       const { data: users } = await adminApiService.getAdminUsers();
       // Actually we need to search profiles by email
-      const { supabase } = await import('../../../lib/supabase');
-      const { data: profile } = await supabase
+      const { backend } = await import('../../../lib/backendUnavailable');
+      const { data: profile } = await backend
         .from('profiles')
         .select('id, full_name, email')
         .eq('email', promoteEmail.trim())

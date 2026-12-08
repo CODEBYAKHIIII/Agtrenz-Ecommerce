@@ -12,7 +12,7 @@ import { GraduationCap, Check, Lock, ArrowRight, ChevronLeft } from 'lucide-reac
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { getSellerKYCStatus } from '../../lib/kycService';
 import { fetchOrdersBySeller, fetchSellerProfile, fetchSellerBankDetails } from '../../lib/orderService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 
 interface TutorialStep {
   id: string;
@@ -50,7 +50,7 @@ const SellerTutorial: React.FC = () => {
         fetchOrdersBySeller(sellerId, { limit: 5 }),
         fetchSellerProfile(sellerId),
         fetchSellerBankDetails(sellerId),
-        supabase.from('products').select('id').eq('seller_id', sellerId).limit(1),
+        backend.from('products').select('id').eq('seller_id', sellerId).limit(1),
       ]);
 
       const kycApproved = kycRes.kycData?.kyc_status === 'approved';
@@ -62,7 +62,7 @@ const SellerTutorial: React.FC = () => {
       const hasPickupLocation = !!profileRes.data?.shop_address;
 
       // Check withdrawals
-      const { data: withdrawals } = await supabase
+      const { data: withdrawals } = await backend
         .from('withdrawals')
         .select('id')
         .eq('seller_id', sellerId)
@@ -70,7 +70,7 @@ const SellerTutorial: React.FC = () => {
       const hasWithdrawal = (withdrawals?.length || 0) > 0;
 
       // Check promotions
-      const { data: promotions } = await supabase
+      const { data: promotions } = await backend
         .from('seller_promotions')
         .select('id')
         .eq('seller_id', sellerId)

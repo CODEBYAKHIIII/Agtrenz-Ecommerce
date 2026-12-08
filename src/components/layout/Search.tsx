@@ -3,7 +3,7 @@ import { Search as SearchIcon, Clock, X, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { searchPublicProductsByKeywords, resolveProductImageUrl, isBlobUrl } from '../../lib/productService';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const GUEST_HISTORY_KEY = 'bzead_search_history';
@@ -111,7 +111,7 @@ async function resolveCategoryNames(
   const ids = [categoryId, subCategoryId, productTypeId].filter(Boolean) as string[];
   if (ids.length === 0) return {};
   try {
-    const { data } = await supabase.from('categories').select('id, name').in('id', ids);
+    const { data } = await backend.from('categories').select('id, name').in('id', ids);
     const map = new Map((data || []).map((c: any) => [c.id as string, c.name as string]));
     return {
       categoryName: categoryId ? map.get(categoryId) : undefined,
@@ -191,7 +191,7 @@ export const Search: React.FC = () => {
     if (userId) {
       setHistoryLoading(true);
       try {
-        const { data } = await supabase
+        const { data } = await backend
           .from('user_search_history')
           .select('*')
           .eq('user_id', userId)
@@ -214,7 +214,7 @@ export const Search: React.FC = () => {
   const saveHistory = useCallback(
     async (entry: Omit<SearchHistoryItem, 'id'>) => {
       if (userId) {
-        supabase
+        backend
           .from('user_search_history')
           .insert({
             user_id: userId,
@@ -250,7 +250,7 @@ export const Search: React.FC = () => {
       e.stopPropagation();
       e.preventDefault();
       if (userId) {
-        await supabase
+        await backend
           .from('user_search_history')
           .delete()
           .eq('user_id', userId)
@@ -270,7 +270,7 @@ export const Search: React.FC = () => {
       e.stopPropagation();
       e.preventDefault();
       if (userId) {
-        await supabase.from('user_search_history').delete().eq('user_id', userId);
+        await backend.from('user_search_history').delete().eq('user_id', userId);
         setSearchHistory([]);
       } else {
         clearGuestHistory();

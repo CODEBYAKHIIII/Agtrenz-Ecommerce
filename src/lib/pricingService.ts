@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 
 export interface PublicProductPrice {
   productId: string;
@@ -64,7 +64,7 @@ export async function fetchPublicProductPrices(
     rpcPayload.p_price_overrides = priceOverrides;
   }
 
-  const { data, error } = await supabase.rpc(rpcName, rpcPayload);
+  const { data, error } = await backend.rpc(rpcName, rpcPayload);
 
   if (error) {
     const message = error.message || 'Failed to fetch public product prices.';
@@ -104,7 +104,7 @@ export async function calculateCheckoutPricing(items: Array<{ productId: string;
     };
   }
 
-  const { data, error } = await supabase.rpc('calculate_checkout_pricing', {
+  const { data, error } = await backend.rpc('calculate_checkout_pricing', {
     p_items: payload,
     p_country: country || null,
   });

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Edit2, Trash2, Copy } from 'lucide-react';
 import * as adminApiService from '../../../lib/adminService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { useCurrency } from '../../../contexts/CurrencyContext';
 import { confirmOnce } from '../../../utils/confirmOnce';
 import { TableSkeleton } from '../../../components/common/Skeleton';
@@ -91,7 +91,7 @@ export const ProductVariantManagement: React.FC = () => {
   // Load products list on mount
   useEffect(() => {
     const loadProducts = async () => {
-      const { data } = await supabase
+      const { data } = await backend
         .from('products')
         .select('id, name, currency')
         .order('name')

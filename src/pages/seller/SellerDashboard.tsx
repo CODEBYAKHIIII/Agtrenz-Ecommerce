@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { 
   ShoppingBag, BarChart2, 
   Package, Wallet,
@@ -313,7 +313,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
   // Realtime: refresh orders when any order_items row for this seller changes
   useEffect(() => {
     if (!sellerId || !isVerified) return;
-    const channel = supabase
+    const channel = backend
       .channel(`seller-orders-${sellerId}`)
       .on(
         'postgres_changes',
@@ -326,7 +326,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
         () => { fetchOrders(); }
       )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { backend.removeChannel(channel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sellerId, isVerified]);
 
@@ -589,7 +589,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
     setBulkLoading(true);
     try {
-      const { data: categoryRows, error: categoryError } = await supabase
+      const { data: categoryRows, error: categoryError } = await backend
         .from('categories')
         .select('id, slug');
       if (categoryError) {
@@ -597,7 +597,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
         return;
       }
 
-      const { data: packingTypeRows, error: packingError } = await supabase
+      const { data: packingTypeRows, error: packingError } = await backend
         .from('packing_types')
         .select('id, name');
       if (packingError) {
@@ -605,7 +605,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
         return;
       }
 
-      const { data: unitRows, error: unitError } = await supabase
+      const { data: unitRows, error: unitError } = await backend
         .from('measurement_units')
         .select('id, code, name');
       if (unitError) {
@@ -613,7 +613,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
         return;
       }
 
-      const { data: sellerKyc } = await supabase
+      const { data: sellerKyc } = await backend
         .from('seller_kyc')
         .select('business_name, business_country, country, business_street_address_1, business_street_address_2, business_city, business_state, business_postal_code')
         .eq('seller_id', sellerId)
@@ -625,7 +625,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
       const sellerCountryName = String(sellerKyc?.business_country || sellerKyc?.country || '').trim();
       if (sellerCountryName) {
-        const { data: sellerCountryRow } = await supabase
+        const { data: sellerCountryRow } = await backend
           .from('countries')
           .select('id, country_name, currency_code')
           .ilike('country_name', sellerCountryName)
@@ -830,7 +830,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
           continue;
         }
 
-        const { error: productPatchError } = await supabase
+        const { error: productPatchError } = await backend
           .from('products')
           .update({
             product_type: productTypeId,

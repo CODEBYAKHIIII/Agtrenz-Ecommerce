@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 
 export interface ImageUploadOptions {
   maxWidth?: number;
@@ -88,7 +88,7 @@ export const uploadImageToS3 = async (
   const ext = fileName.split('.').pop() || 'jpg';
   const path = `categories/${categoryId}/${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
-  const { error } = await supabase.storage
+  const { error } = await backend.storage
     .from('product-images')
     .upload(path, compressedBlob, {
       contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
@@ -99,7 +99,7 @@ export const uploadImageToS3 = async (
     throw new Error(`Upload failed: ${error.message}`);
   }
 
-  const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+  const { data } = backend.storage.from('product-images').getPublicUrl(path);
   return data.publicUrl;
 };
 

@@ -1,8 +1,8 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import type { Promotion } from '../types';
 
 export async function fetchSellerPromotions(sellerId: string): Promise<{ data: Promotion[]; error: string | null }> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('promotions')
     .select('*')
     .or(`applicable_to.eq.common,and(applicable_to.eq.seller,applicable_ids.cs.{${sellerId}})`)
@@ -29,7 +29,7 @@ export async function createSellerPromotion(
     current_uses: 0,
   };
 
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('promotions')
     .insert(payload)
     .select('*')
@@ -44,7 +44,7 @@ export async function updateSellerPromotionStatus(
   isActive: boolean,
   sellerId: string
 ): Promise<{ success: boolean; error: string | null }> {
-  const { error } = await supabase
+  const { error } = await backend
     .from('promotions')
     .update({ is_active: isActive })
     .eq('id', promotionId)

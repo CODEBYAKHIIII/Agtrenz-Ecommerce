@@ -7,7 +7,7 @@
  * TAT estimates use carrier-based static defaults.
  */
 
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { checkDomesticServiceability, resolveCountryToISO2 } from './shiprocketOpsService';
 import { getShippingProvider } from './shippoOpsService';
 
@@ -128,7 +128,7 @@ export async function checkDeliveryServiceability(
     if (isoCode && !isIndiaCountry(isoCode)) {
       let serviceable = true;
       if (productId && UUID_RE.test(productId)) {
-        const { data } = await supabase
+        const { data } = await backend
           .from('products')
           .select('ships_internationally')
           .eq('id', productId)
@@ -142,7 +142,7 @@ export async function checkDeliveryServiceability(
 
     // Domestic India: check via Shiprocket
     // Resolve seller pickup pincode from seller_kyc
-    const { data: kycData } = await supabase
+    const { data: kycData } = await backend
       .from('seller_kyc')
       .select('business_postal_code')
       .eq('seller_id', sellerId)
@@ -399,7 +399,7 @@ async function resolveSellerPickupPincodes(
     return result;
   }
 
-  const { data: products } = await supabase
+  const { data: products } = await backend
     .from('products')
     .select('id, seller_id')
     .in('id', validUuids);
@@ -415,7 +415,7 @@ async function resolveSellerPickupPincodes(
   const sellerIds = [...new Set(products.map((p: any) => String(p.seller_id || '')).filter(Boolean))];
   if (sellerIds.length === 0) return result;
 
-  const { data: kycData } = await supabase
+  const { data: kycData } = await backend
     .from('seller_kyc')
     .select('seller_id, business_postal_code')
     .in('seller_id', sellerIds);

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { notifyAccountEvent, notifyAdminsOfEvent } from './notificationService';
 
 // Detects RLS / auth.uid()-mismatch failures on inserts/updates. When this
@@ -15,12 +15,12 @@ function isRlsAuthError(message: string | undefined | null): boolean {
 // Attempt to silently recover from an expired-token RLS failure by forcing a
 // single token refresh. Returns true when a fresh access token was obtained,
 // in which case the caller should retry the write. We deliberately DO NOT call
-// the GLOBAL supabase.auth.signOut() here: that revokes the refresh token on
+// the GLOBAL backend.auth.signOut() here: that revokes the refresh token on
 // the server and orphans the session ("zombie session"), which is exactly the
 // failure mode we are fixing and would also sign the user out of other devices.
 async function tryRecoverAuthSession(): Promise<boolean> {
   try {
-    const { data, error } = await supabase.auth.refreshSession();
+    const { data, error } = await backend.auth.refreshSession();
     return !error && Boolean(data?.session?.access_token);
   } catch {
     return false;
@@ -50,7 +50,7 @@ async function writeWithAuthRetry<R extends { error: { message?: string | null }
 // token, so other tabs/devices and concurrent sessions are left untouched.
 async function handleRlsAuthFailure(): Promise<string> {
   try {
-    await supabase.auth.signOut({ scope: 'local' });
+    await backend.auth.signOut({ scope: 'local' });
   } catch { /* best-effort */ }
   return 'Your session expired. Please log in again to continue listing this product.';
 }
@@ -77,7 +77,7 @@ export function resolveProductImageUrl(value: string | null | undefined): string
   if (isBlobUrl(trimmed)) return '';
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
   // It's a storage path — construct the public URL
-  const { data } = supabase.storage.from('product-images').getPublicUrl(trimmed);
+  const { data } = backend.storage.from('product-images').getPublicUrl(trimmed);
   return data.publicUrl;
 }
 
@@ -146,7 +146,7 @@ export async function fetchProducts(filters?: {
   offset?: number;
   excludeDrafts?: boolean;
 }) {
-  let query = supabase.from('products').select('*', { count: 'exact' });
+  let query = backend.from('products').select('*', { count: 'exact' });
 
   if (filters?.sellerId) query = query.eq('seller_id', filters.sellerId);
 
@@ -196,7 +196,7 @@ export async function fetchProducts(filters?: {
   if (products.length > 0) {
     const catIds = [...new Set(products.flatMap((p: any) => [p.category, p.sub_category, p.product_type]).filter(Boolean))];
     if (catIds.length > 0) {
-      const { data: cats } = await supabase
+      const { data: cats } = await backend
         .from('categories')
         .select('id, name')
         .in('id', catIds);
@@ -228,7 +228,7 @@ export async function searchPublicProductsByKeywords(queryText: string, limit = 
   //      ts_rank_cd for relevance ordering.
   //   3. Falls back to trigram ilike when FTS returns 0 results (partial words,
   //      typos, very short queries like "niaci" → "Niacinamide").
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .rpc('search_products_fts', {
       query_text: query,
       result_limit: limit,
@@ -247,7 +247,7 @@ export async function fetchProductById(id: string, options?: { includeUnapproved
   const isPublicProductId = /^BZD\d{9}$/i.test(ref);
 
   const buildQuery = (column: 'id' | 'slug' | 'public_product_id') => {
-    let query = supabase
+    let query = backend
       .from('products')
       .select('*, product_variants(*), offer_rules(*)')
       .eq(column, ref);
@@ -275,7 +275,7 @@ export async function fetchProductById(id: string, options?: { includeUnapproved
   if (data) {
     const catIds = [data.category, data.sub_category, data.product_type].filter(Boolean);
     if (catIds.length > 0) {
-      const { data: cats } = await supabase
+      const { data: cats } = await backend
         .from('categories')
         .select('id, name, slug, parent_id')
         .in('id', catIds);
@@ -292,7 +292,7 @@ export async function fetchProductById(id: string, options?: { includeUnapproved
         data.product_type_slug = productType?.slug || null;
         // If subcategory exists but no direct category, try to get parent
         if (!cat && subCat?.parent_id) {
-          const { data: parent } = await supabase
+          const { data: parent } = await backend
             .from('categories')
             .select('id, name, slug')
             .eq('id', subCat.parent_id)
@@ -310,7 +310,7 @@ export async function fetchProductById(id: string, options?: { includeUnapproved
 }
 
 export async function fetchProductReviews(productId: string) {
-  const { data: reviewRows, error } = await supabase
+  const { data: reviewRows, error } = await backend
     .from('reviews')
     .select('*')
     .eq('product_id', productId)
@@ -326,7 +326,7 @@ export async function fetchProductReviews(productId: string) {
 
   let profileMap = new Map<string, { full_name?: string | null }>();
   if (userIds.length > 0) {
-    const { data: profiles } = await supabase
+    const { data: profiles } = await backend
       .from('profiles')
       .select('id, full_name')
       .in('id', userIds);
@@ -368,7 +368,7 @@ export async function fetchSimilarProducts(
   const poolSize = Math.max(limit * 4, 32);
 
   const runQuery = async (column: 'product_type' | 'sub_category' | 'category', value: string) => {
-    let { data, error } = await supabase
+    let { data, error } = await backend
       .from('products')
       .select(selectFields)
       .eq(column, value)
@@ -378,7 +378,7 @@ export async function fetchSimilarProducts(
       .limit(poolSize);
 
     if (error && isMissingPublicProductIdColumn(error)) {
-      const fallback = await supabase
+      const fallback = await backend
         .from('products')
         .select(stripPublicProductIdField(selectFields))
         .eq(column, value)
@@ -426,7 +426,7 @@ export async function fetchSimilarProducts(
 async function attachHasVariants(products: any[]): Promise<void> {
   if (!products.length) return;
   const ids = products.map((p) => p.id).filter(Boolean);
-  const { data } = await supabase
+  const { data } = await backend
     .from('product_variants')
     .select('product_id')
     .in('product_id', ids);
@@ -453,7 +453,7 @@ async function fetchHomeProductsWithPublicIdFallback(baseQuery: any) {
 /** Featured products — admin-marked is_featured = true */
 export async function fetchFeaturedProducts(limit = 10) {
   const { data, error } = await fetchHomeProductsWithPublicIdFallback((fields: string) =>
-    supabase
+    backend
       .from('products')
       .select(fields)
       .eq('approval_status', 'approved')
@@ -470,7 +470,7 @@ export async function fetchHotDeals(limit = 10) {
   // Supabase doesn't support computed-column ORDER, so fetch all approved
   // products that have an MRP > price and sort client-side.
   const { data, error } = await fetchHomeProductsWithPublicIdFallback((fields: string) =>
-    supabase
+    backend
       .from('products')
       .select(fields)
       .eq('approval_status', 'approved')
@@ -497,7 +497,7 @@ export async function fetchHotDeals(limit = 10) {
 /** Trending now — newest approved products */
 export async function fetchTrendingProducts(limit = 10) {
   const { data, error } = await fetchHomeProductsWithPublicIdFallback((fields: string) =>
-    supabase
+    backend
       .from('products')
       .select(fields)
       .eq('approval_status', 'approved')
@@ -568,7 +568,7 @@ export async function fetchCategoriesFlat(activeOnly = true) {
   let from = 0;
   // eslint-disable-next-line no-constant-condition
   while (true) {
-    let query = supabase
+    let query = backend
       .from('categories')
       .select('id, name, slug, parent_id, level, display_order, is_active')
       .order('level')
@@ -630,7 +630,7 @@ export async function fetchCategories(activeOnly = true) {
 }
 
 export async function fetchCategoryById(id: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('categories')
     .select('id, name, slug, parent_id, level, display_order, is_active')
     .eq('id', id)
@@ -639,7 +639,7 @@ export async function fetchCategoryById(id: string) {
 }
 
 export async function fetchCategoryBySlug(slug: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('categories')
     .select('id, name, slug, parent_id, level, display_order, is_active')
     .eq('slug', slug)
@@ -700,7 +700,7 @@ export async function fetchCategoryContext(slugOrId: string) {
 }
 
 export async function createCategory(cat: { name: string; slug: string; parent_id?: string | null; level?: number; display_order?: number }) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('categories')
     .insert({
       name: cat.name,
@@ -715,7 +715,7 @@ export async function createCategory(cat: { name: string; slug: string; parent_i
 }
 
 export async function updateCategory(id: string, updates: { name?: string; slug?: string; is_active?: boolean; display_order?: number }) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('categories')
     .update(updates)
     .eq('id', id)
@@ -725,14 +725,14 @@ export async function updateCategory(id: string, updates: { name?: string; slug?
 }
 
 export async function deleteCategory(id: string) {
-  const { error } = await supabase.from('categories').delete().eq('id', id);
+  const { error } = await backend.from('categories').delete().eq('id', id);
   return { success: !error, error: error?.message || null };
 }
 
 // ---------- COUNTRIES ----------
 
 export async function fetchCountries() {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('countries')
     .select('id, country_name, country_code, currency_code')
     .order('country_name');
@@ -810,7 +810,7 @@ export async function createProduct(productData: Record<string, unknown>) {
   };
 
   const { data, error } = await writeWithAuthRetry(() =>
-    supabase.from('products').insert(product).select().single(),
+    backend.from('products').insert(product).select().single(),
   );
   if (error) {
     if (isRlsAuthError(error.message)) {
@@ -848,11 +848,11 @@ export async function createProduct(productData: Record<string, unknown>) {
 
     const hasDuplicateSku = new Set(normalizedSkus).size !== normalizedSkus.length;
     if (hasDuplicateSku) {
-      await supabase.from('products').delete().eq('id', productId);
+      await backend.from('products').delete().eq('id', productId);
       return { data: null, error: 'Duplicate variant SKU detected. Please ensure each SKU is unique.' };
     }
 
-    const { error: comboError } = await supabase.from('product_variants').insert(
+    const { error: comboError } = await backend.from('product_variants').insert(
       variantCombinations.map(v => {
         const sizeValue = String(v.size_value || v.sizeValue || '').trim();
         const sizeUnit = String(v.size_unit || v.sizeUnit || '').trim();
@@ -875,14 +875,14 @@ export async function createProduct(productData: Record<string, unknown>) {
       })
     );
     if (comboError) {
-      await supabase.from('products').delete().eq('id', productId);
+      await backend.from('products').delete().eq('id', productId);
       return { data: null, error: `Failed to save variant combinations: ${comboError.message}` };
     }
   }
 
   // Backward compatible insert: size variants
   if (variantCombinations.length === 0 && sizeVariants.length > 0) {
-    const { error: sizeError } = await supabase.from('product_variants').insert(
+    const { error: sizeError } = await backend.from('product_variants').insert(
       sizeVariants.map(v => ({
         product_id: productId,
         variant_type: 'size',
@@ -894,14 +894,14 @@ export async function createProduct(productData: Record<string, unknown>) {
       }))
     );
     if (sizeError) {
-      await supabase.from('products').delete().eq('id', productId);
+      await backend.from('products').delete().eq('id', productId);
       return { data: null, error: `Failed to save size variants: ${sizeError.message}` };
     }
   }
 
   // Backward compatible insert: color variants
   if (variantCombinations.length === 0 && colorVariants.length > 0) {
-    const { error: colorError } = await supabase.from('product_variants').insert(
+    const { error: colorError } = await backend.from('product_variants').insert(
       colorVariants.map(v => ({
         product_id: productId,
         variant_type: 'color',
@@ -914,14 +914,14 @@ export async function createProduct(productData: Record<string, unknown>) {
       }))
     );
     if (colorError) {
-      await supabase.from('products').delete().eq('id', productId);
+      await backend.from('products').delete().eq('id', productId);
       return { data: null, error: `Failed to save color variants: ${colorError.message}` };
     }
   }
 
   // Insert offer rules
   if (offerRules.length > 0) {
-    const { error: offerError } = await supabase.from('offer_rules').insert(
+    const { error: offerError } = await backend.from('offer_rules').insert(
       offerRules.map(or => ({
         product_id: productId,
         offer_type: (or.type || or.offer_type || '') as string,
@@ -937,7 +937,7 @@ export async function createProduct(productData: Record<string, unknown>) {
       }))
     );
     if (offerError) {
-      await supabase.from('products').delete().eq('id', productId);
+      await backend.from('products').delete().eq('id', productId);
       return { data: null, error: `Failed to save offer rules: ${offerError.message}` };
     }
   }
@@ -1009,7 +1009,7 @@ export async function upsertProductDraftBasic(input: {
     // or if the existing row has no SKU yet
     const updatePayload = { ...payload };
     if (!sellerSku) {
-      const { data: existing } = await supabase
+      const { data: existing } = await backend
         .from('products')
         .select('sku')
         .eq('id', input.draftId)
@@ -1020,7 +1020,7 @@ export async function upsertProductDraftBasic(input: {
     }
 
     let { data, error } = await writeWithAuthRetry(() =>
-      supabase
+      backend
         .from('products')
         .update(updatePayload)
         .eq('id', input.draftId as string)
@@ -1029,7 +1029,7 @@ export async function upsertProductDraftBasic(input: {
     );
 
     if (error && isMissingPublicProductIdColumn(error)) {
-      const fallback = await supabase
+      const fallback = await backend
         .from('products')
         .update(payload)
         .eq('id', input.draftId)
@@ -1048,7 +1048,7 @@ export async function upsertProductDraftBasic(input: {
 
   const draftSlug = buildProductSlug(input.name, 'draft-product');
   let { data, error } = await writeWithAuthRetry(() =>
-    supabase
+    backend
       .from('products')
       .insert({
         ...payload,
@@ -1059,7 +1059,7 @@ export async function upsertProductDraftBasic(input: {
   );
 
   if (error && isMissingPublicProductIdColumn(error)) {
-    const fallback = await supabase
+    const fallback = await backend
       .from('products')
       .insert({
         ...payload,
@@ -1161,7 +1161,7 @@ export async function saveProductDraftDetails(input: {
     };
   });
 
-  const { error: updateError } = await supabase
+  const { error: updateError } = await backend
     .from('products')
     .update({
       highlights: input.highlights,
@@ -1197,7 +1197,7 @@ export async function saveProductDraftDetails(input: {
     return { success: false, error: updateError.message };
   }
 
-  const { error: deleteError } = await supabase
+  const { error: deleteError } = await backend
     .from('product_variants')
     .delete()
     .eq('product_id', input.productId);
@@ -1206,7 +1206,7 @@ export async function saveProductDraftDetails(input: {
     return { success: false, error: deleteError.message };
   }
 
-  const { error: insertError } = await supabase
+  const { error: insertError } = await backend
     .from('product_variants')
     .insert(variantRows);
 
@@ -1229,7 +1229,7 @@ export interface ProductInputSnapshotPayload {
 }
 
 export async function saveProductInputSnapshot(payload: ProductInputSnapshotPayload) {
-  const { error } = await supabase
+  const { error } = await backend
     .from('product_input_snapshots')
     .upsert(payload, { onConflict: 'product_id' });
 
@@ -1245,7 +1245,7 @@ const SKU_PREFIX = 'BZD032610';
  * Pattern: BZD032610XXX where XXX increments.
  */
 export async function generateNextSku(): Promise<string> {
-  const { data } = await supabase
+  const { data } = await backend
     .from('products')
     .select('sku')
     .like('sku', `${SKU_PREFIX}%`)
@@ -1298,7 +1298,7 @@ export function checkProductMissingFields(product: {
 
 export async function approveProduct(id: string) {
   // Fetch the product first and validate required fields
-  const { data: product, error: fetchErr } = await supabase
+  const { data: product, error: fetchErr } = await backend
     .from('products')
     .select('hsn_code, sku, package_weight, package_length, package_width, package_height, seller_id, name')
     .eq('id', id)
@@ -1322,7 +1322,7 @@ export async function approveProduct(id: string) {
     return { success: false, error: `Cannot approve: missing ${missingList}. Seller must re-edit and resubmit.` };
   }
 
-  const { error } = await supabase
+  const { error } = await backend
     .from('products')
     .update({ approval_status: 'approved', is_active: true })
     .eq('id', id);
@@ -1350,13 +1350,13 @@ export async function approveProduct(id: string) {
 }
 
 export async function rejectProduct(id: string, reason?: string) {
-  const { data: product } = await supabase
+  const { data: product } = await backend
     .from('products')
     .select('seller_id, name')
     .eq('id', id)
     .single();
 
-  const { error } = await supabase
+  const { error } = await backend
     .from('products')
     .update({ approval_status: 'rejected', is_active: false })
     .eq('id', id);
@@ -1386,12 +1386,12 @@ export async function rejectProduct(id: string, reason?: string) {
 }
 
 export async function toggleProductStatus(id: string, sellerId?: string) {
-  let fetchQuery = supabase.from('products').select('is_active, seller_id').eq('id', id);
+  let fetchQuery = backend.from('products').select('is_active, seller_id').eq('id', id);
   if (sellerId) fetchQuery = fetchQuery.eq('seller_id', sellerId);
   const { data } = await fetchQuery.single();
   if (!data) return { success: false, error: 'Product not found' };
 
-  let updateQuery = supabase
+  let updateQuery = backend
     .from('products')
     .update({ is_active: !data.is_active })
     .eq('id', id);
@@ -1401,7 +1401,7 @@ export async function toggleProductStatus(id: string, sellerId?: string) {
 }
 
 export async function deleteProduct(id: string, sellerId?: string) {
-  let query = supabase.from('products').delete().eq('id', id);
+  let query = backend.from('products').delete().eq('id', id);
   if (sellerId) query = query.eq('seller_id', sellerId);
   const { error } = await query;
   return { success: !error, error: error?.message || null };
@@ -1463,7 +1463,7 @@ export async function updateProduct(
   delete sanitised.seller_id;
 
   const runUpdate = () => {
-    let query = supabase
+    let query = backend
       .from('products')
       .update(sanitised)
       .eq('id', id);
@@ -1493,16 +1493,16 @@ export async function updateProductOfferRules(
 ) {
   // Verify ownership if sellerId provided
   if (sellerId) {
-    const { data: product } = await supabase.from('products').select('id').eq('id', productId).eq('seller_id', sellerId).maybeSingle();
+    const { data: product } = await backend.from('products').select('id').eq('id', productId).eq('seller_id', sellerId).maybeSingle();
     if (!product) return { success: false, error: 'Product not found or access denied.' };
   }
 
   // Delete existing offer rules
-  await supabase.from('offer_rules').delete().eq('product_id', productId);
+  await backend.from('offer_rules').delete().eq('product_id', productId);
 
   // Insert new ones if any
   if (offerRules.length > 0) {
-    const { error } = await supabase.from('offer_rules').insert(
+    const { error } = await backend.from('offer_rules').insert(
       offerRules.map(or => ({
         product_id: productId,
         offer_type: (or.type || or.offer_type || '') as string,
@@ -1532,16 +1532,16 @@ export async function submitReview(review: {
   heading: string;
   comment: string;
 }) {
-  const { data, error } = await supabase.from('reviews').insert(review).select().single();
+  const { data, error } = await backend.from('reviews').insert(review).select().single();
   if (!error && data) {
     // Recalculate product rating
-    const { data: allReviews } = await supabase
+    const { data: allReviews } = await backend
       .from('reviews')
       .select('rating')
       .eq('product_id', review.product_id);
     if (allReviews && allReviews.length > 0) {
       const avg = allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length;
-      await supabase
+      await backend
         .from('products')
         .update({ rating: Math.round(avg * 10) / 10, review_count: allReviews.length })
         .eq('id', review.product_id);
@@ -1566,11 +1566,11 @@ export async function uploadProductImage(file: File, sellerId: string): Promise<
   }
   const ext = file.name.split('.').pop();
   const path = `${sellerId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage
+  const { error } = await backend.storage
     .from('product-images')
     .upload(path, file, { contentType: file.type });
   if (error) throw new Error(error.message);
-  const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+  const { data } = backend.storage.from('product-images').getPublicUrl(path);
   return data.publicUrl;
 }
 
@@ -1583,11 +1583,11 @@ export async function uploadProductVideo(file: File, sellerId: string): Promise<
   }
   const ext = file.name.split('.').pop();
   const path = `${sellerId}/videos/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage
+  const { error } = await backend.storage
     .from('product-images')
     .upload(path, file, { contentType: file.type });
   if (error) throw new Error(error.message);
-  const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+  const { data } = backend.storage.from('product-images').getPublicUrl(path);
   return data.publicUrl;
 }
 
@@ -1600,7 +1600,7 @@ export interface SectionDisplayRule {
 }
 
 export async function fetchSectionDisplayRules(): Promise<SectionDisplayRule[]> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('section_display_rules')
     .select('min_products, max_products, display_rows')
     .order('min_products');
@@ -1636,7 +1636,7 @@ export async function saveConditionDetails(productId: string, details: Record<st
     repair_details: (details.repair_details || '') as string,
   };
 
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_condition_details')
     .upsert(payload, { onConflict: 'product_id' })
     .select()
@@ -1645,7 +1645,7 @@ export async function saveConditionDetails(productId: string, details: Record<st
 }
 
 export async function fetchConditionDetails(productId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_condition_details')
     .select('*')
     .eq('product_id', productId)
@@ -1668,7 +1668,7 @@ export async function saveReturnPolicy(productId: string, policy: Record<string,
     seller_responsibility_agreed: Boolean(policy.seller_responsibility_agreed),
   };
 
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_return_policies')
     .upsert(payload, { onConflict: 'product_id' })
     .select()
@@ -1677,7 +1677,7 @@ export async function saveReturnPolicy(productId: string, policy: Record<string,
 }
 
 export async function fetchReturnPolicy(productId: string) {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('product_return_policies')
     .select('*')
     .eq('product_id', productId)

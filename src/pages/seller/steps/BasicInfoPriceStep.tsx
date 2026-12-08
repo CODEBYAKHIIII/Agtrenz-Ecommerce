@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { fetchCountries } from '../../../lib/shippingDataService';
 import { fetchCategoriesFlat } from '../../../lib/productService';
 import type { Country } from '../../../lib/shippingDataService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { useAuth } from '../../../contexts/AuthContext';
 
 import type { ItemCondition } from '../../../types';
@@ -73,7 +73,7 @@ const BasicInfoPriceStep: React.FC<Props> = ({ data, onChange, disabled }) => {
       setAllCategories((cats || []) as CategoryItem[]);
       setLoadingCategories(false);
     });
-    supabase.from('category_hsn_codes').select('category_slug, hsn_code').then(({ data: rows }) => {
+    backend.from('category_hsn_codes').select('category_slug, hsn_code').then(({ data: rows }) => {
       const map = new Map<string, string>();
       for (const r of (rows || []) as HsnMapping[]) map.set(r.category_slug, r.hsn_code);
       setHsnMap(map);
@@ -81,7 +81,7 @@ const BasicInfoPriceStep: React.FC<Props> = ({ data, onChange, disabled }) => {
 
     (async () => {
       try {
-        const { data } = await supabase.rpc('get_server_date');
+        const { data } = await backend.rpc('get_server_date');
         if (data) {
           setServerDate(new Date(String(data)).toLocaleDateString());
           return;
@@ -97,7 +97,7 @@ const BasicInfoPriceStep: React.FC<Props> = ({ data, onChange, disabled }) => {
   useEffect(() => {
     if (!user?.id || sellerKycLoaded) return;
     (async () => {
-      const { data: kyc } = await supabase
+      const { data: kyc } = await backend
         .from('seller_kyc')
         .select('business_street_address_1, business_street_address_2, business_city, business_state, business_postal_code, business_country')
         .eq('seller_id', user.id)

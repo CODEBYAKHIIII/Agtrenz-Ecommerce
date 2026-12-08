@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { ListSkeleton } from '../../../components/common/Skeleton';
 import { fetchProducts } from '../../../lib/productService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import type { Product } from '../../../types';
 import {
   addSponsoredProducts,
@@ -105,7 +105,7 @@ export const SponsoredProductsManagement: React.FC = () => {
 
     try {
       // Simple query: get sellers who have at least one product — no KYC join needed
-      const { data, error: qErr } = await supabase
+      const { data, error: qErr } = await backend
         .from('profiles')
         .select('id, full_name, email, products(count)')
         .eq('role', 'seller')

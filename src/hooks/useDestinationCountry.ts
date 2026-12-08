@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { backend } from '../lib/backendUnavailable';
 
 // Default guest location to United States until IP-based geo-location resolves
 const GUEST_DESTINATION_FALLBACK = 'United States';
@@ -57,7 +57,7 @@ export function useDestinationCountry(options?: { userId?: string | null; userCo
 
       // Signed-in users: DB only. Profile country is required at signup, so it is
       // the authoritative source. No localStorage is read for signed-in users.
-      const { data: profileRow } = await supabase
+      const { data: profileRow } = await backend
         .from('profiles')
         .select('country_id')
         .eq('id', userId)
@@ -66,7 +66,7 @@ export function useDestinationCountry(options?: { userId?: string | null; userCo
       let profileCountry = '';
       const profileCountryId = String((profileRow as { country_id?: string | null } | null)?.country_id || '').trim();
       if (profileCountryId) {
-        const { data: countryRow } = await supabase
+        const { data: countryRow } = await backend
           .from('countries')
           .select('country_name, short_code, country_code, iso2')
           .eq('id', profileCountryId)
@@ -85,7 +85,7 @@ export function useDestinationCountry(options?: { userId?: string | null; userCo
 
       // Priority: profile country (DB) → auth-provided country → DB default address.
       // No localStorage involved for signed-in users.
-      const { data: defaultAddress } = await supabase
+      const { data: defaultAddress } = await backend
         .from('user_addresses')
         .select('country')
         .eq('user_id', userId)

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 
 export const HeroCarousel: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -10,7 +10,7 @@ export const HeroCarousel: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     const timeout = setTimeout(() => { if (!cancelled) setLoaded(true); }, 5000);
-    supabase
+    backend
       .from('banners')
       .select('id, title, image_url, link')
       .eq('is_active', true)

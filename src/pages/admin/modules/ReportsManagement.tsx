@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ErrorMessage, SuccessMessage } from '../components/StatusIndicators';
 import * as adminApiService from '../../../lib/adminService';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 
 export const ReportsManagement: React.FC = () => {
   const [reportType, setReportType] = useState('sales');
@@ -17,7 +17,7 @@ export const ReportsManagement: React.FC = () => {
   const [countries, setCountries] = useState<{ id: string; country_name: string }[]>([]);
 
   useEffect(() => {
-    supabase
+    backend
       .from('categories')
       .select('id, name')
       .order('name', { ascending: true })
@@ -25,7 +25,7 @@ export const ReportsManagement: React.FC = () => {
         if (data) setCategories(data);
         else if (err) console.error('Failed to load categories:', err.message);
       });
-    supabase
+    backend
       .from('countries')
       .select('id, country_name')
       .order('country_name', { ascending: true })

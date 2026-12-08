@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loading, ErrorMessage } from '../components/StatusIndicators';
 import type { DashboardData } from '../../../types';
-import { supabase } from '../../../lib/supabase';
+import { backend } from '../../../lib/backendUnavailable';
 import { fetchCategories, fetchProducts } from '../../../lib/productService';
 import * as adminApiService from '../../../lib/adminService';
 import { useCurrency } from '../../../contexts/CurrencyContext';
@@ -33,7 +33,7 @@ export const AdminOverview: React.FC = () => {
     const loadDashboard = async () => {
       try {
         // Fetch profiles (users + sellers)
-        const { data: profiles } = await supabase
+        const { data: profiles } = await backend
           .from('profiles')
           .select('id, role, created_at');
         const users = profiles || [];
@@ -50,7 +50,7 @@ export const AdminOverview: React.FC = () => {
         const accountSummary = await adminApiService.getAccountSummary();
 
         // Fetch orders for ongoing/returns
-        const { data: allOrders } = await supabase
+        const { data: allOrders } = await backend
           .from('orders')
           .select('id, status, payment_status, currency, total_amount, created_at, user_id, seller_id, order_number');
         const orders = allOrders || [];
@@ -66,7 +66,7 @@ export const AdminOverview: React.FC = () => {
         const orderIds = orders.map((o: any) => o.id);
         const paidByOrderId = new Map<string, { amount: number; currency: string }>();
         if (orderIds.length > 0) {
-          const { data: paymentIntents } = await supabase
+          const { data: paymentIntents } = await backend
             .from('payment_intents')
             .select('order_id, amount, currency, status, created_at')
             .in('order_id', orderIds)
@@ -100,7 +100,7 @@ export const AdminOverview: React.FC = () => {
         const recentProfileIds = Array.from(new Set([...recentBuyerIds, ...recentSellerIds]));
         const nameById = new Map<string, string>();
         if (recentProfileIds.length > 0) {
-          const { data: recentProfiles } = await supabase
+          const { data: recentProfiles } = await backend
             .from('profiles')
             .select('id, full_name, email')
             .in('id', recentProfileIds);
@@ -162,7 +162,7 @@ export const AdminOverview: React.FC = () => {
         }).length;
 
         // Top sellers by order revenue
-        const { data: sellerProfiles } = await supabase
+        const { data: sellerProfiles } = await backend
           .from('profiles')
           .select('id, full_name, badge')
           .eq('role', 'seller')
@@ -170,13 +170,13 @@ export const AdminOverview: React.FC = () => {
 
         const sellerIds = (sellerProfiles || []).map((s: any) => s.id);
         const { data: sellerKycRows } = sellerIds.length > 0
-          ? await supabase.from('seller_kyc').select('seller_id, business_name').in('seller_id', sellerIds)
+          ? await backend.from('seller_kyc').select('seller_id, business_name').in('seller_id', sellerIds)
           : { data: [] };
         const kycMap = new Map((sellerKycRows || []).map((k: any) => [k.seller_id, k.business_name]));
 
         const topSellers = [];
         for (const seller of (sellerProfiles || []).slice(0, 5)) {
-          const { data: sellerOrders } = await supabase
+          const { data: sellerOrders } = await backend
             .from('orders')
             .select('total_amount')
             .eq('seller_id', seller.id)

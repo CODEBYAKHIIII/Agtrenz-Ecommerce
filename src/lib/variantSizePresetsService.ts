@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import {
   applySizePresetOverrides,
   getSizePresetVersion,
@@ -29,7 +29,7 @@ export function loadVariantSizePresets(): Promise<void> {
 
   loadPromise = (async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await backend
         .from('variant_size_presets')
         .select('preset_key, position, value, label, chart')
         .eq('is_active', true)

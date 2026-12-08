@@ -19,7 +19,7 @@ import {
 import { notifyOrderEvent } from '../../lib/notificationService';
 import { trackByAwb as shiprocketTrackByAwb } from '../../lib/shiprocketOpsService';
 import { getShippingProvider, trackShipment as shippoTrackShipment, refundLabel as shippoRefundLabel, createReturnLabel as shippoCreateReturnLabel } from '../../lib/shippoOpsService';
-import { supabase } from '../../lib/supabase';
+import { backend } from '../../lib/backendUnavailable';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../components/common/ToastContainer';
 import { Skeleton, ListSkeleton } from '../../components/common/Skeleton';
@@ -302,7 +302,7 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
   // (order moves from New → Cancelled tile without a manual refresh).
   useEffect(() => {
     if (!sellerId) return;
-    const channel = supabase
+    const channel = backend
       .channel(`seller-orders-${sellerId}`)
       .on(
         'postgres_changes',
@@ -333,14 +333,14 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      backend.removeChannel(channel);
     };
   }, [sellerId]);
 
   // Fetch seller's business country for shipping provider routing
   useEffect(() => {
     if (!sellerId) return;
-    supabase
+    backend
       .from('seller_kyc')
       .select('business_country')
       .eq('seller_id', sellerId)
@@ -596,7 +596,7 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
       setTrackingEvents([]);
 
       // Look up the carrier from shippo_shipments
-      const { data: shippoShipment } = await supabase
+      const { data: shippoShipment } = await backend
         .from('shippo_shipments')
         .select('courier_name')
         .eq('order_id', order.id)
@@ -687,7 +687,7 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
     try {
       setRefundingLabelId(order.id);
 
-      const { data: shippoShipment } = await supabase
+      const { data: shippoShipment } = await backend
         .from('shippo_shipments')
         .select('shippo_transaction_id')
         .eq('order_id', order.id)
@@ -926,7 +926,7 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
     if (Number.isNaN(bookingDate.getTime())) return 1;
 
     const monthStart = new Date(bookingDate.getFullYear(), bookingDate.getMonth(), 1).toISOString();
-    const { count } = await supabase
+    const { count } = await backend
       .from('orders')
       .select('id', { count: 'exact', head: true })
       .gte('created_at', monthStart)
@@ -940,7 +940,7 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
     const invoiceSequence = await getMonthlyOrderSequence(order.created_at);
     const invoiceNumber = buildInvoiceNumber(order.created_at, invoiceSequence, order.id);
 
-    const { data: kyc } = await supabase
+    const { data: kyc } = await backend
       .from('seller_kyc')
       .select('business_name, full_name, email, phone, business_street_address_1, business_street_address_2, business_city, business_state, business_postal_code, business_country')
       .eq('seller_id', sellerId)
@@ -971,7 +971,7 @@ const SellerOrderManagement: React.FC<SellerOrderManagementProps> = ({ sellerEma
 
     let productMetaMap = new Map<string, { sku: string | null; hsn_code: string | null }>();
     if (productIdsNeedingMeta.length > 0) {
-      const { data: products } = await supabase
+      const { data: products } = await backend
         .from('products')
         .select('id, sku, hsn_code')
         .in('id', productIdsNeedingMeta);

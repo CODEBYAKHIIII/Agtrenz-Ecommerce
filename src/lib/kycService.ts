@@ -8,7 +8,7 @@
  *  - Fetching KYC requirements by country (from `countries` table)
  */
 
-import { supabase } from './supabase';
+import { backend } from './backendUnavailable';
 import { logger } from '../utils/logger';
 import { notifyAccountEvent, notifyAdminsOfEvent } from './notificationService';
 import type { SellerKYC } from '../types';
@@ -58,97 +58,11 @@ const MAX_KYC_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
  *  - Automatic retry (up to 2 retries with back-off)
  */
 export async function uploadKYCDocument(
-  sellerId: string,
-  file: File,
-  docType: string
+  _sellerId: string,
+  _file: File,
+  _docType: string
 ): Promise<KYCDocumentUploadResult> {
-  try {
-    // ── 1. Validate inputs ──────────────────────────────────────
-    if (!sellerId) {
-      return { success: false, url: null, error: 'Seller ID is missing — please log in again.' };
-    }
-
-    if (!file || file.size === 0) {
-      return { success: false, url: null, error: 'No file selected or file is empty.' };
-    }
-
-    if (file.size > MAX_KYC_FILE_SIZE) {
-      return {
-        success: false,
-        url: null,
-        error: `File size (${(file.size / 1024 / 1024).toFixed(1)} MB) exceeds the 10 MB limit.`,
-      };
-    }
-
-    const mimeType = file.type || 'application/octet-stream';
-    if (!ALLOWED_KYC_MIME_TYPES.includes(mimeType)) {
-      return {
-        success: false,
-        url: null,
-        error: `File type "${mimeType}" is not supported. Please upload JPEG, PNG, PDF, or DOC/DOCX.`,
-      };
-    }
-
-    // ── 2. Get the current access token ─────────────────────────
-    // Use getSession() to grab the JWT. If the session is dead, fail fast.
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData?.session?.access_token;
-    if (!accessToken) {
-      return { success: false, url: null, error: 'Your session has expired — please log in again.' };
-    }
-
-    // ── 3. Build file path ──────────────────────────────────────
-    const ext = file.name.split('.').pop() || 'pdf';
-    const filePath = `${sellerId}/${docType}_${Date.now()}.${ext}`;
-
-    // ── 4. Upload via direct fetch (bypasses Supabase SDK abort signals) ──
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    const uploadUrl = `${supabaseUrl}/storage/v1/object/kyc-documents/${filePath}`;
-
-    const MAX_RETRIES = 2;
-    let lastError = '';
-
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      if (attempt > 0) {
-        await new Promise((r) => setTimeout(r, attempt * 1000));
-      }
-
-      try {
-        const res = await fetch(uploadUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'apikey': anonKey,
-            'Content-Type': mimeType,
-            'Cache-Control': '3600',
-            'x-upsert': 'true',
-          },
-          body: file,
-        });
-
-        if (res.ok) {
-          // Success — return the relative path within the bucket
-          // (private bucket: consumers must use getKYCDocumentSignedUrl() to view)
-          return { success: true, url: filePath, error: null };
-        }
-
-        const errBody = await res.json().catch(() => ({ message: res.statusText }));
-        lastError = errBody.message || errBody.error || `Upload failed (HTTP ${res.status})`;
-      } catch (fetchErr) {
-        lastError = (fetchErr as Error).message || 'Network error during upload';
-      }
-
-      logger.error(new Error(lastError), {
-        context: `KYC doc upload failed (attempt ${attempt + 1}): ${docType}`,
-      });
-    }
-
-    return { success: false, url: null, error: lastError };
-  } catch (err) {
-    logger.error(err as Error, { context: 'uploadKYCDocument' });
-    return { success: false, url: null, error: (err as Error).message };
-  }
+  return { success: false, url: null, error: 'Document uploads are unavailable in this UI-only build.' };
 }
 
 // ─── Submit Complete KYC ─────────────────────────────────────────
@@ -164,7 +78,7 @@ export async function submitCompleteKYC(
     // Ensure sellerId falls back to auth.uid() if not provided
     let resolvedSellerId = sellerId;
     if (!resolvedSellerId) {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await backend.auth.getUser();
       resolvedSellerId = user?.id || '';
       if (!resolvedSellerId) {
         return { success: false, error: 'Not authenticated — please log in again.' };
@@ -231,7 +145,7 @@ export async function submitCompleteKYC(
     };
 
     // 3. Upsert — if a row already exists for this seller, update it
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('seller_kyc')
       .upsert(row, { onConflict: 'seller_id' })
       .select('id')
@@ -297,7 +211,7 @@ export async function uploadVerificationDocument(
 
     onProgress?.(30);
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await backend.storage
       .from('kyc-documents')
       .upload(filePath, file, {
         cacheControl: '3600',
@@ -347,7 +261,7 @@ export async function finalizeVerificationSubmission(
     const verificationDocs = { ...documentUrls };
 
     // Check if KYC record exists; if not, create a minimal one
-    const { data: existing } = await supabase
+    const { data: existing } = await backend
       .from('seller_kyc')
       .select('id, business_address')
       .eq('seller_id', sellerId)
@@ -358,7 +272,7 @@ export async function finalizeVerificationSubmission(
       const currentAddress = (existing.business_address as Record<string, unknown>) || {};
       const updatedAddress = { ...currentAddress, verification_documents: verificationDocs };
 
-      const { error } = await supabase
+      const { error } = await backend
         .from('seller_kyc')
         .update({
           kyc_status: 'pending',
@@ -374,13 +288,13 @@ export async function finalizeVerificationSubmission(
     } else {
       // Create a new record with document URLs
       // Fetch seller email from profiles to avoid storing empty string
-      const { data: profile } = await supabase
+      const { data: profile } = await backend
         .from('profiles')
         .select('email')
         .eq('id', sellerId)
         .maybeSingle();
 
-      const { error } = await supabase
+      const { error } = await backend
         .from('seller_kyc')
         .insert({
           seller_id: sellerId,
@@ -397,13 +311,13 @@ export async function finalizeVerificationSubmission(
     }
 
     // Also update profile verification status
-    await supabase
+    await backend
       .from('profiles')
       .update({ is_verified: false }) // Will become true after admin approval
       .eq('id', sellerId);
 
     // Alert admins that a new KYC submission needs review (in-app + push + email)
-    const { data: sellerProfile } = await supabase
+    const { data: sellerProfile } = await backend
       .from('profiles')
       .select('full_name')
       .eq('id', sellerId)
@@ -439,24 +353,10 @@ export async function finalizeVerificationSubmission(
  * @param expiresIn    Seconds until the URL expires (default 300 = 5 min)
  */
 export async function getKYCDocumentSignedUrl(
-  storagePath: string,
-  expiresIn = 300
+  _storagePath: string,
+  _expiresIn = 300
 ): Promise<string | null> {
-  if (!storagePath) return null;
-
-  // Strip legacy `kyc-documents/` prefix if present
-  const cleanPath = storagePath.replace(/^kyc-documents\//, '');
-
-  const { data, error } = await supabase.storage
-    .from('kyc-documents')
-    .createSignedUrl(cleanPath, expiresIn);
-
-  if (error) {
-    logger.error(error as unknown as Error, { context: `getKYCDocumentSignedUrl: ${cleanPath}` });
-    return null;
-  }
-
-  return data?.signedUrl ?? null;
+  return null;
 }
 
 /** Normalize a storage path from seller_kyc columns / JSONB. */
@@ -595,69 +495,11 @@ function triggerSignedUrlDownload(signedUrl: string) {
 
 /** Download a private KYC document with correct MIME type and .pdf filename when needed. */
 export async function downloadKYCDocument(
-  storagePath: string,
-  downloadFilename: string,
-  kind?: KYCDocumentRef['kind']
+  _storagePath: string,
+  _downloadFilename: string,
+  _kind?: KYCDocumentRef['kind']
 ): Promise<{ success: boolean; error: string | null }> {
-  const cleanPath = normalizeKYCStoragePath(storagePath);
-  if (!cleanPath) {
-    return { success: false, error: 'Document path is missing.' };
-  }
-
-  const resolvedKind = kind || inferKYCDocumentKind(cleanPath);
-  const mimeType = inferKYCDocumentMimeType(resolvedKind, cleanPath);
-  let filename = downloadFilename;
-  if (resolvedKind === 'pdf' && !filename.toLowerCase().endsWith('.pdf')) {
-    filename = filename.includes('.')
-      ? `${filename.replace(/\.[^.]+$/, '')}.pdf`
-      : `${filename}.pdf`;
-  }
-
-  const { data, error } = await supabase.storage.from('kyc-documents').download(cleanPath);
-  if (!error && data) {
-    triggerKYCDocumentDownload(normalizeDownloadBlob(data, mimeType), filename, mimeType);
-    return { success: true, error: null };
-  }
-
-  const { data: signedData, error: signedError } = await supabase.storage
-    .from('kyc-documents')
-    .createSignedUrl(cleanPath, 600, { download: filename });
-
-  if (!signedError && signedData?.signedUrl) {
-    try {
-      const response = await fetch(signedData.signedUrl);
-      if (response.ok) {
-        const blob = normalizeDownloadBlob(await response.blob(), mimeType);
-        triggerKYCDocumentDownload(blob, filename, mimeType);
-        return { success: true, error: null };
-      }
-    } catch {
-      // Fall through to direct signed-URL navigation.
-    }
-
-    triggerSignedUrlDownload(signedData.signedUrl);
-    return { success: true, error: null };
-  }
-
-  const signedUrl = await getKYCDocumentSignedUrl(cleanPath, 600);
-  if (!signedUrl) {
-    return {
-      success: false,
-      error: error?.message || signedError?.message || 'Could not download this document.',
-    };
-  }
-
-  try {
-    const response = await fetch(signedUrl);
-    if (!response.ok) {
-      return { success: false, error: `Download failed (${response.status}).` };
-    }
-    const blob = normalizeDownloadBlob(await response.blob(), mimeType);
-    triggerKYCDocumentDownload(blob, filename, mimeType);
-    return { success: true, error: null };
-  } catch (err) {
-    return { success: false, error: (err as Error).message };
-  }
+  return { success: false, error: 'Document downloads are unavailable in this UI-only build.' };
 }
 
 // ─── Fetch KYC Status ────────────────────────────────────────────
@@ -666,7 +508,7 @@ export async function getSellerKYCStatus(
   sellerId: string
 ): Promise<{ kycData: Partial<SellerKYC> | null; error: string | null }> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from('seller_kyc')
       .select('*')
       .eq('seller_id', sellerId)
@@ -706,7 +548,7 @@ export async function getKYCRequirementsByCountry(
 
   // Optionally query the countries table for overrides
   try {
-    const { data: country } = await supabase
+    const { data: country } = await backend
       .from('countries')
       .select('country_code')
       .eq('country_code', countryCode)
@@ -732,7 +574,7 @@ export async function fetchAllKYCSubmissions(): Promise<{
   data: Record<string, unknown>[];
   error: string | null;
 }> {
-  const { data, error } = await supabase
+  const { data, error } = await backend
     .from('seller_kyc')
     .select('*')
     .order('submitted_at', { ascending: false });
@@ -747,7 +589,7 @@ export async function approveKYC(
   sellerId: string,
   adminId: string
 ): Promise<KYCSubmitResult> {
-  const { error } = await supabase
+  const { error } = await backend
     .from('seller_kyc')
     .update({
       kyc_status: 'approved',
@@ -760,7 +602,7 @@ export async function approveKYC(
   if (error) return { success: false, error: error.message };
 
   // Mark profile as verified + approved
-  await supabase
+  await backend
     .from('profiles')
     .update({ is_verified: true, approved: true })
     .eq('id', sellerId);
@@ -788,7 +630,7 @@ export async function rejectKYC(
   sellerId: string,
   reason: string
 ): Promise<KYCSubmitResult> {
-  const { error } = await supabase
+  const { error } = await backend
     .from('seller_kyc')
     .update({
       kyc_status: 'rejected',
@@ -799,7 +641,7 @@ export async function rejectKYC(
 
   if (error) return { success: false, error: error.message };
 
-  await supabase
+  await backend
     .from('profiles')
     .update({ is_verified: false, approved: false })
     .eq('id', sellerId);
@@ -825,7 +667,7 @@ export async function rejectKYC(
 
 /** Admin deletes a KYC submission */
 export async function deleteKYC(kycId: string): Promise<KYCSubmitResult> {
-  const { error } = await supabase
+  const { error } = await backend
     .from('seller_kyc')
     .delete()
     .eq('id', kycId);
@@ -839,7 +681,7 @@ export async function updateKYC(
   kycId: string,
   updates: Record<string, unknown>
 ): Promise<KYCSubmitResult> {
-  const { error } = await supabase
+  const { error } = await backend
     .from('seller_kyc')
     .update(updates)
     .eq('id', kycId);
