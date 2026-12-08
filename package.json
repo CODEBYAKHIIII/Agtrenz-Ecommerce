@@ -10,7 +10,6 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "cloudflare:dev": "wrangler pages dev dist",
-    "cloudflare:deploy": "wrangler pages deploy dist --project-name bzead",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
