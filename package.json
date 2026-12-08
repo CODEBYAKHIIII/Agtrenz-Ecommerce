@@ -9,7 +9,7 @@
     "generate:bulk-template": "node scripts/generate-bulk-product-template.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "cloudflare:dev": "wrangler pages dev dist",
+    "cloudflare:dev": "wrangler dev",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

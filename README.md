@@ -18,15 +18,14 @@ npm run build
 npm run preview
 ```
 
-## Cloudflare Pages deployment
+## Cloudflare Workers deployment
 
-Connect this repository to a Cloudflare Pages project named `bzead`. Set the
-build command to `npm run build` and the build output directory to `dist`.
-Cloudflare Pages automatically publishes successful builds and redeploys when
-you push to the configured production branch. Leave the custom deploy command
-empty; Pages handles deployment without GitHub Actions secrets or an API token.
+Connect this repository to a Cloudflare Worker named `bzead` using Workers
+Builds. Set the build command to `npm run build`, the deploy command to
+`npx wrangler deploy`, and the build output directory to `dist`. Workers Builds
+will build and deploy automatically when you push to the configured branch.
 
-`public/_headers` applies security headers and caching rules. Cloudflare Pages
-serves the app entry point for client-side routes when no top-level `404.html`
-is present. For local Pages preview, run `npm run build` followed by
+The Wrangler config publishes `dist/` as static assets and sends unknown paths
+to the SPA entry point. `public/_headers` applies security headers and caching
+rules. For a local Cloudflare preview, run `npm run build` followed by
 `npm run cloudflare:dev`.
