@@ -1,2 +1,2 @@
-# bzead
-multivendor ecommerce
+# bzead-
+global ecommerce app 
