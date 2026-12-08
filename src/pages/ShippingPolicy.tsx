@@ -52,7 +52,7 @@ export const ShippingPolicy: React.FC = () => {
           <h1 className="text-2xl font-semibold text-gray-900 mb-1">Shipping Policy</h1>
           <p className="text-sm text-gray-500 mb-4">Last updated: February 16, 2026</p>
           <p className="text-sm text-gray-700 mb-8">
-            At Beauzead Store, we are committed to delivering your orders promptly and in excellent condition. Please review our shipping policies below for important information about delivery times, costs, and procedures.
+            At AGTRENZ, we are committed to delivering your orders promptly and in excellent condition. Please review our shipping policies below for important information about delivery times, costs, and procedures.
           </p>
 
           <div className="text-sm text-gray-700 leading-relaxed space-y-6">
@@ -158,14 +158,14 @@ export const ShippingPolicy: React.FC = () => {
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">Special Handling & Fragile Items</h2>
               <p className="mb-2">All items are carefully packaged to minimize damage during transit. For fragile items, we use additional protective materials.</p>
               <p className="mb-2">For items requiring special handling (furniture, electronics, artwork, etc.), please select the appropriate shipping method or contact our support team.</p>
-              <p>Beauzead Store is not responsible for damage to items caused by improper storage, handling by the recipient, or acts of nature after delivery.</p>
+              <p>AGTRENZ is not responsible for damage to items caused by improper storage, handling by the recipient, or acts of nature after delivery.</p>
             </section>
 
             {/* Contact */}
             <section className="border-t border-gray-200 pt-6 mt-8">
               <p className="text-gray-500 text-xs">
                 For shipping inquiries, contact us at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>
                 {' '}or call +447555394997 (Mon–Fri, 9AM–6PM GMT)
               </p>
             </section>

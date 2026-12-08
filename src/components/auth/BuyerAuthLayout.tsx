@@ -1,8 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-const BUYER_AUTH_HEADER_LOGO_SRC = '/images/logo/logo.png';
-
 interface BuyerAuthLayoutProps {
   pageTitle: string;
   children: React.ReactNode;
@@ -14,8 +12,10 @@ export const BuyerAuthLayout: React.FC<BuyerAuthLayoutProps> = ({ pageTitle, chi
 
   >
     <header className="buyer-auth-nav">
-      <Link to="/" aria-label="BZEAD home">
-        <img src={BUYER_AUTH_HEADER_LOGO_SRC} alt="BZEAD" />
+      <Link to="/" aria-label="AGTRENZ home" className="inline-flex items-center">
+        <span className="font-display text-2xl font-bold tracking-wider text-slate-900">
+          AG<span className="text-[#0F766E]">TRENZ</span>
+        </span>
       </Link>
     </header>
     <main
@@ -24,7 +24,7 @@ export const BuyerAuthLayout: React.FC<BuyerAuthLayoutProps> = ({ pageTitle, chi
     >
       <section className="buyer-auth-intro" aria-hidden="true">
         <div className="buyer-auth-intro-content">
-          <h1>Welcome to <strong>BZEAD.</strong><br />The Largest International<br />Marketplace</h1>
+          <h1>Welcome to <strong>AGTRENZ.</strong><br />The Largest International<br />Marketplace</h1>
           <p>A premium global marketplace platform supporting global commerce for buyers and sellers worldwide</p>
         </div>
         <div className="buyer-auth-illustration">

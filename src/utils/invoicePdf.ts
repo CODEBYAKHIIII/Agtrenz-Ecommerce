@@ -31,24 +31,6 @@ export interface InvoicePdfData {
   summaryMode?: 'customer' | 'seller';
 }
 
-const logoPath = '/images/logo/invoice-logo.png';
-
-async function loadLogoDataUrl(): Promise<string | null> {
-  try {
-    const response = await fetch(logoPath, { cache: 'no-cache' });
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(String(reader.result || ''));
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 async function buildInvoiceDoc(
   data: InvoicePdfData,
   formatPrice: (value: number, currency: string) => string,
@@ -94,27 +76,21 @@ async function buildInvoiceDoc(
     return `${code} ${amount}`;
   };
 
-  const logoDataUrl = await loadLogoDataUrl();
-
   const drawHeader = () => {
-    if (logoDataUrl) {
-      doc.addImage(logoDataUrl, 'PNG', left, 20, 120, 53);
-    } else {
-      doc.setTextColor(20, 24, 36);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(24);
-      doc.text('BZEAD', left, 55);
-    }
+    doc.setTextColor(20, 24, 36);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(24);
+    doc.text('AGTRENZ', left, 55);
 
     // Company block — right-aligned, dark text
     doc.setTextColor(20, 24, 36);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
-    doc.text('BZEAD MARKETPLACE', right, 32, { align: 'right' });
+    doc.text('AGTRENZ MARKETPLACE', right, 32, { align: 'right' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(90, 96, 110);
-    doc.text('POWERED BY BEAUZEAD INDIA', right, 48, { align: 'right' });
+    doc.text('AGTRENZ INDIA', right, 48, { align: 'right' });
     doc.text(COMPANY_ADDRESS_LINES[0], right, 62, { align: 'right' });
     doc.text(COMPANY_ADDRESS_LINES[1], right, 76, { align: 'right' });
 
@@ -135,7 +111,7 @@ async function buildInvoiceDoc(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.7);
     const footerText =
-      'BZEAD is an online marketplace platform operated by BEAUZEAD INDIA, a limited company registered in India. Products listed on this platform are sold and fulfilled by independent sellers. The respective seller is responsible for product taxes, compliance, and shipping.';
+      'AGTRENZ is an online marketplace platform operated by AGTRENZ INDIA, a limited company registered in India. Products listed on this platform are sold and fulfilled by independent sellers. The respective seller is responsible for product taxes, compliance, and shipping.';
     const footerMaxWidth = pageWidth - 60;
     doc.text(footerText, left, pageHeight - footerHeight + 24, { align: 'justify', maxWidth: footerMaxWidth });
     doc.setTextColor(20, 24, 36);

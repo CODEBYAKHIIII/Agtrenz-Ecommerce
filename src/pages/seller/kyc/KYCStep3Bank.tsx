@@ -187,7 +187,7 @@ const KYCStep3Bank: React.FC<Props> = ({ initialData, onSaveNext, onCancel }) =>
             className="mt-0.5 w-4 h-4 accent-blue-800"
           />
           <span className="text-sm text-gray-700">
-            I confirm that I am the owner of this bank account and authorize BzeadStore to process payouts to this account.
+            I confirm that I am the owner of this bank account and authorize AGTRENZ to process payouts to this account.
           </span>
         </label>
         {errors.bank_authorization && <p className="text-xs text-red-500 mt-2 ml-7">{errors.bank_authorization}</p>}

@@ -90,7 +90,7 @@ const SellerForgotPassword: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="merchant@bzead.com"
+                placeholder="merchant@agtrenz.com"
                 className="auth-input"
               />
             </div>

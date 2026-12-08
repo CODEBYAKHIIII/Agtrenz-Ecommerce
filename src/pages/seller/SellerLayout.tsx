@@ -241,12 +241,9 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
               <Menu size={20} />
             </button>
             <div className="flex-1 flex items-center justify-center">
-              <img
-                src="/images/logo/logo.png"
-                alt="BZEAD"
-                className="h-7 sm:h-8 w-auto object-contain select-none"
-                draggable={false}
-              />
+              <span className="font-display text-xl font-bold tracking-wider text-white select-none">
+                AG<span className="text-[#34D399]">TRENZ</span>
+              </span>
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
               <div className="hidden sm:flex flex-col text-right text-xs leading-tight">
@@ -320,7 +317,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
         {/* ── Footer ── */}
         <footer className="border-t border-gray-200 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4">
-            <p className="text-xs text-gray-400 text-center">&copy; {new Date().getFullYear()} Beauzead Ltd. All rights reserved.</p>
+            <p className="text-xs text-gray-400 text-center">&copy; {new Date().getFullYear()} AGTRENZ. All rights reserved.</p>
           </div>
         </footer>
       </div>

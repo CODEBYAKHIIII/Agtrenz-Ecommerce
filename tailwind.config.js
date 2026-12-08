@@ -6,16 +6,20 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Bricolage Grotesque"', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+      },
       colors: {
         primary: {
-          DEFAULT: '#f59e0b',
-          dark: '#d97706',
-          light: '#fbbf24',
+          DEFAULT: '#0F766E',
+          dark: '#115E59',
+          light: '#14B8A6',
         },
         gold: {
-          DEFAULT: '#f59e0b',
-          light: '#fbbf24',
-          dark: '#d97706',
+          DEFAULT: '#0F766E',
+          light: '#34D399',
+          dark: '#115E59',
         },
       },
       keyframes: {

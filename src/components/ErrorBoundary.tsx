@@ -53,8 +53,8 @@ class ErrorBoundary extends Component<Props, State> {
     }
 
     // Log error — console.error is NOT stripped in production
-    console.error('[BZEAD] React crash caught by ErrorBoundary:', error);
-    console.error('[BZEAD] Component stack:', errorInfo.componentStack);
+    console.error('[AGTRENZ] React crash caught by ErrorBoundary:', error);
+    console.error('[AGTRENZ] Component stack:', errorInfo.componentStack);
   }
 
   private handleReload = () => {

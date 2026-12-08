@@ -94,36 +94,36 @@ export const About: React.FC = () => {
         </div>
 
         <div className="max-w-4xl mx-auto px-4 py-8">
-          <h1 className="text-2xl font-semibold text-gray-900 mb-6">About BZEAD</h1>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-6">About AGTRENZ</h1>
 
           <div className="text-sm text-gray-700 leading-relaxed space-y-6">
             <section>
               <p>
-                BZEAD is an online marketplace platform operated under BEAUZEAD, a private limited company
+                AGTRENZ is an online marketplace platform operated under AGTRENZ, a private limited company
                 registered in INDIA.
               </p>
               <div className="mt-3 space-y-1 text-gray-600">
-                <p>Company Name: BEAUZEAD LTD</p>
+                <p>Company Name: AGTRENZ LTD</p>
                 <p>Company Registration Number: UDYAM-KL-04-0079675</p>
                 <p>Registered in: INDIA</p>
                 <p>
                   Parent Website:{' '}
                   <a
-                    href="https://www.bzead.com"
-                    onClick={openExternalLinkHandler('https://www.bzead.com')}
+                    href="https://www.agtrenz.com"
+                    onClick={openExternalLinkHandler('https://www.agtrenz.com')}
                     rel="noreferrer"
                     className="text-amber-700 hover:underline"
                   >
-                    https://www.bzead.com
+                    https://www.agtrenz.com
                   </a>
                 </p>
               </div>
               <p className="mt-3">
-                BEAUZEAD is incorporated under the Companies Act 2006 as a private company limited by shares,
+                AGTRENZ is incorporated under the Companies Act 2006 as a private company limited by shares,
                 with its registered office at {COMPANY_ADDRESS}.
               </p>
               <p className="mt-3">
-                BZEAD operates as a global e-commerce platform currently focusing on Asia and the United Kingdom.
+                AGTRENZ operates as a global e-commerce platform currently focusing on Asia and the United Kingdom.
                 Our mission is to provide a secure, transparent, and reliable marketplace for buyers and sellers.
               </p>
             </section>
@@ -131,7 +131,7 @@ export const About: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2">Our Platform</h2>
               <p>
-                BZEAD connects verified sellers with buyers through a structured and secure online system. All seller
+                AGTRENZ connects verified sellers with buyers through a structured and secure online system. All seller
                 registrations undergo verification procedures to ensure authenticity and reduce fraudulent activity.
               </p>
               <p className="mt-3">
@@ -153,7 +153,7 @@ export const About: React.FC = () => {
 
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2">Data Protection &amp; Compliance</h2>
-              <p>At BZEAD, we respect user privacy and data protection standards.</p>
+              <p>At AGTRENZ, we respect user privacy and data protection standards.</p>
               <ul className="list-disc list-inside mt-2 space-y-1 text-gray-600">
                 <li>We do not sell or misuse buyer or seller personal information.</li>
                 <li>
@@ -193,14 +193,14 @@ export const About: React.FC = () => {
               <div className="space-y-3 text-gray-600">
                 <div>
                   <p className="text-gray-900">For general inquiries:</p>
-                  <a href="mailto:support@bzead.com" className="text-amber-700 hover:underline">
-                    support@bzead.com
+                  <a href="mailto:support@agtrenz.com" className="text-amber-700 hover:underline">
+                    support@agtrenz.com
                   </a>
                 </div>
                 <div>
                   <p className="text-gray-900">For admin contact:</p>
-                  <a href="mailto:admin@bzead.com" className="text-amber-700 hover:underline">
-                    admin@bzead.com
+                  <a href="mailto:admin@agtrenz.com" className="text-amber-700 hover:underline">
+                    admin@agtrenz.com
                   </a>
                 </div>
                 <div>

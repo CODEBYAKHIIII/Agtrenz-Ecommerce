@@ -11,7 +11,6 @@ export default defineConfig({
         server.middlewares.use((_req, res, next) => {
           // Security headers for development
           res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('X-Frame-Options', 'DENY');
           res.setHeader('X-XSS-Protection', '1; mode=block');
           res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
           res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
@@ -42,11 +41,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
   },
   server: {
-    port: 5173,
+    host: '0.0.0.0',
+    port: 3000,
     strictPort: false,
+    allowedHosts: true,
     headers: {
       'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
       'X-XSS-Protection': '1; mode=block',
     },
   },

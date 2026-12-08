@@ -296,7 +296,7 @@ const KYCStep4Documents: React.FC<Props> = ({ sellerCountry, initialData, onSubm
 
         <label className={`flex items-start gap-3 cursor-pointer ${errors.pep ? 'text-red-600' : ''}`}>
           <input type="checkbox" checked={pep} onChange={e => { setPep(e.target.checked); if (errors.pep) setErrors(p => { const n = { ...p }; delete n.pep; return n; }); }} className="mt-0.5 w-4 h-4 accent-blue-800" />
-          <span className="text-sm text-gray-700">I consent to BzeadStore performing identity verification on my submitted information and documents.</span>
+          <span className="text-sm text-gray-700">I consent to AGTRENZ performing identity verification on my submitted information and documents.</span>
         </label>
 
         <label className={`flex items-start gap-3 cursor-pointer ${errors.sanctions ? 'text-red-600' : ''}`}>
@@ -306,7 +306,7 @@ const KYCStep4Documents: React.FC<Props> = ({ sellerCountry, initialData, onSubm
 
         <label className={`flex items-start gap-3 cursor-pointer ${errors.terms ? 'text-red-600' : ''}`}>
           <input type="checkbox" checked={terms} onChange={e => { setTerms(e.target.checked); if (errors.terms) setErrors(p => { const n = { ...p }; delete n.terms; return n; }); }} className="mt-0.5 w-4 h-4 accent-blue-800" />
-          <span className="text-sm text-gray-700">I agree to BzeadStore's <a href="/terms" target="_blank" className="text-blue-700 underline">Terms of Service</a> and <a href="/privacy" target="_blank" className="text-blue-700 underline">Privacy Policy</a>.</span>
+          <span className="text-sm text-gray-700">I agree to AGTRENZ's <a href="/terms" target="_blank" className="text-blue-700 underline">Terms of Service</a> and <a href="/privacy" target="_blank" className="text-blue-700 underline">Privacy Policy</a>.</span>
         </label>
 
         {(errors.pep || errors.sanctions || errors.terms) && (

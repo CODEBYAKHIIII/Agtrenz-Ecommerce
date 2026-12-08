@@ -336,7 +336,7 @@ const SellerPromotions: React.FC<SellerPromotionsProps> = ({ onLogout, onNavigat
 
       <footer className="mt-auto bg-blue-900 text-white">
         <div className="max-w-[1400px] mx-auto px-5 sm:px-8 py-4 sm:py-5">
-          <p className="text-xs sm:text-sm text-center font-semibold tracking-wide">@ BZEAD - ALL RIGHTS RESERVED BY BEAUZEAD LTD</p>
+          <p className="text-xs sm:text-sm text-center font-semibold tracking-wide">&copy; 2026 AGTRENZ. ALL RIGHTS RESERVED.</p>
         </div>
       </footer>
     </div>

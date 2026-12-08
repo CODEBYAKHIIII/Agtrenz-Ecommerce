@@ -108,8 +108,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ adminName, adminId, on
         {/* Center: Logo/Title */}
         <div className="min-w-0 flex-1 px-2 text-left sm:px-4 sm:text-center">
           <h1 className="truncate text-base font-bold tracking-normal sm:text-xl sm:tracking-wide">
-            <span className="sm:hidden">BZEAD Admin</span>
-            <span className="hidden sm:inline">BZEAD - Admin Panel</span>
+            <span className="sm:hidden">AGTRENZ Admin</span>
+            <span className="hidden sm:inline">AGTRENZ - Admin Panel</span>
           </h1>
         </div>
 

@@ -58,7 +58,7 @@ export const TermsAndConditions: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">1. Introduction</h2>
               <p>
-                These Terms and Conditions ("Terms") govern your access to and use of the BZEAD platform,
+                These Terms and Conditions ("Terms") govern your access to and use of the AGTRENZ platform,
                 including the website, mobile application, and all related services (collectively, the "Platform").
                 By creating an account or using any part of the Platform, you agree to be bound by these Terms.
                 If you do not agree, please do not use the Platform.
@@ -68,14 +68,14 @@ export const TermsAndConditions: React.FC = () => {
             {/* 2. User Account Responsibility */}
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">2. User Account Responsibility</h2>
-              <p className="mb-2">When you create an account on BZEAD, you agree to the following:</p>
+              <p className="mb-2">When you create an account on AGTRENZ, you agree to the following:</p>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
                 <li>You must provide accurate, current, and complete information during registration.</li>
                 <li>You are solely responsible for maintaining the confidentiality of your login credentials (email and password).</li>
                 <li>You are responsible for all activities that occur under your account, whether authorized by you or not.</li>
-                <li>You must notify us immediately at <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a> if you suspect unauthorized access to your account.</li>
+                <li>You must notify us immediately at <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a> if you suspect unauthorized access to your account.</li>
                 <li>You may not share, transfer, or assign your account to any other person.</li>
-                <li>BZEAD reserves the right to suspend or terminate accounts that violate these Terms or are inactive for an extended period.</li>
+                <li>AGTRENZ reserves the right to suspend or terminate accounts that violate these Terms or are inactive for an extended period.</li>
               </ul>
             </section>
 
@@ -119,7 +119,7 @@ export const TermsAndConditions: React.FC = () => {
                 <li>Impersonate another person or entity, or misrepresent your affiliation with any person or entity</li>
               </ul>
               <p className="mt-2">
-                BZEAD reserves the right to investigate and take appropriate action, including suspension
+                AGTRENZ reserves the right to investigate and take appropriate action, including suspension
                 or termination of accounts, against anyone who violates these rules.
               </p>
             </section>
@@ -129,7 +129,7 @@ export const TermsAndConditions: React.FC = () => {
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">5. Intellectual Property</h2>
               <p>
                 All content on the Platform — including but not limited to text, images, graphics, logos,
-                icons, software, and design elements — is the property of BZEAD or its licensors and is
+                icons, software, and design elements — is the property of AGTRENZ or its licensors and is
                 protected by applicable copyright, trademark, and intellectual property laws. You may not
                 reproduce, distribute, modify, or create derivative works based on any part of the Platform
                 without our prior written consent.
@@ -144,7 +144,7 @@ export const TermsAndConditions: React.FC = () => {
                 <li>Placing an order constitutes an offer to purchase the product(s) under the listed terms.</li>
                 <li>Payment must be completed using an authorized payment method available on the Platform.</li>
                 <li>All payments are processed securely through our payment partner (Stripe) with 256-bit SSL encryption.</li>
-                <li>BZEAD reserves the right to cancel or refuse orders in cases of suspected fraud, pricing errors, or stock unavailability.</li>
+                <li>AGTRENZ reserves the right to cancel or refuse orders in cases of suspected fraud, pricing errors, or stock unavailability.</li>
               </ul>
             </section>
 
@@ -154,21 +154,21 @@ export const TermsAndConditions: React.FC = () => {
               <p className="mb-2">To the maximum extent permitted by applicable law:</p>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
                 <li>
-                  BZEAD, its directors, employees, partners, and affiliates shall not be liable for any indirect,
+                  AGTRENZ, its directors, employees, partners, and affiliates shall not be liable for any indirect,
                   incidental, special, consequential, or punitive damages arising from your use of or inability
                   to use the Platform.
                 </li>
                 <li>
-                  BZEAD does not guarantee uninterrupted, secure, or error-free operation of the Platform.
+                  AGTRENZ does not guarantee uninterrupted, secure, or error-free operation of the Platform.
                 </li>
                 <li>
-                  Products sold via the Platform are provided by third-party sellers. BZEAD acts as a
+                  Products sold via the Platform are provided by third-party sellers. AGTRENZ acts as a
                   marketplace facilitator and is not liable for product quality, authenticity, or fitness
                   for a particular purpose.
                 </li>
                 <li>
                   Our total liability to you for any claims arising from or related to these Terms or your
-                  use of the Platform shall not exceed the amount you have paid to BZEAD in the 12 months
+                  use of the Platform shall not exceed the amount you have paid to AGTRENZ in the 12 months
                   preceding the claim.
                 </li>
               </ul>
@@ -178,7 +178,7 @@ export const TermsAndConditions: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">8. Indemnification</h2>
               <p>
-                You agree to indemnify, defend, and hold harmless BZEAD and its officers, directors,
+                You agree to indemnify, defend, and hold harmless AGTRENZ and its officers, directors,
                 employees, and agents from and against any claims, liabilities, damages, losses, or expenses
                 (including reasonable legal fees) arising from your use of the Platform, violation of these Terms,
                 or infringement of any third-party rights.
@@ -189,7 +189,7 @@ export const TermsAndConditions: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">9. Termination</h2>
               <p>
-                BZEAD may suspend or terminate your access to the Platform at any time, with or without
+                AGTRENZ may suspend or terminate your access to the Platform at any time, with or without
                 notice, for conduct that we determine, in our sole discretion, violates these Terms or is
                 harmful to other users, the Platform, or third parties. Upon termination, your right to use
                 the Platform ceases immediately, though provisions that by their nature should survive
@@ -221,7 +221,7 @@ export const TermsAndConditions: React.FC = () => {
             <section className="border-t border-gray-200 pt-6 mt-8">
               <p className="text-gray-500 text-xs">
                 If you have questions about these Terms and Conditions, please contact us at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>
               </p>
             </section>
 

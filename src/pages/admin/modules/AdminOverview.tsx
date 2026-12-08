@@ -313,10 +313,10 @@ export const AdminOverview: React.FC = () => {
                   {metrics ? formatPrice(metrics.total_sales, 'INR') : formatPrice(0, 'INR')}
                 </p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg font-extrabold shrink-0">B</div>
+              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg font-extrabold shrink-0">A</div>
             </div>
             <div className="relative flex items-center justify-between mt-5 text-xs text-white/85">
-              <span>BZEAD &middot; Marketplace</span>
+              <span>AGTRENZ &middot; Marketplace</span>
               <span>{new Date().toLocaleDateString([], { month: 'short', year: 'numeric' })}</span>
             </div>
           </div>
@@ -326,7 +326,7 @@ export const AdminOverview: React.FC = () => {
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Platform Snapshot</p>
               <span className="text-[11px] font-semibold bg-sky-100 text-[#1565d8] px-2.5 py-1 rounded-full">Live</span>
             </div>
-            <p className="text-base font-bold text-[#1565d8] mt-3">BZEAD Marketplace</p>
+            <p className="text-base font-bold text-[#1565d8] mt-3">AGTRENZ Marketplace</p>
             <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
               <span><span className="font-bold text-gray-700">{metrics?.total_sellers ?? 0}</span> active sellers</span>
               <span><span className="font-bold text-gray-700">{metrics?.total_products ?? 0}</span> products</span>

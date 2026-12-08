@@ -66,7 +66,7 @@ const SellerHelp: React.FC = () => {
   const sellerId = user?.id || currentAuthUser?.userId || 'Unknown';
   const sellerName = user?.full_name || currentAuthUser?.email || user?.email || 'Unknown Seller';
   const whatsappText = [
-    'Hello Beauzead Support,',
+    'Hello AGTRENZ Support,',
     '',
     `Seller Name: ${sellerName}`,
     `Seller ID: ${sellerId}`,
@@ -176,13 +176,13 @@ const SellerHelp: React.FC = () => {
               <p className="text-[11px] text-gray-500">Use support chat options</p>
             </div>
           </button>
-          <a href="mailto:support@bzead.com" className="inline-flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-3 hover:bg-green-100 transition-all">
+          <a href="mailto:support@agtrenz.com" className="inline-flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-3 hover:bg-green-100 transition-all">
             <div className="w-7 h-7 bg-green-100 rounded-md flex items-center justify-center shrink-0">
               <Mail size={13} className="text-green-600" />
             </div>
             <div>
               <p className="text-xs font-bold text-gray-900">Email Support</p>
-              <p className="text-[11px] text-gray-500">support@bzead.com</p>
+              <p className="text-[11px] text-gray-500">support@agtrenz.com</p>
             </div>
           </a>
           <a
@@ -215,10 +215,10 @@ const SellerHelp: React.FC = () => {
               </div>
               <h3 className="text-sm font-bold text-gray-900 mb-1">Live Chat</h3>
               <p className="text-xs text-gray-500 mb-4">
-                For immediate help, use WhatsApp support or email us at support@bzead.com.
+                For immediate help, use WhatsApp support or email us at support@agtrenz.com.
               </p>
               <a
-                href="mailto:support@bzead.com"
+                href="mailto:support@agtrenz.com"
                 className="inline-block bg-blue-600 text-white text-xs font-semibold px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors"
               >
                 Email Support Instead

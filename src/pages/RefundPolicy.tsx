@@ -52,7 +52,7 @@ export const RefundPolicy: React.FC = () => {
           <h1 className="text-2xl font-semibold text-gray-900 mb-1">Order Cancellation & Return Policy</h1>
           <p className="text-sm text-gray-500 mb-4">Last updated: February 16, 2026</p>
           <p className="text-sm text-gray-700 mb-8">
-            At Beauzead Store, we are committed to delivering a seamless and trustworthy shopping experience. Our cancellation and return policies are designed to be transparent, fair, and customer-friendly while ensuring smooth order fulfillment with our seller partners.
+            At AGTRENZ, we are committed to delivering a seamless and trustworthy shopping experience. Our cancellation and return policies are designed to be transparent, fair, and customer-friendly while ensuring smooth order fulfillment with our seller partners.
           </p>
 
           <div className="text-sm text-gray-700 leading-relaxed space-y-6">
@@ -64,30 +64,30 @@ export const RefundPolicy: React.FC = () => {
                 <p>Customers may cancel an order anytime before it is dispatched. Once an order is out for delivery, cancellation is no longer possible. However, customers may choose to decline the order at the time of delivery.</p>
                 <p>Cancellation timeframes may vary depending on the product category. Once the specified cancellation window has expired, the order cannot be cancelled.</p>
                 <p>In some cases, cancellations made after the permitted window may incur a cancellation fee. The cancellation window and applicable charges mentioned on the product page or order confirmation page shall be considered final.</p>
-                <p>If an order is cancelled by Beauzead Store or the seller due to unforeseen circumstances, customers will receive a full refund for prepaid orders.</p>
-                <p>Beauzead Store reserves the right to accept or reject cancellation requests and to revise cancellation windows or charges from time to time to ensure operational efficiency and customer satisfaction.</p>
+                <p>If an order is cancelled by AGTRENZ or the seller due to unforeseen circumstances, customers will receive a full refund for prepaid orders.</p>
+                <p>AGTRENZ reserves the right to accept or reject cancellation requests and to revise cancellation windows or charges from time to time to ensure operational efficiency and customer satisfaction.</p>
               </div>
             </section>
 
             {/* Cancellation Policy – Hyperlocal */}
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">Cancellation Policy – Hyperlocal / Minutes Delivery</h2>
-              <p className="mb-3">Orders placed under Beauzead Store MINUTES delivery are fulfilled on priority due to ultra-fast delivery timelines and are therefore non-cancellable and non-refundable via self-service.</p>
-              <p className="mb-2">Cancellation or refund requests may be considered through Beauzead Store Customer Support in the following situations:</p>
+              <p className="mb-3">Orders placed under AGTRENZ MINUTES delivery are fulfilled on priority due to ultra-fast delivery timelines and are therefore non-cancellable and non-refundable via self-service.</p>
+              <p className="mb-2">Cancellation or refund requests may be considered through AGTRENZ Customer Support in the following situations:</p>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
                 <li>The order is not delivered within the estimated delivery time shown at checkout</li>
                 <li>The delivery partner has not picked up the order</li>
                 <li>The seller has not accepted or has cancelled the order for reasons not attributable to the customer</li>
-                <li>Any other exceptional scenario as determined by Beauzead Store</li>
+                <li>Any other exceptional scenario as determined by AGTRENZ</li>
               </ul>
             </section>
 
             {/* Returns Policy */}
             <section>
               <h2 className="text-lg font-semibold text-gray-900 mb-3 border-b border-gray-300 pb-1">Returns Policy</h2>
-              <p className="mb-2">Returns are offered by Beauzead Store's trusted sellers in accordance with this policy. Not all products within a category are eligible for return.</p>
+              <p className="mb-2">Returns are offered by AGTRENZ's trusted sellers in accordance with this policy. Not all products within a category are eligible for return.</p>
               <p className="mb-2">The return, replacement, or refund policy displayed on the product page will always take precedence over this general policy.</p>
-              <p>Beauzead Store encourages customers to review product-specific return conditions carefully before placing an order.</p>
+              <p>AGTRENZ encourages customers to review product-specific return conditions carefully before placing an order.</p>
             </section>
 
             {/* Part 1 */}
@@ -163,7 +163,7 @@ export const RefundPolicy: React.FC = () => {
                 <li>Original packaging must be intact</li>
                 <li>Devices must be reset and all security locks removed</li>
               </ul>
-              <p className="mt-2">Beauzead Store's pickup partner may decline the return if these conditions are not met.</p>
+              <p className="mt-2">AGTRENZ's pickup partner may decline the return if these conditions are not met.</p>
             </section>
 
             {/* Part 3 */}
@@ -174,7 +174,7 @@ export const RefundPolicy: React.FC = () => {
                 <li>Missing or damaged accessories may be replaced or compensated via an e-voucher</li>
                 <li>For open-box deliveries, issues must be reported at the time of delivery</li>
                 <li>Furniture and large appliances may be inspected by authorized service personnel</li>
-                <li>Beauzead Store reserves the right to limit or restrict returns in cases of misuse or policy abuse</li>
+                <li>AGTRENZ reserves the right to limit or restrict returns in cases of misuse or policy abuse</li>
               </ul>
             </section>
 
@@ -191,8 +191,8 @@ export const RefundPolicy: React.FC = () => {
             {/* Contact */}
             <section className="border-t border-gray-200 pt-6 mt-8">
               <p className="text-gray-500 text-xs">
-                For cancellation or return assistance, contact bzead Customer Support at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>
+                For cancellation or return assistance, contact AGTRENZ Customer Support at{' '}
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>
               </p>
             </section>
 

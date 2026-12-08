@@ -388,13 +388,13 @@ export const Search: React.FC = () => {
 
   return (
     <div
-      className="bg-gray-50 border-b border-gray-200 sticky z-[70]"
+      className="bg-[#EFEFED] border-b border-[#DCDFE0] sticky z-[70]"
       style={{ top: 'var(--bz-header-offset)' }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
         <form onSubmit={handleSearch} className="flex items-center space-x-2" ref={containerRef}>
           <div className="flex-1 relative">
-            <SearchIcon className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 sm:h-5 w-4 sm:w-5 text-gray-500" />
+            <SearchIcon className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 sm:h-5 w-4 sm:w-5 text-[#4B5563]" />
             <input
               type="text"
               value={query}
@@ -406,13 +406,13 @@ export const Search: React.FC = () => {
               }}
               onKeyDown={handleInputKeyDown}
               placeholder="Search for products, brands..."
-              className="w-full pl-9 sm:pl-12 pr-3 sm:pr-4 py-2 sm:py-3 text-sm sm:text-base bg-white border-2 border-gray-200 text-gray-900 rounded-lg focus:outline-none focus:border-amber-500 transition-colors"
+              className="w-full pl-9 sm:pl-12 pr-3 sm:pr-4 py-2 sm:py-2.5 text-sm sm:text-base bg-white border border-[#D4D8D6] text-[#111315] placeholder:text-gray-400 rounded-lg focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-colors"
               autoComplete="off"
             />
 
             {/* ── Recent Searches (empty query) ── */}
             {showHistoryPanel && (
-              <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-[70] overflow-hidden">
+              <div className="absolute left-0 right-0 mt-1 bg-white border border-[#E2E6E4] rounded-lg shadow-lg z-[70] overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Recent Searches
@@ -421,7 +421,7 @@ export const Search: React.FC = () => {
                     <button
                       type="button"
                       onMouseDown={clearAllHistory}
-                      className="text-xs text-[#007185] hover:underline font-medium"
+                      className="text-xs text-[#0F766E] hover:underline font-medium"
                     >
                       Clear all
                     </button>
@@ -466,14 +466,14 @@ export const Search: React.FC = () => {
 
             {/* ── Live Product Suggestions (while typing) ── */}
             {showSuggestionsPanel && (
-              <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-[70] overflow-hidden">
+              <div className="absolute left-0 right-0 mt-1 bg-white border border-[#E2E6E4] rounded-lg shadow-lg z-[70] overflow-hidden">
                 {suggestions.map((suggestion, index) => (
                   <button
                     key={suggestion.id}
                     type="button"
                     onClick={() => handleSuggestionSelect(suggestion)}
                     className={`w-full px-3 sm:px-4 py-2.5 text-left flex items-center gap-3 transition-colors ${
-                      index === activeSuggestionIndex ? 'bg-amber-50' : 'hover:bg-gray-50'
+                      index === activeSuggestionIndex ? 'bg-[#ECFDF5]' : 'hover:bg-gray-50'
                     }`}
                   >
                     {suggestion.image_url && !isBlobUrl(suggestion.image_url) ? (
@@ -501,7 +501,7 @@ export const Search: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="bg-black text-white font-semibold px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base rounded-lg hover:bg-gray-900 transition-all duration-200 shadow-sm"
+            className="bg-[#0F766E] text-white font-semibold px-4 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base rounded-lg hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap"
           >
             Go
           </button>

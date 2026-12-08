@@ -58,7 +58,7 @@ export const TermsService: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">1. Acceptance of Terms</h2>
               <p>
-                These Terms of Use ("Terms") govern your use of the Beauzead Store Platform. By accessing or using the Platform, you agree to be bound by these Terms and our Privacy Policy. If you do not agree, do not use the Platform.
+                These Terms of Use ("Terms") govern your use of the AGTRENZ Platform. By accessing or using the Platform, you agree to be bound by these Terms and our Privacy Policy. If you do not agree, do not use the Platform.
               </p>
             </section>
 
@@ -79,7 +79,7 @@ export const TermsService: React.FC = () => {
               <ul className="list-disc list-inside space-y-1 text-gray-600">
                 <li>Placing an order constitutes an offer to purchase products under the applicable price and terms.</li>
                 <li>Payment must be completed using authorized payment methods.</li>
-                <li>Beauzead Store reserves the right to cancel, refuse, or limit orders in cases of suspected fraud, violation of Terms, or logistical constraints.</li>
+                <li>AGTRENZ reserves the right to cancel, refuse, or limit orders in cases of suspected fraud, violation of Terms, or logistical constraints.</li>
               </ul>
             </section>
 
@@ -108,7 +108,7 @@ export const TermsService: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">6. Intellectual Property</h2>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
-                <li>All content on the Platform (text, graphics, logos, software) is owned by Beauzead Store or its licensors.</li>
+                <li>All content on the Platform (text, graphics, logos, software) is owned by AGTRENZ or its licensors.</li>
                 <li>You may not reproduce, modify, distribute, or create derivative works without prior written consent.</li>
               </ul>
             </section>
@@ -118,7 +118,7 @@ export const TermsService: React.FC = () => {
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">7. Disclaimers</h2>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
                 <li>Products sold via the Platform are the responsibility of respective sellers.</li>
-                <li>Beauzead Store does not guarantee product availability, fitness, or accuracy of third-party descriptions.</li>
+                <li>AGTRENZ does not guarantee product availability, fitness, or accuracy of third-party descriptions.</li>
                 <li>The Platform is provided "as is" without warranties of any kind, to the extent permitted by law.</li>
               </ul>
             </section>
@@ -127,7 +127,7 @@ export const TermsService: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">8. Limitation of Liability</h2>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
-                <li>Beauzead Store shall not be liable for indirect, incidental, or consequential damages arising from Platform use or purchases.</li>
+                <li>AGTRENZ shall not be liable for indirect, incidental, or consequential damages arising from Platform use or purchases.</li>
                 <li>Liability for direct damages is limited to the order value of the product(s) purchased.</li>
               </ul>
             </section>
@@ -136,7 +136,7 @@ export const TermsService: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">9. Governing Law & Jurisdiction</h2>
               <p>
-                These Terms shall be governed by the laws of India. Disputes will be subject to the exclusive jurisdiction of courts in the location of Beauzead Store's registered office.
+                These Terms shall be governed by the laws of India. Disputes will be subject to the exclusive jurisdiction of courts in the location of AGTRENZ's registered office.
               </p>
             </section>
 
@@ -144,7 +144,7 @@ export const TermsService: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2 border-b border-gray-300 pb-1">10. Modifications</h2>
               <ul className="list-disc list-inside space-y-1 text-gray-600">
-                <li>Beauzead Store may revise these Terms at any time.</li>
+                <li>AGTRENZ may revise these Terms at any time.</li>
                 <li>Revised Terms are effective upon posting on the Platform.</li>
                 <li>Continued use of the Platform constitutes acceptance of updated Terms.</li>
               </ul>
@@ -154,7 +154,7 @@ export const TermsService: React.FC = () => {
             <section className="border-t border-gray-200 pt-6 mt-8">
               <p className="text-gray-500 text-xs">
                 If you have questions about these Terms, please contact us at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>
               </p>
             </section>
 

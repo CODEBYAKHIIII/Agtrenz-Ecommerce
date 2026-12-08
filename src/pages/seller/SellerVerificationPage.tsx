@@ -72,7 +72,7 @@ export const SellerVerificationPage: React.FC<Props> = ({ seller, onStatusUpdate
           <Shield size={28} className="text-white hidden sm:block" />
         </div>
         <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-2">Seller Verification</h1>
-        <p className="text-gray-500 text-xs sm:text-sm">Complete identity verification to start selling on Beauzead.</p>
+        <p className="text-gray-500 text-xs sm:text-sm">Complete identity verification to start selling on AGTRENZ.</p>
       </div>
 
       {/* Identity Status Card */}
@@ -113,7 +113,7 @@ export const SellerVerificationPage: React.FC<Props> = ({ seller, onStatusUpdate
         <ol className="text-gray-600 text-sm space-y-2 list-decimal list-inside">
           <li>Submit your tax, identity, address, and bank documents</li>
           <li>Admin reviews your submission (1-3 business days)</li>
-          <li>Once approved, start listing products on Beauzead!</li>
+          <li>Once approved, start listing products on AGTRENZ!</li>
         </ol>
       </div>
 
@@ -130,7 +130,7 @@ const STATUS: Record<Exclude<KYCState, 'loading'>, { border: string; iconBg: str
   none:     { border: 'border-gray-200',  iconBg: 'bg-gray-100',  icon: <FileText size={22} className="text-gray-400" />,     title: 'Not Started',      desc: 'You haven\'t submitted any verification documents yet.' },
   draft:    { border: 'border-gray-200',  iconBg: 'bg-gray-100',  icon: <FileText size={22} className="text-gray-400" />,     title: 'Draft',            desc: 'Your identity form is saved as a draft. Complete and submit for review.' },
   pending:  { border: 'border-amber-300', iconBg: 'bg-amber-100', icon: <Clock size={22} className="text-amber-500" />,       title: 'Under Review',     desc: 'Your documents are being reviewed by our admin team.' },
-  approved: { border: 'border-green-300', iconBg: 'bg-green-100', icon: <CheckCircle2 size={22} className="text-green-500" />,title: 'Identity Verified',  desc: 'Your identity has been verified. You can now list products on Beauzead.' },
+  approved: { border: 'border-green-300', iconBg: 'bg-green-100', icon: <CheckCircle2 size={22} className="text-green-500" />,title: 'Identity Verified',  desc: 'Your identity has been verified. You can now list products on AGTRENZ.' },
   rejected: { border: 'border-red-300',   iconBg: 'bg-red-100',   icon: <XCircle size={22} className="text-red-500" />,       title: 'Changes Required', desc: 'Your submission was returned. Please review the reason and resubmit.' },
 };
 

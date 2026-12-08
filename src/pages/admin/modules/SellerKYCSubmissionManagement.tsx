@@ -110,21 +110,7 @@ export const SellerKYCSubmissionManagement: React.FC = () => {
     const badgeStyle = BADGE_PRINT[status] || BADGE_PRINT.draft;
     const content = printRef.current.innerHTML;
 
-    // Load logo as data URL (same approach as invoicePdf.ts)
-    let logoHtml = '<span style="font-size:22px;font-weight:700;color:#141824;letter-spacing:1px;">BZEAD</span>';
-    try {
-      const res = await fetch('/images/logo/invoice-logo.png', { cache: 'no-cache' });
-      if (res.ok) {
-        const blob = await res.blob();
-        const logoDataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(String(reader.result || ''));
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-        logoHtml = `<img src="${logoDataUrl}" style="height:52px;width:auto;display:block;" alt="BZEAD" />`;
-      }
-    } catch { /* fallback to text logo */ }
+    const logoHtml = '<span style="font-size:22px;font-weight:700;color:#141824;letter-spacing:1px;">AGTRENZ</span>';
 
     const win = window.open('', '_blank', 'width=900,height=700');
     if (!win) return;
@@ -167,18 +153,18 @@ export const SellerKYCSubmissionManagement: React.FC = () => {
   <div class="pdf-header">
     <div class="header-logo">${logoHtml}</div>
     <div class="header-company">
-      <div class="co-name">BZEAD MARKETPLACE</div>
-      <div class="co-sub">POWERED BY BEAUZEAD INDIA</div>
+      <div class="co-name">AGTRENZ MARKETPLACE</div>
+      <div class="co-sub">AGTRENZ INDIA</div>
       <div class="co-addr">${COMPANY_ADDRESS_LINES[0]}<br>${COMPANY_ADDRESS_LINES[1]}</div>
     </div>
   </div>`);
     win.document.write(content);
     win.document.write(`
   <div class="pdf-footer">
-    BZEAD is an online marketplace platform operated by BEAUZEAD INDIA, a limited company registered in India.
+    AGTRENZ is an online marketplace platform operated by AGTRENZ INDIA, a limited company registered in India.
     This KYC Verification Form contains seller-submitted identity, business, and banking information collected for
     seller onboarding and regulatory compliance purposes. This document is confidential and intended solely for
-    authorized BZEAD administrators. Unauthorized use, disclosure, or reproduction is strictly prohibited.
+    authorized AGTRENZ administrators. Unauthorized use, disclosure, or reproduction is strictly prohibited.
   </div>
 </div>
 </body></html>`);
@@ -499,9 +485,9 @@ export const SellerKYCSubmissionManagement: React.FC = () => {
                         </div>
                       </>)}
                       <hr />
-                      <div className="declaration">I, {String(row.full_name || row.email || 'the Seller')}, hereby confirm that all information, documents, business details, bank account information, tax details, and KYC documents submitted to BZEAD are true, accurate, valid, and belong to me/my business. I understand that any false, misleading, forged, or incomplete information may result in the suspension, rejection, or permanent termination of my seller account. I agree to comply with all BZEAD Seller Policies, Terms of Service, Privacy Policy, applicable laws, and marketplace regulations. I further authorize BZEAD to verify the submitted information and documents as required for seller onboarding and compliance purposes.</div>
-                      {!!row.terms_accepted && <div className="check-row"><span className="check-box" /><span>I have accepted the BZEAD Terms of Service and Privacy Policy.</span><span style={{ marginLeft: 'auto', color: '#6b7280' }}>{submittedFmt}</span></div>}
-                      {!!row.declaration_accepted && <div className="check-row"><span className="check-box" /><span>I have accepted the BZEAD Seller Agreement.</span><span style={{ marginLeft: 'auto', color: '#6b7280' }}>{submittedFmt}</span></div>}
+                      <div className="declaration">I, {String(row.full_name || row.email || 'the Seller')}, hereby confirm that all information, documents, business details, bank account information, tax details, and KYC documents submitted to AGTRENZ are true, accurate, valid, and belong to me/my business. I understand that any false, misleading, forged, or incomplete information may result in the suspension, rejection, or permanent termination of my seller account. I agree to comply with all AGTRENZ Seller Policies, Terms of Service, Privacy Policy, applicable laws, and marketplace regulations. I further authorize AGTRENZ to verify the submitted information and documents as required for seller onboarding and compliance purposes.</div>
+                      {!!row.terms_accepted && <div className="check-row"><span className="check-box" /><span>I have accepted the AGTRENZ Terms of Service and Privacy Policy.</span><span style={{ marginLeft: 'auto', color: '#6b7280' }}>{submittedFmt}</span></div>}
+                      {!!row.declaration_accepted && <div className="check-row"><span className="check-box" /><span>I have accepted the AGTRENZ Seller Agreement.</span><span style={{ marginLeft: 'auto', color: '#6b7280' }}>{submittedFmt}</span></div>}
                       {!!row.pep_declaration && <div className="check-row"><span className="check-box" /><span>PEP Declaration accepted.</span><span style={{ marginLeft: 'auto', color: '#6b7280' }}>{submittedFmt}</span></div>}
                       {!!row.sanctions_check && <div className="check-row"><span className="check-box" /><span>Sanctions &amp; compliance check accepted.</span><span style={{ marginLeft: 'auto', color: '#6b7280' }}>{submittedFmt}</span></div>}
                       <hr />
@@ -601,11 +587,11 @@ export const SellerKYCSubmissionManagement: React.FC = () => {
                       </Section>
 
                       {/* ?? Policy Acceptances ?? */}
-                      <Section declaration title={`I, ${String(row.full_name || row.email || 'the Seller')}, hereby confirm that all information, documents, business details, bank account information, tax details, and KYC documents submitted to BZEAD are true, accurate, valid, and belong to me/my business. I understand that any false, misleading, forged, or incomplete information may result in the suspension, rejection, or permanent termination of my seller account. I agree to comply with all BZEAD Seller Policies, Terms of Service, Privacy Policy, applicable laws, and marketplace regulations. I further authorize BZEAD to verify the submitted information and documents as required for seller onboarding and compliance purposes.`}>
+                      <Section declaration title={`I, ${String(row.full_name || row.email || 'the Seller')}, hereby confirm that all information, documents, business details, bank account information, tax details, and KYC documents submitted to AGTRENZ are true, accurate, valid, and belong to me/my business. I understand that any false, misleading, forged, or incomplete information may result in the suspension, rejection, or permanent termination of my seller account. I agree to comply with all AGTRENZ Seller Policies, Terms of Service, Privacy Policy, applicable laws, and marketplace regulations. I further authorize AGTRENZ to verify the submitted information and documents as required for seller onboarding and compliance purposes.`}>
                         <div className="space-y-2">
-                          {!!row.terms_accepted && <PolicyCheck label="I have accepted the BZEAD Terms of Service and Privacy Policy." date={submittedFmt} />}
-                          {!!row.declaration_accepted && <PolicyCheck label="I have accepted the BZEAD Seller Agreement." date={submittedFmt} />}
-                          {!!row.aml_compliance && <PolicyCheck label="I have accepted the BZEAD Tax &amp; Policy Rules." date={submittedFmt} />}
+                          {!!row.terms_accepted && <PolicyCheck label="I have accepted the AGTRENZ Terms of Service and Privacy Policy." date={submittedFmt} />}
+                          {!!row.declaration_accepted && <PolicyCheck label="I have accepted the AGTRENZ Seller Agreement." date={submittedFmt} />}
+                          {!!row.aml_compliance && <PolicyCheck label="I have accepted the AGTRENZ Tax &amp; Policy Rules." date={submittedFmt} />}
                           {!!row.pep_declaration && <PolicyCheck label="PEP Declaration accepted." date={submittedFmt} />}
                           {!!row.sanctions_check && <PolicyCheck label="Sanctions &amp; compliance check accepted." date={submittedFmt} />}
                           {!row.terms_accepted && !row.declaration_accepted && !row.pep_declaration && !row.sanctions_check && (

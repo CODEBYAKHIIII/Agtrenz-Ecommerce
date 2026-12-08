@@ -6,8 +6,6 @@ import { StorefrontHeader } from '../components/layout/StorefrontHeader';
 import { MegaMenu } from '../components/layout/MegaMenu';
 import { HeroCarousel } from '../components/layout/HeroCarousel';
 import { Footer } from '../components/layout/Footer';
-import { WelcomeBackBar } from '../components/layout/WelcomeBackBar';
-import { Categories } from '../components/layout/Categories';
 import { VideoAdsBanner } from '../components/layout/VideoAdsBanner';
 import { ProductCard } from '../components/products/ProductCard';
 import type { HeaderDetectedLocation } from '../components/layout/Header';
@@ -28,12 +26,13 @@ const AdBanner: React.FC<{ src: string; alt: string; link?: string }> = ({ src, 
     <img
       src={src}
       alt={alt}
-      className="w-full rounded-xl shadow-sm"
+      referrerPolicy="no-referrer"
+      className="w-full rounded-xl border border-[#E2E6E4] shadow-xs"
       style={{ maxHeight: '150px', objectFit: 'cover' }}
       onError={(e) => { e.currentTarget.style.display = 'none'; }}
     />
   );
-  return link ? <a href={link}>{img}</a> : img;
+  return link ? <a href={link} className="block">{img}</a> : img;
 };
 
 /** Auto-rotating ad banner carousel — rotates every 7s if more than one banner */
@@ -67,7 +66,7 @@ const AdBannerCarousel: React.FC<{ banners: { id: string; src: string; alt: stri
               <button
                 key={i}
                 onClick={() => setCurrent(i)}
-                className={`w-1.5 h-1.5 rounded-full transition-all ${i === current ? 'bg-amber-500 w-4' : 'bg-gray-300'}`}
+                className={`h-1.5 rounded-full transition-all ${i === current ? 'bg-[#0F766E] w-4' : 'bg-gray-300 w-1.5'}`}
               />
             ))}
           </div>
@@ -88,36 +87,38 @@ const ProductSectionRow: React.FC<{
   maxVisible?: number;
   isSponsored?: boolean;
 }> = ({ title, products, seeMoreLink, publicPriceMap, publicMrpMap, publicPriceLoading = false, loading, maxVisible = 8, isSponsored = false }) => (
-  <div className="py-6">
+  <section className="py-7">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl md:text-2xl font-bold text-gray-900">{title}</h2>
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between border-b border-[#E2E6E4] pb-3 mb-5">
+        <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#111315]">{title}</h2>
+        <div className="flex items-center gap-3">
           {isSponsored && (
-            <span className="bg-red-600 text-white text-[9px] leading-none font-semibold uppercase tracking-wide px-1.5 py-1 rounded">
+            <span className="text-[11px] leading-none font-semibold uppercase tracking-wider text-gray-500">
               Sponsored
             </span>
           )}
           <Link
             to={seeMoreLink}
-            className="flex items-center space-x-2 text-amber-600 hover:text-amber-700 transition-colors"
+            className="flex items-center gap-1.5 text-[#0F766E] hover:text-[#115E59] transition-colors whitespace-nowrap"
           >
-            <span className="text-sm font-medium">See More</span>
+            <span className="text-sm font-semibold">See More</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-gray-100 rounded-xl animate-pulse aspect-[4/5]" />
+            <div key={i} className="bg-[#ECEEED] rounded-xl animate-pulse aspect-[4/5]" />
           ))}
         </div>
       ) : products.length === 0 ? (
-        <p className="text-gray-400 text-center py-8">No products yet</p>
+        <div className="bg-white border border-[#E2E6E4] rounded-xl py-10 px-4 text-center">
+          <p className="text-sm text-gray-500 font-medium">No products yet</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {products.slice(0, maxVisible).map((product) => (
             <ProductCard
               key={product.id}
@@ -130,7 +131,7 @@ const ProductSectionRow: React.FC<{
         </div>
       )}
     </div>
-  </div>
+  </section>
 );
 
 export const BzeadHomePage: React.FC = () => {
@@ -222,8 +223,13 @@ export const BzeadHomePage: React.FC = () => {
       .eq('is_active', true)
       .eq('banner_type', 'ad')
       .order('position', { ascending: true })
-      .then(({ data }) => {
-        if (!data || data.length === 0) return;
+      .then(({ data, error }) => {
+        if (error || !data || data.length === 0) {
+          setAdSlot1([{ id: 'ad-1', src: '/images/banners/ad-banner-1.png', alt: 'Featured Marketplace Spotlight', link: '/products/featured' }]);
+          setAdSlot2([{ id: 'ad-2', src: '/images/banners/ad-banner-2.png', alt: 'Global Deals Spotlight', link: '/products/hot-deals' }]);
+          setAdSlot3([{ id: 'ad-3', src: '/images/banners/ad-banner-3.png', alt: 'Trending Selection Spotlight', link: '/products/section/trending' }]);
+          return;
+        }
         const toItem = (b: any): AdItem => ({ id: b.id, src: b.image_url, alt: b.title, link: b.link || '' });
         setAdSlot1(data.filter((b) => b.ad_slot === 1).map(toItem));
         setAdSlot2(data.filter((b) => b.ad_slot === 2).map(toItem));
@@ -278,7 +284,7 @@ export const BzeadHomePage: React.FC = () => {
   return (
     // overflow-x-clip (not -hidden) prevents this wrapper from becoming a scroll container,
     // which would otherwise demote the sticky <Header> inside it (sticky needs a non-scrolling ancestor).
-    <div className="min-h-screen bg-white pb-16 md:pb-0 overflow-x-clip">
+    <div className="bzead-home-canvas min-h-screen pb-16 md:pb-0 overflow-x-clip">
       <StorefrontHeader enableLocationAutoDetect onLocationDetected={handleLocationDetected} />
 
       {/* Categories Mega Menu */}
@@ -286,16 +292,6 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* Hero Carousel */}
       <HeroCarousel />
-
-      <WelcomeBackBar
-        isLoggedIn={isLoggedIn}
-        displayName={user?.full_name || user?.email?.split('@')[0] || 'User'}
-      />
-
-      {/* Category Shortcuts - properly aligned with other sections */}
-      <div style={{ marginTop: '16px', marginBottom: '16px' }}>
-        <Categories />
-      </div>
 
       {/* Featured Products */}
       <ProductSectionRow
@@ -315,7 +311,7 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* Hot Deals */}
       <ProductSectionRow
-        title="Hot Deals 🔥"
+        title="Hot Deals"
         products={deals}
         seeMoreLink="/products/hot-deals"
         publicPriceMap={publicPriceMap}
@@ -331,7 +327,7 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* Trending Deals */}
       <ProductSectionRow
-        title="Trending Now 📈"
+        title="Trending Now"
         products={trending}
         seeMoreLink="/products/section/trending"
         publicPriceMap={publicPriceMap}
@@ -347,20 +343,22 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* Become a Seller CTA - Only show for guests and regular users */}
       {(!isLoggedIn || user?.role === 'user') && (
-      <div className="bg-gradient-to-r from-amber-50 to-orange-50 py-16 my-8 rounded-none">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-extrabold text-black mb-4">
-            Start Selling on BZEAD
-          </h2>
-          <p className="text-xl text-gray-600 mb-8">
-            Join thousands of successful sellers and grow your business globally
-          </p>
-          <Link
-            to="/seller"
-            className="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-lg px-5 py-3 rounded-lg font-semibold transition-colors"
-          >
-            Get Started Now
-          </Link>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-10">
+        <div className="relative overflow-hidden rounded-2xl bg-[#111315] bzead-seller-grid border border-white/10 py-14 px-6 sm:px-10 text-center">
+          <div className="relative z-10 max-w-3xl mx-auto">
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">
+              Start Selling on AGTRENZ
+            </h2>
+            <p className="text-base md:text-lg text-gray-300 mb-8 leading-relaxed">
+              Join thousands of successful sellers and grow your business globally
+            </p>
+            <Link
+              to="/seller"
+              className="inline-flex items-center justify-center bg-[#0F766E] hover:bg-[#0D9488] text-white text-base px-7 py-3 rounded-lg font-semibold transition-colors shadow-sm"
+            >
+              Get Started Now
+            </Link>
+          </div>
         </div>
       </div>
       )}

@@ -296,7 +296,7 @@ export const SellerProfile: React.FC = () => {
               )}
             </div>
             <h2 className="text-lg font-bold text-gray-900">{formData.business_name || 'Your Shop'}</h2>
-            <p className="text-xs text-gray-500 mt-0.5">{formData.description ? formData.description.slice(0, 60) : 'Seller on BZEAD'}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{formData.description ? formData.description.slice(0, 60) : 'Seller on AGTRENZ'}</p>
             <div className="flex items-center justify-center gap-1.5 mt-2 flex-wrap">
               {isVerifiedSeller && (
                 <span className="bg-green-50 text-green-700 text-xs font-bold px-2.5 py-1 rounded-full border border-green-200 flex items-center gap-1">
@@ -475,7 +475,7 @@ export const SellerProfile: React.FC = () => {
               </div>
               <div className="p-4 space-y-3">
                 <p className="text-xs text-gray-600 leading-relaxed">
-                  By accepting this agreement, you confirm compliance with BZEAD seller policies, listing standards,
+                  By accepting this agreement, you confirm compliance with AGTRENZ seller policies, listing standards,
                   delivery commitments, and applicable marketplace terms.
                 </p>
                 {agreementAccepted ? (

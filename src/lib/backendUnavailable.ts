@@ -6,8 +6,6 @@ const BACKEND_UNAVAILABLE = new Error(
 
 type AuthListener = (event: string, session: any) => void;
 
-const rejected = () => Promise.reject(BACKEND_UNAVAILABLE);
-
 export type { RealtimeChannel };
 
 type QueryResult = {
@@ -50,13 +48,21 @@ type QueryBuilder = PromiseLike<QueryResult> & {
   maybeSingle(): PromiseLike<QueryResultSingle>;
 };
 
-const queryUnavailable = async (): Promise<QueryResult> => {
-  throw BACKEND_UNAVAILABLE;
-};
+const queryUnavailable = async (): Promise<QueryResult> => ({
+  data: null,
+  error: BACKEND_UNAVAILABLE,
+  count: null,
+});
 
-const writeUnavailable = async (): Promise<{ data: any; error: Error }> => {
-  throw BACKEND_UNAVAILABLE;
-};
+const singleUnavailable = async (): Promise<QueryResultSingle> => ({
+  data: null,
+  error: BACKEND_UNAVAILABLE,
+});
+
+const writeUnavailable = async (): Promise<{ data: any; error: Error }> => ({
+  data: null,
+  error: BACKEND_UNAVAILABLE,
+});
 
 type DisabledRealtimeChannel = { unsubscribe: () => void };
 
@@ -99,13 +105,14 @@ function queryBuilder(): QueryBuilder {
     'filter',
     'match',
     'not',
+    'or',
   ]) {
     builder[method] = chain;
   }
-  builder.single = () => rejected();
-  builder.maybeSingle = () => rejected();
+  builder.single = () => singleUnavailable();
+  builder.maybeSingle = () => singleUnavailable();
   builder.then = (resolve: (value: QueryResult) => unknown, rejectResult?: (reason: Error) => unknown) =>
-    Promise.reject(BACKEND_UNAVAILABLE).then(resolve, rejectResult);
+    queryUnavailable().then(resolve, rejectResult);
   return builder as unknown as QueryBuilder;
 }
 

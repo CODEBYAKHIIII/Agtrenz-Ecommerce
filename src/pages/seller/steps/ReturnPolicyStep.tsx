@@ -225,7 +225,7 @@ const ReturnPolicyStep: React.FC<Props> = ({ data, onChange, disabled }) => {
             className="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
           />
           <span className="text-sm text-gray-700">
-            I agree to handle returns and refunds based on this policy. I understand that BZEAD may mediate disputes if the buyer raises a complaint. <span className="text-red-500">*</span>
+            I agree to handle returns and refunds based on this policy. I understand that AGTRENZ may mediate disputes if the buyer raises a complaint. <span className="text-red-500">*</span>
           </span>
         </label>
       </div>

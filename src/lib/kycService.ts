@@ -576,7 +576,7 @@ export async function approveKYC(
     type: 'identity_approved',
     recipientUserIds: [sellerId],
     title: 'KYC Approved',
-    message: 'Your KYC verification has been approved. You can now list products and start selling on BZEAD.',
+    message: 'Your KYC verification has been approved. You can now list products and start selling on AGTRENZ.',
     metadata: { kyc_id: kycId },
     email: {
       eventType: 'identity_approved',

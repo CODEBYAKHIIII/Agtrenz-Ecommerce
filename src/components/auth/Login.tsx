@@ -151,7 +151,7 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
         </Link>
         <AuthCardHeader
           title="Welcome back"
-          subtitle="Sign in to continue shopping on Bzead."
+          subtitle="Sign in to continue shopping on AGTRENZ."
         />
         <form className="space-y-4" onSubmit={handleSubmit}>
           {successMessage && (

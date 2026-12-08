@@ -9,6 +9,19 @@ import { fetchCategoryTree, type CategoryNode } from '../../lib/productService';
 /*  Mobile  : full-screen slide panel                                 */
 /* ------------------------------------------------------------------ */
 
+const FALLBACK_CATEGORY_TREE: CategoryNode[] = [
+  { id: 'electronics', name: 'Electronics', slug: 'electronics', parent_id: null, level: 1, display_order: 1, is_active: true, children: [] },
+  { id: 'fashion', name: 'Fashion', slug: 'fashion', parent_id: null, level: 1, display_order: 2, is_active: true, children: [] },
+  { id: 'home-garden', name: 'Home & Garden', slug: 'home-garden', parent_id: null, level: 1, display_order: 3, is_active: true, children: [] },
+  { id: 'beauty-personal-care', name: 'Beauty & Personal Care', slug: 'beauty-personal-care', parent_id: null, level: 1, display_order: 4, is_active: true, children: [] },
+  { id: 'grocery-gourmet', name: 'Grocery & Gourmet', slug: 'grocery-gourmet', parent_id: null, level: 1, display_order: 5, is_active: true, children: [] },
+  { id: 'sports-outdoors', name: 'Sports & Outdoors', slug: 'sports-outdoors', parent_id: null, level: 1, display_order: 6, is_active: true, children: [] },
+  { id: 'jewellery-luxury', name: 'Jewellery & Luxury', slug: 'jewellery-luxury', parent_id: null, level: 1, display_order: 7, is_active: true, children: [] },
+  { id: 'home-appliances', name: 'Home Appliances', slug: 'home-appliances', parent_id: null, level: 1, display_order: 8, is_active: true, children: [] },
+  { id: 'books', name: 'Books', slug: 'books', parent_id: null, level: 1, display_order: 9, is_active: true, children: [] },
+  { id: 'toys-baby', name: 'Toys & Baby', slug: 'toys-baby', parent_id: null, level: 1, display_order: 10, is_active: true, children: [] },
+];
+
 export const MegaMenu: React.FC = () => {
   const [tree, setTree] = useState<CategoryNode[]>([]);
   const [activeMain, setActiveMain] = useState<string | null>(null);
@@ -31,10 +44,12 @@ export const MegaMenu: React.FC = () => {
         return;
       }
 
-      if (attempt < 2) {
+      if (attempt < 1) {
         setTimeout(() => {
           void loadTree(attempt + 1);
-        }, 1000 * (attempt + 1));
+        }, 400);
+      } else {
+        setTree(FALLBACK_CATEGORY_TREE);
       }
     };
 
@@ -91,7 +106,7 @@ export const MegaMenu: React.FC = () => {
       {/* ======== DESKTOP NAV BAR ======== */}
       <nav
         ref={barRef}
-        className="hidden md:block bg-[#1e293b] relative z-40"
+        className="hidden md:block bg-[#539d35] border-b border-white/20 relative z-40"
         onMouseLeave={handleMainLeave}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -100,7 +115,7 @@ export const MegaMenu: React.FC = () => {
           >
             {/* "All" button — opens side panel like Amazon */}
             <button
-              className="flex items-center px-3 py-1 text-sm font-semibold text-white hover:bg-white/10 rounded transition whitespace-nowrap"
+              className="flex items-center px-3 py-1 text-sm font-semibold text-white hover:bg-white/15 rounded transition whitespace-nowrap shrink-0"
               onClick={() => {
                 setMobileOpen(true);
                 setMobileDrill(null);
@@ -110,24 +125,25 @@ export const MegaMenu: React.FC = () => {
                 if (tree.length > 0) handleMainEnter(tree[0].id);
               }}
             >
-              <Menu className="h-4 w-4 mr-1.5" />
+              <Menu className="h-4 w-4 mr-1.5 text-white" />
               All
             </button>
 
-            <div className="w-px h-5 bg-white/20" />
+            <div className="w-px h-5 bg-white/25 shrink-0" />
 
             {tree.map((main) => (
-              <button
+              <Link
                 key={main.id}
+                to={`/category/${main.slug}`}
                 onMouseEnter={() => handleMainEnter(main.id)}
-                className={`px-3 py-1 text-sm font-medium rounded transition whitespace-nowrap ${
+                className={`px-3 py-1 text-sm font-medium rounded transition whitespace-nowrap shrink-0 ${
                   activeMain === main.id
-                    ? 'bg-white/15 text-amber-300'
-                    : 'text-gray-200 hover:bg-white/10 hover:text-white'
+                    ? 'bg-white/20 text-white'
+                    : 'text-white/95 hover:bg-white/15 hover:text-white'
                 }`}
               >
                 {main.name}
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -143,7 +159,7 @@ export const MegaMenu: React.FC = () => {
               {/* Category heading */}
               <Link
                 to={`/category/${activeCat.slug}`}
-                className="inline-block text-lg font-bold text-gray-900 hover:text-amber-600 transition mb-4"
+                className="inline-block text-lg font-bold text-[#111315] hover:text-[#0F766E] transition mb-4"
                 onClick={() => setActiveMain(null)}
               >
                 {activeCat.name}
@@ -163,7 +179,7 @@ export const MegaMenu: React.FC = () => {
                   <div key={dept.id}>
                     <Link
                       to={`/category/${dept.slug}`}
-                      className="block text-sm font-bold text-gray-900 hover:text-amber-600 transition mb-2 pb-1 border-b border-gray-100"
+                      className="block text-sm font-bold text-[#111315] hover:text-[#0F766E] transition mb-2 pb-1 border-b border-gray-100"
                       onClick={() => setActiveMain(null)}
                     >
                       {dept.name}
@@ -174,7 +190,7 @@ export const MegaMenu: React.FC = () => {
                           <li key={sub.id}>
                             <Link
                               to={`/category/${sub.slug}`}
-                              className="block text-sm text-gray-600 hover:text-amber-600 transition py-0.5"
+                              className="block text-sm text-gray-600 hover:text-[#0F766E] transition py-0.5"
                               onClick={() => setActiveMain(null)}
                             >
                               {sub.name}
@@ -192,19 +208,19 @@ export const MegaMenu: React.FC = () => {
       </nav>
 
       {/* ======== MOBILE: Category bar + "All" trigger ======== */}
-      <div className="md:hidden bg-[#1e293b]">
+      <div className="md:hidden bg-[#539d35] border-b border-white/20">
         <div className="flex items-center h-10 px-4 space-x-2 overflow-x-auto scrollbar-hide"
              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <button
             onClick={() => setMobileOpen(true)}
-            className="flex items-center px-3 py-1 text-sm font-semibold text-white bg-white/10 rounded whitespace-nowrap"
+            className="flex items-center px-3 py-1 text-sm font-semibold text-white bg-white/15 rounded whitespace-nowrap shrink-0"
           >
-            <Menu className="h-4 w-4 mr-1.5" />
+            <Menu className="h-4 w-4 mr-1.5 text-white" />
             All
           </button>
 
-          <div className="w-px h-5 bg-white/20 flex-shrink-0" />
+          <div className="w-px h-5 bg-white/25 flex-shrink-0" />
 
           {tree.map((main) => (
             <button
@@ -214,7 +230,7 @@ export const MegaMenu: React.FC = () => {
                 setMobileDept(null);
                 setMobileOpen(true);
               }}
-              className="px-3 py-1 text-sm font-medium text-gray-200 rounded whitespace-nowrap hover:bg-white/10"
+              className="px-3 py-1 text-sm font-medium text-white/95 rounded whitespace-nowrap shrink-0 hover:bg-white/15"
             >
               {main.name}
             </button>
@@ -234,7 +250,7 @@ export const MegaMenu: React.FC = () => {
           {/* Panel */}
           <div className="relative w-[85vw] max-w-sm bg-white h-full overflow-y-auto animate-slideInLeft">
             {/* Panel header */}
-            <div className="sticky top-0 bg-[#0f172a] text-white px-4 py-3 flex items-center justify-between z-10">
+            <div className="sticky top-0 bg-[#539d35] text-white px-4 py-3 flex items-center justify-between z-10">
               {mobileDrill ? (
                 <button
                   onClick={() => {
@@ -262,7 +278,7 @@ export const MegaMenu: React.FC = () => {
               <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
                 <Link
                   to={`/category/${mobileDept?.slug || mobileDrill.slug}`}
-                  className="text-base font-bold text-gray-900 hover:text-amber-600"
+                  className="text-base font-bold text-[#111315] hover:text-[#0F766E]"
                   onClick={closeMobile}
                 >
                   {mobileDept ? mobileDept.name : mobileDrill.name}
@@ -298,7 +314,7 @@ export const MegaMenu: React.FC = () => {
                   <li>
                     <Link
                       to={`/category/${mobileDrill.slug}`}
-                      className="block px-4 py-3 text-sm font-semibold text-amber-600 hover:bg-amber-50"
+                      className="block px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-emerald-50"
                       onClick={closeMobile}
                     >
                       See all in {mobileDrill.name}
@@ -334,7 +350,7 @@ export const MegaMenu: React.FC = () => {
                   <li>
                     <Link
                       to={`/category/${mobileDept.slug}`}
-                      className="block px-4 py-3 text-sm font-semibold text-amber-600 hover:bg-amber-50"
+                      className="block px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-emerald-50"
                       onClick={closeMobile}
                     >
                       See all in {mobileDept.name}

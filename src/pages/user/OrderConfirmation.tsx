@@ -380,7 +380,7 @@ const OrderConfirmationPage: React.FC = () => {
               <p className="text-xs font-semibold text-gray-700 mb-2">Contact Support</p>
               <div className="flex items-center gap-2 text-sm text-gray-700 mb-1">
                 <Mail size={14} />
-                <span>support@bzead.com</span>
+                <span>support@agtrenz.com</span>
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-700">
                 <Phone size={14} />

@@ -353,7 +353,7 @@ export const CartPage: React.FC = () => {
                         </Link>
                       </div>
                       <div className="text-[11px] text-[#888] mb-0.5">
-                        Sold by: <strong className="text-[#555]">{cartItem.product.brand || 'BZEAD Seller'}</strong>
+                        Sold by: <strong className="text-[#555]">{cartItem.product.brand || 'AGTRENZ Seller'}</strong>
                       </div>
                       {(cartItem.selectedSize || cartItem.selectedColor) && (
                         <p className="text-[11px] text-[#888] mb-0.5">

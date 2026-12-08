@@ -36,7 +36,6 @@ export const Header: React.FC<HeaderProps> = ({
   const { items: wishlistItems } = useWishlist();
   const { currency, setCurrency, setDetectedCurrency, loading: currencyLoading, switchingCurrency } = useCurrency();
   const { startNavigation, isPending: navigationLoading } = useAppNavigation();
-  const [logoLoadError, setLogoLoadError] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showLoginDropdown, setShowLoginDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -292,21 +291,14 @@ export const Header: React.FC<HeaderProps> = ({
   const settingsPath = getSettingsPath();
 
   return (
-    <header className="sticky top-0 z-[80] bg-[#1e293b] shadow-md relative">
+    <header className="sticky top-0 z-[80] bg-[#539d35] border-b border-white/20 shadow-sm relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
-            {!logoLoadError ? (
-              <img 
-                src="/images/logo/logo.png" 
-                alt="BZEAD" 
-                className="h-10 w-auto object-contain"
-                onError={() => setLogoLoadError(true)}
-              />
-            ) : (
-              <span className="text-xl font-bold tracking-wide text-amber-400">BZEAD</span>
-            )}
+          <Link to="/" className="flex items-center space-x-2 shrink-0" aria-label="AGTRENZ Home">
+            <span className="font-display text-xl sm:text-2xl font-bold tracking-wider text-white whitespace-nowrap">
+              AG<span className="text-[#ECFCCB]">TRENZ</span>
+            </span>
           </Link>
 
           {/* Desktop Right Side Actions */}
@@ -315,13 +307,13 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => void requestAndApplyLocation(true)}
-                className="max-w-[220px] flex items-center gap-2 text-white hover:text-[#e6c768] transition-all duration-300"
+                className="max-w-[220px] flex items-center gap-2 text-white/95 hover:text-white transition-colors duration-200"
                 title={locationError || locationText}
               >
                 {locationLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#D4AF37]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-white" />
                 ) : (
-                  <MapPin className="h-4 w-4 text-[#D4AF37]" />
+                  <MapPin className="h-4 w-4 text-white" />
                 )}
                 <span className="text-xs truncate">
                   {locationLoading ? 'Detecting location...' : (locationError || locationText)}
@@ -334,24 +326,24 @@ export const Header: React.FC<HeaderProps> = ({
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className={`h-8 min-w-[88px] appearance-none bg-white text-slate-900 border border-amber-200 rounded-lg px-2 py-1 pr-6 text-xs font-semibold hover:border-amber-400 transition-all duration-300 cursor-pointer ${switchingCurrency ? 'opacity-50 pointer-events-none' : ''}`}
+                className={`h-8 min-w-[88px] appearance-none bg-[#3F7B27] text-white border border-white/30 rounded-lg px-2.5 py-1 pr-6 text-xs font-semibold hover:border-white focus:outline-none focus:border-white transition-colors duration-200 cursor-pointer ${switchingCurrency ? 'opacity-50 pointer-events-none' : ''}`}
                 disabled={currencyLoading || switchingCurrency || !canUseManualCurrencySelector}
               >
                 {SUPPORTED_CURRENCIES.map((curr) => (
-                  <option key={curr.code} value={curr.code}>
+                  <option key={curr.code} value={curr.code} className="bg-[#3F7B27] text-white">
                     {curr.symbol} {curr.code}
                   </option>
                 ))}
               </select>
               {(currencyLoading || switchingCurrency) && (
-                <Loader2 className="absolute right-1.5 top-1.5 h-4 w-4 text-[#D4AF37] animate-spin" />
+                <Loader2 className="absolute right-1.5 top-1.5 h-4 w-4 text-white animate-spin" />
               )}
             </div>
 
             {/* Become a Seller Button */}
             <Link
               to="/seller"
-              className="text-sm font-medium text-white hover:text-amber-300 transition-all duration-300"
+              className="text-sm font-medium text-white hover:text-white/80 transition-colors duration-200 whitespace-nowrap"
             >
               Become a Seller
             </Link>
@@ -366,15 +358,16 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               disabled={navigationLoading}
-              className="relative p-2 hover:bg-amber-100 rounded-lg transition-all duration-300 disabled:opacity-50"
+              className="relative p-2 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
+              aria-label="Wishlist"
             >
               {loadingLink === '/wishlist' ? (
-                <Loader2 className="h-6 w-6 text-[#D4AF37] animate-spin" />
+                <Loader2 className="h-5 w-5 text-white animate-spin" />
               ) : (
-                <Heart className="h-6 w-6 text-[#D4AF37]" />
+                <Heart className="h-5 w-5 text-white transition-colors" />
               )}
               {wishlistItems.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-amber-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 bg-[#111315] text-white text-[11px] font-bold rounded-full h-5 w-5 flex items-center justify-center tabular-nums">
                   {wishlistItems.length}
                 </span>
               )}
@@ -391,15 +384,16 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               disabled={navigationLoading}
-              className="relative p-2 hover:bg-amber-100 rounded-lg transition-all duration-300 disabled:opacity-50"
+              className="relative p-2 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
+              aria-label="Cart"
             >
               {loadingLink === '/cart' ? (
-                <Loader2 className="h-6 w-6 text-[#D4AF37] animate-spin" />
+                <Loader2 className="h-5 w-5 text-white animate-spin" />
               ) : (
-                <ShoppingCart className="h-6 w-6 text-[#D4AF37]" />
+                <ShoppingCart className="h-5 w-5 text-white transition-colors" />
               )}
               {isLoggedIn && totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 bg-amber-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 bg-[#111315] text-white text-[11px] font-bold rounded-full h-5 w-5 flex items-center justify-center tabular-nums">
                   {totalItems}
                 </span>
               )}
@@ -411,7 +405,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onMouseEnter={() => setShowProfileDropdown(true)}
                   onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                  className="flex items-center space-x-2 px-4 py-2 rounded-lg transition-all duration-300 bg-[#D4AF37] hover:bg-[#be9a2c]"
+                  className="flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors duration-200 bg-[#3F7B27] hover:bg-[#356920] border border-white/25"
                   disabled={navigationLoading}
                 >
                   {navigationLoading && loadingLink?.startsWith('/') ? (
@@ -525,7 +519,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onMouseEnter={() => setShowLoginDropdown(true)}
                   onClick={() => navigate('/login')}
-                  className="bg-amber-500 text-white font-semibold px-6 py-2 rounded-lg hover:bg-amber-600 transition-all duration-300 text-sm shadow-sm"
+                  className="bg-white text-[#2F611B] font-semibold px-6 py-2 rounded-lg hover:bg-[#F3F8F0] transition-all duration-300 text-sm shadow-sm"
                 >
                   Login
                 </button>
@@ -583,7 +577,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Heart className="h-[18px] w-[18px]" />
               {wishlistItems.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-amber-500 text-white text-[10px] font-bold rounded-full h-4 min-w-[16px] px-0.5 flex items-center justify-center leading-none">
+                <span className="absolute -top-0.5 -right-0.5 bg-[#111315] text-white text-[10px] font-bold rounded-full h-4 min-w-[16px] px-0.5 flex items-center justify-center leading-none tabular-nums">
                   {wishlistItems.length}
                 </span>
               )}
@@ -603,7 +597,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <ShoppingCart className="h-[18px] w-[18px]" />
               {isLoggedIn && totalItems > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-amber-500 text-white text-[10px] font-bold rounded-full h-4 min-w-[16px] px-0.5 flex items-center justify-center leading-none">
+                <span className="absolute -top-0.5 -right-0.5 bg-[#111315] text-white text-[10px] font-bold rounded-full h-4 min-w-[16px] px-0.5 flex items-center justify-center leading-none tabular-nums">
                   {totalItems}
                 </span>
               )}
@@ -632,9 +626,9 @@ export const Header: React.FC<HeaderProps> = ({
                 className="mobile-menu-location-pill"
               >
                 {locationLoading ? (
-                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#D4AF37]" />
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white" />
                 ) : (
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-white" />
                 )}
                 <span className="truncate">
                   {locationLoading ? 'Detecting location...' : (locationError || locationText)}
@@ -658,7 +652,7 @@ export const Header: React.FC<HeaderProps> = ({
                   ))}
                 </select>
                 {(currencyLoading || switchingCurrency) && (
-                  <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#D4AF37] animate-spin" />
+                  <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#539d35] animate-spin" />
                 )}
               </div>
             </div>
@@ -672,27 +666,27 @@ export const Header: React.FC<HeaderProps> = ({
                     className="mobile-menu-link-row"
                     onClick={() => setShowMobileMenu(false)}
                   >
-                    <User className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                    <User className="h-4 w-4 shrink-0 text-white" />
                     <span className="flex-1">Profile</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
                   </Link>
                   <Link
                     to={ordersPath}
                     className="mobile-menu-link-row"
                     onClick={() => setShowMobileMenu(false)}
                   >
-                    <Package className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                    <Package className="h-4 w-4 shrink-0 text-white" />
                     <span className="flex-1">Track Order</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
                   </Link>
                   <Link
                     to="/notifications"
                     className="mobile-menu-link-row"
                     onClick={() => setShowMobileMenu(false)}
                   >
-                    <Bell className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                    <Bell className="h-4 w-4 shrink-0 text-white" />
                     <span className="flex-1">Notifications</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
                   </Link>
                   <button
                     onClick={handleSignOut}
@@ -701,7 +695,7 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
                     <span className="flex-1">Log Out</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
                   </button>
                 </div>
               </>
@@ -730,18 +724,18 @@ export const Header: React.FC<HeaderProps> = ({
                 className="mobile-menu-link-row"
                 onClick={() => setShowMobileMenu(false)}
               >
-                <Store className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                <Store className="h-4 w-4 shrink-0 text-white" />
                 <span className="flex-1">Become a Seller</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
               </Link>
               <Link
                 to="/contact"
                 className="mobile-menu-link-row"
                 onClick={() => setShowMobileMenu(false)}
               >
-                <Headphones className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                <Headphones className="h-4 w-4 shrink-0 text-white" />
                 <span className="flex-1">Help &amp; Support</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
               </Link>
               {!isLoggedIn && (
                 <Link
@@ -750,9 +744,9 @@ export const Header: React.FC<HeaderProps> = ({
                   className="mobile-menu-link-row"
                   onClick={() => setShowMobileMenu(false)}
                 >
-                  <Package className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                  <Package className="h-4 w-4 shrink-0 text-white" />
                   <span className="flex-1">Track Order</span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
                 </Link>
               )}
             </div>

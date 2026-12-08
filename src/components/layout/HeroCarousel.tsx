@@ -2,6 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { backend } from '../../lib/backendUnavailable';
 
+const FALLBACK_HERO_BANNERS = [
+  { id: 'hero-1', image: '/images/banners/banner1.png', alt: 'AGTRENZ Featured Collection', link: '/products/featured' },
+  { id: 'hero-2', image: '/images/banners/banner2.png', alt: 'AGTRENZ Seasonal Offers', link: '/products/hot-deals' },
+  { id: 'hero-3', image: '/images/banners/banner3.png', alt: 'AGTRENZ Trending Global Picks', link: '/products/section/trending' },
+];
+
 export const HeroCarousel: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [banners, setBanners] = useState<{ id: string; image: string; alt: string; link: string }[]>([]);
@@ -16,7 +22,7 @@ export const HeroCarousel: React.FC = () => {
       .eq('is_active', true)
       .eq('banner_type', 'hero')
       .order('position', { ascending: true })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (cancelled) return;
         if (data && data.length > 0) {
           setBanners(data.map((b) => ({
@@ -25,6 +31,8 @@ export const HeroCarousel: React.FC = () => {
             alt: b.title,
             link: b.link || '',
           })));
+        } else if (error || !data || data.length === 0) {
+          setBanners(FALLBACK_HERO_BANNERS);
         }
         setLoaded(true);
       });
@@ -60,6 +68,7 @@ export const HeroCarousel: React.FC = () => {
       <img
         src={banner.image}
         alt={banner.alt}
+        referrerPolicy="no-referrer"
         className="h-full w-full object-cover object-center"
         onError={() => removeBrokenBanner(banner.id)}
       />
@@ -78,9 +87,9 @@ export const HeroCarousel: React.FC = () => {
 
   if (!loaded) {
     return (
-      <section className="px-4 sm:px-6 lg:px-8 pt-3 pb-1">
+      <section className="px-4 sm:px-6 lg:px-8 pt-4 pb-2">
         <div className="mx-auto max-w-7xl">
-          <div className="h-[180px] animate-pulse rounded-2xl bg-[#1e293b] sm:h-[220px] md:h-[280px] lg:h-[320px]" />
+          <div className="h-[180px] animate-pulse rounded-2xl bg-[#181B1E] sm:h-[220px] md:h-[280px] lg:h-[340px]" />
         </div>
       </section>
     );
@@ -89,10 +98,10 @@ export const HeroCarousel: React.FC = () => {
   if (banners.length === 0) return null;
 
   return (
-    <section className="px-4 sm:px-6 lg:px-8 pt-3 pb-1">
+    <section className="px-4 sm:px-6 lg:px-8 pt-4 pb-2">
       <div className="mx-auto max-w-7xl">
-        <div className="relative overflow-hidden rounded-2xl bg-[#1e293b] shadow-md">
-          <div className="relative h-[180px] w-full sm:h-[220px] md:h-[280px] lg:h-[320px]">
+        <div className="relative overflow-hidden rounded-2xl bg-[#111315] border border-black/10 shadow-sm">
+          <div className="relative h-[180px] w-full sm:h-[220px] md:h-[280px] lg:h-[340px]">
             <div
               className="flex h-full w-full transition-transform duration-500 ease-in-out"
               style={{ transform: `translateX(-${currentSlide * 100}%)` }}
@@ -110,7 +119,7 @@ export const HeroCarousel: React.FC = () => {
                   type="button"
                   onClick={prevSlide}
                   aria-label="Previous slide"
-                  className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-black/60 sm:h-10 sm:w-10"
+                  className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#111315]/75 text-white border border-white/15 transition-colors hover:bg-[#0F766E] sm:h-10 sm:w-10"
                 >
                   <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
                 </button>
@@ -118,12 +127,12 @@ export const HeroCarousel: React.FC = () => {
                   type="button"
                   onClick={nextSlide}
                   aria-label="Next slide"
-                  className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition hover:bg-black/60 sm:h-10 sm:w-10"
+                  className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#111315]/75 text-white border border-white/15 transition-colors hover:bg-[#0F766E] sm:h-10 sm:w-10"
                 >
                   <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
                 </button>
 
-                <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+                <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5 bg-[#111315]/55 px-2.5 py-1.5 rounded-full backdrop-blur-sm">
                   {banners.map((_, index) => (
                     <button
                       key={index}
@@ -131,7 +140,7 @@ export const HeroCarousel: React.FC = () => {
                       aria-label={`Go to slide ${index + 1}`}
                       onClick={() => setCurrentSlide(index)}
                       className={`h-2 rounded-full transition-all ${
-                        index === currentSlide ? 'w-5 bg-white' : 'w-2 bg-white/45 hover:bg-white/70'
+                        index === currentSlide ? 'w-6 bg-[#34D399]' : 'w-2 bg-white/50 hover:bg-white/80'
                       }`}
                     />
                   ))}

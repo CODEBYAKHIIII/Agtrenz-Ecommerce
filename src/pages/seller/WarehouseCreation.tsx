@@ -157,7 +157,7 @@ const WarehouseCreation: React.FC = () => {
               You must complete KYC verification before setting up your warehouse pickup location.
             </p>
             <p className="text-gray-400 text-sm mb-6">
-              Warehouse registration is mandatory after KYC approval to start selling on Bzead.
+              Warehouse registration is mandatory after KYC approval to start selling on AGTRENZ.
             </p>
             <button
               onClick={() => navigate('/seller/verify')}

@@ -557,23 +557,23 @@
   }
 
   .mobile-header-icon-btn {
-    @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#D4AF37] transition-colors hover:bg-white/15 active:bg-white/20;
+    @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:bg-white/30;
   }
 
   .mobile-header-menu-btn {
-    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#D4AF37]/70 bg-white/5 text-white transition-all hover:bg-white/10 active:bg-white/15;
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-white transition-all hover:border-white hover:bg-white/20 active:bg-white/25;
   }
 
   .mobile-header-menu-btn--open {
-    @apply border-[#D4AF37] bg-white/10 text-[#D4AF37];
+    @apply border-white bg-white/20 text-white;
   }
 
   .mobile-menu-panel {
-    @apply rounded-2xl border border-white/10 bg-[#243047] p-3 shadow-xl shadow-black/30;
+    @apply rounded-2xl border border-white/20 bg-[#3F7B27] p-3 shadow-xl shadow-black/30;
   }
 
   .mobile-menu-location-pill {
-    @apply mb-3 flex w-full items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-left text-xs text-white/90 transition-colors hover:bg-white/10;
+    @apply mb-3 flex w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/15;
   }
 
   .mobile-menu-currency-row {
@@ -581,11 +581,11 @@
   }
 
   .mobile-menu-currency-label {
-    @apply shrink-0 text-xs font-medium text-white/70;
+    @apply shrink-0 text-xs font-medium text-white/85;
   }
 
   .mobile-menu-currency-select {
-    @apply h-8 w-full appearance-none rounded-lg border border-white/15 bg-white px-2.5 pr-7 text-xs font-semibold text-slate-900 outline-none;
+    @apply h-8 w-full appearance-none rounded-lg border border-white/20 bg-white px-2.5 pr-7 text-xs font-semibold text-slate-900 outline-none;
   }
 
   .mobile-menu-auth-row {
@@ -593,11 +593,11 @@
   }
 
   .mobile-menu-login-btn {
-    @apply flex h-9 items-center justify-center rounded-lg bg-[#D4AF37] text-xs font-semibold text-[#1e293b] transition-colors hover:bg-[#c9a030];
+    @apply flex h-9 items-center justify-center rounded-lg bg-white text-xs font-semibold text-[#2F611B] transition-colors hover:bg-[#F3F8F0];
   }
 
   .mobile-menu-signup-btn {
-    @apply flex h-9 items-center justify-center rounded-lg border border-[#D4AF37] text-xs font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37]/10;
+    @apply flex h-9 items-center justify-center rounded-lg border border-white/60 text-xs font-semibold text-white transition-colors hover:bg-white/15;
   }
 
   .mobile-menu-user-name {
@@ -617,7 +617,7 @@
   }
 
   .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 shadow-sm;
+    @apply bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 shadow-sm;
   }
   
   .btn-secondary {
@@ -747,8 +747,20 @@
     0%   { background-position: -400% center; }
     100% { background-position: 400% center; }
   }
+  .bzead-home-canvas {
+    background-color: #F7F8F7;
+    color: #111315;
+  }
+
+  .bzead-seller-grid {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
   .nav-progress-bar {
-    background: linear-gradient(90deg, #f59e0b 0%, #fde68a 40%, #f59e0b 60%, #fbbf24 100%);
+    background: linear-gradient(90deg, #0F766E 0%, #34D399 45%, #0F766E 70%, #14B8A6 100%);
     background-size: 400% 100%;
     animation: navShimmer 1.4s linear infinite;
   }

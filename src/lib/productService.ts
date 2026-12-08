@@ -1336,7 +1336,7 @@ export async function approveProduct(id: string) {
       type: 'product_approved',
       recipientUserIds: [sellerId],
       title: 'Product Approved',
-      message: `"${productName}" has been approved and is now live on Bzead.`,
+      message: `"${productName}" has been approved and is now live on AGTRENZ.`,
       metadata: { product_id: id, product_name: productName },
       email: {
         eventType: 'product_approved',

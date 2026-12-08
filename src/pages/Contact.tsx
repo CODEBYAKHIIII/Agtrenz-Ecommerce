@@ -138,10 +138,10 @@ export const Contact: React.FC = () => {
                     <div>
                       <p className="text-sm font-medium text-gray-900">Email</p>
                       <a
-                        href="mailto:support@bzead.com"
+                        href="mailto:support@agtrenz.com"
                         className="text-sm text-amber-600 hover:underline"
                       >
-                        support@bzead.com
+                        support@agtrenz.com
                       </a>
                     </div>
                   </div>
@@ -152,10 +152,10 @@ export const Contact: React.FC = () => {
                     <div>
                       <p className="text-sm font-medium text-gray-900">Admin Contact</p>
                       <a
-                        href="mailto:admin@bzead.com"
+                        href="mailto:admin@agtrenz.com"
                         className="text-sm text-amber-600 hover:underline"
                       >
-                        admin@bzead.com
+                        admin@agtrenz.com
                       </a>
                     </div>
                   </div>

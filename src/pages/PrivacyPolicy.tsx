@@ -58,7 +58,7 @@ export const PrivacyPolicy: React.FC = () => {
             <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2">1. Introduction</h2>
               <p>
-                At Beauzead Store ("we", "our", "us"), your privacy and data security are paramount. This Privacy Policy explains how we collect, use, share, and protect your personal information when you use our platform, services, or mobile application (collectively, the "Platform").
+                At AGTRENZ ("we", "our", "us"), your privacy and data security are paramount. This Privacy Policy explains how we collect, use, share, and protect your personal information when you use our platform, services, or mobile application (collectively, the "Platform").
               </p>
               <p className="mt-2">
                 By using the Platform, you consent to the practices described in this Privacy Policy.
@@ -120,7 +120,7 @@ export const PrivacyPolicy: React.FC = () => {
               </ul>
               <p className="mb-2">
                 <strong className="text-gray-900">No Marketing Emails Without Consent:</strong> We do not send promotional, marketing, or advertising emails unless you have explicitly opted in to receive them. You may withdraw your marketing consent at any time through your account settings or by contacting us at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>.
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>.
               </p>
               <p>
                 Transactional emails are essential to the operation of your account and cannot be opted out of while your account remains active.
@@ -192,7 +192,7 @@ export const PrivacyPolicy: React.FC = () => {
               </ul>
               <p className="mt-2">
                 Requests can be made via Customer Support at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>.
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>.
                 We will respond to all legitimate requests within 30 days.
               </p>
             </section>
@@ -217,7 +217,7 @@ export const PrivacyPolicy: React.FC = () => {
             <section className="border-t border-gray-200 pt-6 mt-8">
               <p className="text-gray-500 text-xs">
                 If you have questions about this Privacy Policy or wish to exercise your data rights, please contact us at{' '}
-                <a href="mailto:support@bzead.com" className="text-amber-600 hover:underline">support@bzead.com</a>
+                <a href="mailto:support@agtrenz.com" className="text-amber-600 hover:underline">support@agtrenz.com</a>
               </p>
             </section>
 
