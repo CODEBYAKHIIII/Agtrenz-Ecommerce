@@ -4,13 +4,13 @@ import {
   Star, ShoppingCart,
   CreditCard, ChevronLeft, ChevronRight,
   Info, X,
-  ArrowLeft, Loader2, Ruler, Share2,
+  ArrowLeft, Ruler, Share2,
   Shield, RotateCcw, Package, CheckCircle2, XCircle, ChevronUp
 } from 'lucide-react';
 import { resolveVariantTheme } from '../config/variantThemeConfig';
 import type { SizeChart } from '../config/variantThemeConfig';
 import { useVariantPresetsVersion } from '../lib/variantSizePresetsService';
-import { DetailSkeleton } from '../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../components/common/Skeleton';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DeliveryEstimate } from '../components/products/DeliveryEstimate';
@@ -393,17 +393,7 @@ const ProductDetailsPage: React.FC = () => {
   }, [selectedSize, selectedColor]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-white text-gray-900 pb-16 md:pb-0">
-        <Header />
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          <DetailSkeleton />
-        </div>
-        <div className="hidden md:block">
-          <Footer />
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="detail" />;
   }
 
   if (!product) {
@@ -1124,8 +1114,9 @@ const ProductDetailsPage: React.FC = () => {
                 disabled={!inStock || addingToCart || publicUnitPrice == null || (requiresSizeSelection && !selectedSize) || (requiresColorSelection && !selectedColor)}
                 className="h-9 min-w-0 px-1.5 bg-[#374151] disabled:opacity-40 text-white font-semibold rounded-md transition-all flex items-center justify-center gap-1 text-[10px] whitespace-nowrap hover:bg-[#1f2937] active:scale-[0.98] border border-[#4b5563]"
               >
-                {addingToCart ? <Loader2 size={15} className="animate-spin shrink-0" /> : <ShoppingCart size={15} className="shrink-0" />}
-                <span className="truncate">{addingToCart ? 'Adding...' : 'Add To Cart'}</span>
+                {addingToCart && <FullScreenSkeletonOverlay variant="detail" label="Adding to cart" />}
+                <ShoppingCart size={15} className="shrink-0" />
+                <span className="truncate">Add To Cart</span>
               </button>
               <button
                 type="button"

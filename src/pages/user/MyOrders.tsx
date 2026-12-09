@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import logger from '../../utils/logger';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { ListSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { useCart } from '../../contexts/CartContext';
@@ -691,6 +691,7 @@ export const MyOrders: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col">
+      {loading && <FullScreenSkeletonOverlay variant="list" label="Loading orders" />}
       <Header />
 
       {/* Toast */}
@@ -758,9 +759,7 @@ export const MyOrders: React.FC = () => {
 
         {/* Orders */}
         <div className="max-w-4xl mx-auto px-4 py-3 space-y-4">
-          {loading ? (
-            <ListSkeleton rows={4} withThumb />
-          ) : filteredOrders.length === 0 ? (
+          {filteredOrders.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 px-4">
               <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mb-6">
                 <ShoppingBag className="h-10 w-10 text-blue-400" />

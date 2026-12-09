@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, LogOut, X, Loader2 } from 'lucide-react';
+import { Menu, LogOut, X } from 'lucide-react';
+import { FullScreenSkeletonOverlay, Skeleton } from '../../../components/common/Skeleton';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useCurrency } from '../../../contexts/CurrencyContext';
 import { SUPPORTED_CURRENCIES, fetchExchangeRates } from '../../../utils/currency';
@@ -123,23 +124,24 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ adminName, adminId, on
 
           {/* Currency Selector */}
           <div className="relative flex items-center">
-            <select
-              value={currency}
-              onChange={(e) => { void handleCurrencyChange(e.target.value); }}
-              disabled={isCurrencyBusy || ratesFailed}
-              title={ratesFailed ? 'Exchange rate unavailable — currency switching disabled' : undefined}
-              className={`h-8 w-24 appearance-none rounded-lg border border-blue-300 bg-white px-2 py-1 pr-7 text-xs font-semibold text-slate-900 transition-all sm:min-w-[90px] sm:w-auto ${
-                isCurrencyBusy || ratesFailed
-                  ? 'opacity-50 cursor-not-allowed'
-                  : 'hover:border-blue-100 cursor-pointer'
-              }`}
-            >
-              {SUPPORTED_CURRENCIES.map((curr) => (
-                <option key={curr.code} value={curr.code}>{curr.symbol} {curr.code}</option>
-              ))}
-            </select>
-            {isCurrencyBusy && (
-              <Loader2 className="absolute right-1.5 top-1.5 h-4 w-4 text-slate-600 animate-spin pointer-events-none" />
+            {isCurrencyBusy ? (
+              <Skeleton rounded="lg" className="h-8 w-24 bg-white/30" />
+            ) : (
+              <select
+                value={currency}
+                onChange={(e) => { void handleCurrencyChange(e.target.value); }}
+                disabled={ratesFailed}
+                title={ratesFailed ? 'Exchange rate unavailable — currency switching disabled' : undefined}
+                className={`h-8 w-24 appearance-none rounded-lg border border-blue-300 bg-white px-2 py-1 pr-7 text-xs font-semibold text-slate-900 transition-all sm:min-w-[90px] sm:w-auto ${
+                  ratesFailed
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'hover:border-blue-100 cursor-pointer'
+                }`}
+              >
+                {SUPPORTED_CURRENCIES.map((curr) => (
+                  <option key={curr.code} value={curr.code}>{curr.symbol} {curr.code}</option>
+                ))}
+              </select>
             )}
           </div>
 
@@ -198,14 +200,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ adminName, adminId, on
                 disabled={isLoggingOut || isCanceling}
                 className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
               >
-                {isCanceling ? (
-                  <span className="inline-flex items-center gap-2">
-                    <Loader2 size={14} className="animate-spin" />
-                    Canceling...
-                  </span>
-                ) : (
-                  'Cancel'
-                )}
+                Cancel
               </button>
               <button
                 type="button"
@@ -214,19 +209,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ adminName, adminId, on
                 disabled={isLoggingOut || isCanceling}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
               >
-                {isLoggingOut ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    Logging out...
-                  </>
-                ) : (
-                  'Logout'
-                )}
+                Logout
               </button>
             </div>
           </div>
         </div>
       )}
+      {isLoggingOut && <FullScreenSkeletonOverlay variant="auth" label="Logging out" />}
     </>
   );
 };

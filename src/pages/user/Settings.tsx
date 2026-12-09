@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import logger from '../../utils/logger';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { Skeleton, FormSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { backend } from '../../lib/backendUnavailable';
-import { Settings as SettingsIcon, Lock, Mail, Bell, Eye, EyeOff, Loader2, Check } from 'lucide-react';
+import { Settings as SettingsIcon, Lock, Mail, Bell, Eye, EyeOff, Check } from 'lucide-react';
 import { mergeNotificationPreferences } from '../../lib/notificationPreferences';
 
 interface UserSettings {
@@ -244,8 +244,13 @@ export const UserSettings: React.FC = () => {
     }
   };
 
+  if (authLoading || loading) {
+    return <PageSkeleton variant="form" />;
+  }
+
   return (
     <div className="min-h-screen bg-white flex flex-col">
+      {saving && <FullScreenSkeletonOverlay variant="form" label="Saving settings" />}
       <Header />
 
       <main className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
@@ -272,20 +277,7 @@ export const UserSettings: React.FC = () => {
           </div>
         )}
 
-        {/* Loading State */}
-        {loading ? (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <div className="lg:col-span-1 space-y-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} rounded="lg" className="h-10 w-full" />
-              ))}
-            </div>
-            <div className="lg:col-span-3">
-              <FormSkeleton fields={5} />
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Sidebar Tabs */}
             <div className="lg:col-span-1">
               <div className="space-y-2 sticky top-24">
@@ -356,17 +348,8 @@ export const UserSettings: React.FC = () => {
                     disabled={saving}
                     className="bg-amber-500 text-black px-6 py-2 rounded-lg font-semibold hover:bg-yellow-500 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
                   >
-                    {saving ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Check className="h-4 w-4" />
-                        Save Changes
-                      </>
-                    )}
+                    <Check className="h-4 w-4" />
+                    Save Changes
                   </button>
                 </div>
               )}
@@ -439,17 +422,8 @@ export const UserSettings: React.FC = () => {
                     disabled={saving}
                     className="bg-amber-500 text-black px-6 py-2 rounded-lg font-semibold hover:bg-yellow-500 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
                   >
-                    {saving ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="h-4 w-4" />
-                        Change Password
-                      </>
-                    )}
+                    <Lock className="h-4 w-4" />
+                    Change Password
                   </button>
                 </div>
               )}
@@ -515,24 +489,14 @@ export const UserSettings: React.FC = () => {
                     disabled={saving}
                     className="bg-amber-500 text-black px-6 py-2 rounded-lg font-semibold hover:bg-yellow-500 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
                   >
-                    {saving ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Check className="h-4 w-4" />
-                        Save Preferences
-                      </>
-                    )}
+                    <Check className="h-4 w-4" />
+                    Save Preferences
                   </button>
 
                 </div>
               )}
             </div>
           </div>
-        )}
       </main>
 
       <Footer />

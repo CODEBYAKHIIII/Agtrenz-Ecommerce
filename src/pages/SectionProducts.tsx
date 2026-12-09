@@ -11,6 +11,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getActiveSponsoredProductsBySection } from '../lib/sponsoredProductsService';
 import { useDestinationCountry } from '../hooks/useDestinationCountry';
 import type { Product } from '../types';
+import { FullScreenSkeletonOverlay, ProductGridSkeleton } from '../components/common/Skeleton';
 
 interface FilterOptions {
   priceRange: [number, number];
@@ -529,11 +530,10 @@ export const SectionProducts: React.FC = () => {
           {/* Products Grid */}
           <div className="md:col-span-3">
             {loading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="bg-gray-100 rounded-xl animate-pulse aspect-[3/4]" />
-                ))}
-              </div>
+              <>
+                <FullScreenSkeletonOverlay variant="grid" label="Loading products" />
+                <ProductGridSkeleton count={8} />
+              </>
             ) : filteredProducts.length === 0 ? (
               <div className="bg-white border border-gray-100 rounded-xl p-12 text-center">
                 <div className="text-4xl mb-4">{info.icon}</div>

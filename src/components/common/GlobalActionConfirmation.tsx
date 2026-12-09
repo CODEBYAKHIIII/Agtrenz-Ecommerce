@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FullScreenSkeletonOverlay } from './Skeleton';
 
 type ActionType = 'save' | 'logout' | 'delete';
 
@@ -148,17 +149,11 @@ export const GlobalActionConfirmation: React.FC = () => {
             onClick={confirmAction}
             className={`px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-60 flex items-center gap-2 ${activeConfig.confirmClass}`}
           >
-            {isConfirming ? (
-              <>
-                <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                Processing...
-              </>
-            ) : (
-              activeConfig.confirmLabel
-            )}
+            {activeConfig.confirmLabel}
           </button>
         </div>
       </div>
+      {isConfirming && <FullScreenSkeletonOverlay variant="plain" label="Processing action" />}
     </div>
   );
 };

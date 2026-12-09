@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { logger } from '../../utils/logger';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { ListSkeleton } from '../../components/common/Skeleton';
+import { PageSkeleton } from '../../components/common/Skeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import NotificationInbox from '../../components/common/NotificationInbox';
@@ -181,15 +181,7 @@ export const NotificationsPage: React.FC = () => {
   }));
 
   if (authLoading || (loading && notifications.length === 0)) {
-    return (
-      <div className="min-h-screen bg-[#eaeded] flex flex-col">
-        <Header />
-        <main className="flex-grow w-full max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
-          <ListSkeleton rows={6} />
-        </main>
-        <Footer />
-      </div>
-    );
+    return <PageSkeleton variant="list" />;
   }
 
   return (

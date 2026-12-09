@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ShieldCheck } from 'lucide-react';
 import type { OrderData } from '../../types';
 import { backend } from '../../lib/backendUnavailable';
 import { fetchMultiSellerTat, checkDeliveryServiceability } from '../../lib/tatService';
@@ -9,6 +9,7 @@ import { useCurrency } from '../../contexts/CurrencyContext';
 import { useCart } from '../../contexts/CartContext';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import { notifyOrderEvent } from '../../lib/notificationService';
 import { generateInvoicePdfBase64, type InvoicePdfData } from '../../utils/invoicePdf';
 import { buildInvoiceNumber } from '../../utils/idFormatter';
@@ -439,30 +440,23 @@ const Checkout: React.FC = () => {
   };
 
   if (!checkoutData) {
-    return (
-      <>
-        <Header />
-        <div className="min-h-screen flex items-center justify-center">
-          <p className="text-gray-600">Returning to your cart...</p>
-        </div>
-        <Footer />
-      </>
-    );
+    return <PageSkeleton variant="form" />;
   }
 
   return (
     <div className="min-h-screen bg-[#eaeded] flex flex-col">
+      {(quoteLoading || placingOrder) && (
+        <FullScreenSkeletonOverlay
+          variant="form"
+          label={placingOrder ? 'Placing your order' : 'Loading order summary'}
+        />
+      )}
       <Header />
       <main className="flex-1 py-6 pb-24 md:pb-6">
         <div className="max-w-3xl mx-auto px-4 space-y-4">
           <h1 className="text-2xl font-bold text-[#0f1111]">Complete your order</h1>
 
-          {quoteLoading ? (
-            <div className="bg-white rounded-lg p-8 text-center">
-              <Loader2 size={32} className="animate-spin mx-auto mb-3 text-blue-600" />
-              <p className="text-gray-600">Refreshing your order total...</p>
-            </div>
-          ) : quoteError ? (
+          {quoteError ? (
             <div className="bg-red-50 border border-red-200 rounded-lg p-5 text-center">
               <AlertCircle size={28} className="mx-auto mb-2 text-red-600" />
               <p className="text-sm text-red-800">{quoteError}</p>
@@ -531,7 +525,7 @@ const Checkout: React.FC = () => {
                     disabled={placingOrder || quoteLoading}
                     className="w-full py-3.5 bg-[#ffd814] hover:bg-[#f7ca00] border border-[#fcd200] disabled:bg-gray-200 disabled:border-gray-300 disabled:cursor-not-allowed text-[#0f1111] rounded-lg text-[15px] font-bold transition-colors flex items-center justify-center gap-2"
                   >
-                    {placingOrder ? <><Loader2 size={16} className="animate-spin" /> Placing order...</> : `Place COD order — ${formatPrice(totalAmount, currency)}`}
+                    {`Place COD order — ${formatPrice(totalAmount, currency)}`}
                   </button>
                 </section>
               )}

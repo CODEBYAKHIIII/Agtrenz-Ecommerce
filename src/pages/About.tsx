@@ -1,63 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
-import { Skeleton, SkeletonText } from '../components/common/Skeleton';
+import { PageSkeleton } from '../components/common/Skeleton';
+import { useAppNavigation } from '../App';
 import { openExternalLinkHandler } from '../utils/externalLinks';
 import { COMPANY_ADDRESS } from '../constants/companyContact';
 
-const LoadingStage: React.FC = () => {
-  const navigate = useNavigate();
-
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-      return;
-    }
-    navigate('/');
-  };
-
-  return (
-    <div className="min-h-screen bg-white flex flex-col">
-      <div className="border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <button
-            onClick={handleBack}
-            className="text-sm text-slate-700 hover:text-amber-700 transition-colors"
-            aria-label="Go back"
-          >
-            ← Back
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 w-full max-w-4xl mx-auto px-4 py-8">
-        <Skeleton rounded="md" className="h-7 w-48 mb-6" />
-        <div className="space-y-6">
-          <SkeletonText lines={4} />
-          <SkeletonText lines={3} />
-          <SkeletonText lines={5} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
 export const About: React.FC = () => {
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+  const { navigateBackWithLoading } = useAppNavigation();
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 700);
+    const timer = window.setTimeout(() => setLoading(false), 450);
     return () => window.clearTimeout(timer);
   }, []);
 
   const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-      return;
-    }
-    navigate('/');
+    navigateBackWithLoading('about-back');
   };
 
   const commitments = useMemo(
@@ -72,7 +31,7 @@ export const About: React.FC = () => {
   );
 
   if (loading) {
-    return <LoadingStage />;
+    return <PageSkeleton variant="plain" />;
   }
 
   return (

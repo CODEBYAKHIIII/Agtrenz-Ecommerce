@@ -28,7 +28,7 @@ export const AdminLayout: React.FC = () => {
   // This prevents the flash-of-error when user_metadata role differs
   // from the DB role (e.g. admin role is only in profiles, not JWT).
   if (loading) {
-    return <PageSkeleton variant="plain" />;
+    return <PageSkeleton variant="table" />;
   }
 
   // Check admin role — only trust the DB profile role, not user_metadata.

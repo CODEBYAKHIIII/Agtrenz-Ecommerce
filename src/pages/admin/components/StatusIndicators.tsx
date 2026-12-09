@@ -1,24 +1,12 @@
 import React from 'react';
-import { Skeleton, TableSkeleton } from '../../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay } from '../../../components/common/Skeleton';
 
 interface LoadingProps {
   message?: string;
 }
 
-// Neutral content-fetch skeleton. Most consumers are data tables, so we render
-// a few header bars followed by a table placeholder. The original message is
-// preserved for screen readers via an sr-only live region.
 export const Loading: React.FC<LoadingProps> = ({ message = 'Loading...' }) => {
-  return (
-    <div className="min-h-[400px] space-y-4" role="status" aria-live="polite">
-      <span className="sr-only">{message}</span>
-      <div className="flex items-center gap-3">
-        <Skeleton rounded="md" className="h-7 w-7" />
-        <Skeleton rounded="sm" className="h-5 w-48" />
-      </div>
-      <TableSkeleton rows={8} columns={5} />
-    </div>
-  );
+  return <FullScreenSkeletonOverlay variant="table" label={message} />;
 };
 
 export const ErrorMessage: React.FC<{ message: string }> = ({ message }) => {

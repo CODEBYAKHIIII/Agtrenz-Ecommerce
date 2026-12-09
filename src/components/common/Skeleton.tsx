@@ -228,51 +228,285 @@ export function DetailSkeleton({ className = '' }: { className?: string }) {
   );
 }
 
+export type PageSkeletonVariant =
+  | 'home'
+  | 'auth'
+  | 'grid'
+  | 'list'
+  | 'detail'
+  | 'form'
+  | 'table'
+  | 'plain';
+
+/** Map a route pathname to the closest matching full-screen skeleton layout. */
+export function inferSkeletonVariant(path?: string | null): PageSkeletonVariant {
+  const cleanPath = String(path || '/')
+    .split('?')[0]
+    .split('#')[0]
+    .replace(/\/+$/, '') || '/';
+
+  if (cleanPath === '/') return 'home';
+
+  if (
+    cleanPath === '/login' ||
+    cleanPath === '/login/otp' ||
+    cleanPath === '/signup' ||
+    cleanPath === '/signup/otp' ||
+    cleanPath === '/seller/login' ||
+    cleanPath === '/seller/signup' ||
+    cleanPath === '/forgot-password' ||
+    cleanPath === '/new-password' ||
+    cleanPath === '/seller/forgot-password' ||
+    cleanPath === '/seller/new-password'
+  ) {
+    return 'auth';
+  }
+
+  if (
+    cleanPath.startsWith('/products/section') ||
+    cleanPath === '/products/featured' ||
+    cleanPath === '/products/hot-deals' ||
+    cleanPath.startsWith('/category') ||
+    cleanPath === '/wishlist'
+  ) {
+    return 'grid';
+  }
+
+  if (cleanPath.startsWith('/products/') && !cleanPath.endsWith('/review')) {
+    return 'detail';
+  }
+
+  if (
+    cleanPath === '/orders' ||
+    cleanPath.startsWith('/orders/') ||
+    cleanPath === '/notifications' ||
+    cleanPath === '/cart' ||
+    cleanPath === '/user/addresses'
+  ) {
+    return 'list';
+  }
+
+  if (
+    cleanPath.startsWith('/checkout') ||
+    cleanPath === '/profile' ||
+    cleanPath === '/settings' ||
+    cleanPath === '/contact' ||
+    cleanPath.endsWith('/review')
+  ) {
+    return 'form';
+  }
+
+  if (
+    cleanPath.startsWith('/admin') ||
+    cleanPath.startsWith('/seller/dashboard') ||
+    cleanPath.startsWith('/seller/orders') ||
+    cleanPath.startsWith('/seller/products') ||
+    cleanPath.startsWith('/seller/wallet') ||
+    cleanPath.startsWith('/seller/warehouse') ||
+    cleanPath.startsWith('/seller/verify') ||
+    cleanPath.startsWith('/seller/notifications')
+  ) {
+    return 'table';
+  }
+
+  return 'plain';
+}
+
+function StorefrontHeaderSkeleton() {
+  return (
+    <>
+      <div className="bg-[#0c3976] border-b border-white/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[45px] flex items-center justify-between gap-4">
+          <div className="h-6 w-28 rounded bg-white/20 animate-pulse" />
+          <div className="hidden md:flex items-center gap-3">
+            <div className="h-4 w-32 rounded bg-white/15 animate-pulse" />
+            <div className="h-6 w-16 rounded-lg bg-white/20 animate-pulse" />
+            <div className="h-4 w-24 rounded bg-white/15 animate-pulse" />
+            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
+            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
+            <div className="h-7 w-20 rounded-lg bg-white/25 animate-pulse" />
+          </div>
+          <div className="flex md:hidden items-center gap-2">
+            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
+            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
+            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
+          </div>
+        </div>
+      </div>
+      <div className="bg-[#EFEFED] border-b border-[#DCDFE0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center gap-2">
+          <Skeleton rounded="lg" className="h-10 flex-1 bg-white border border-[#D4D8D6]" />
+          <Skeleton rounded="lg" className="h-10 w-16 sm:w-24 bg-[#0F766E]/25" />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function AuthPageSkeleton() {
+  return (
+    <div className="min-h-[100dvh] bg-[#f3f6fb] flex flex-col">
+      <div className="h-[68px] bg-[#0c3976] px-6 sm:px-12 flex items-center shadow-sm">
+        <div className="h-7 w-28 rounded bg-white/25 animate-pulse" />
+      </div>
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-[calc(100dvh-68px)]">
+        <div className="hidden lg:flex flex-col justify-center px-14 xl:px-20 bg-gradient-to-br from-[#0c3976] to-[#092b5a] space-y-5">
+          <div className="h-9 w-72 rounded bg-white/20 animate-pulse" />
+          <div className="h-9 w-96 rounded bg-white/20 animate-pulse" />
+          <div className="h-4 w-80 rounded bg-white/15 animate-pulse mt-4" />
+          <div className="h-4 w-64 rounded bg-white/15 animate-pulse" />
+        </div>
+        <div className="flex flex-col items-center justify-start px-5 pt-5 pb-8 sm:px-10">
+          <div className="w-full max-w-[480px] rounded-[18px] bg-white border border-[#e0e8f2] shadow-lg p-6 sm:p-8 space-y-5">
+            <Skeleton rounded="sm" className="h-4 w-28" />
+            <div className="space-y-2">
+              <Skeleton rounded="md" className="h-6 w-48" />
+              <Skeleton rounded="sm" className="h-3.5 w-64" />
+            </div>
+            <div className="space-y-2 pt-1">
+              <Skeleton rounded="sm" className="h-3.5 w-28" />
+              <div className="flex gap-2">
+                <Skeleton rounded="lg" className="h-11 w-[76px]" />
+                <Skeleton rounded="lg" className="h-11 flex-1" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Skeleton rounded="sm" className="h-3.5 w-24" />
+              <Skeleton rounded="lg" className="h-11 w-full" />
+            </div>
+            <Skeleton rounded="lg" className="h-11 w-full" />
+            <div className="flex justify-center pt-1">
+              <Skeleton rounded="sm" className="h-3.5 w-44" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * Neutral full-page skeleton shell (header bar + content blocks). Use for
- * route-level / Suspense / auth-gating loaders where the final layout is
- * unknown. `variant` tweaks the content body shape.
+ * Full-screen skeleton shell tailored to the page type (`home`, `auth`, `grid`,
+ * `list`, `detail`, `form`, `table`, or `plain`).
  */
 export function PageSkeleton({
   variant = 'list',
   children,
   className = '',
 }: {
-  variant?: 'grid' | 'list' | 'detail' | 'form' | 'table' | 'plain';
+  variant?: PageSkeletonVariant;
   children?: ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`min-h-screen bg-gray-50 ${className}`}>
-      <div className="border-b border-gray-100 bg-white">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center gap-3">
-          <Skeleton rounded="md" className="h-8 w-8" />
-          <Skeleton rounded="sm" className="h-5 w-40" />
-          <div className="flex-1" />
-          <Skeleton rounded="full" className="h-8 w-8" />
-        </div>
+  if (!children && variant === 'auth') {
+    return (
+      <div className={className} aria-busy="true" role="status">
+        <span className="sr-only">Loading</span>
+        <AuthPageSkeleton />
       </div>
-      <div className="max-w-7xl mx-auto px-4 py-6">
+    );
+  }
+
+  return (
+    <div className={`min-h-screen bg-[#F7F8F7] flex flex-col ${className}`} aria-busy="true" role="status">
+      <span className="sr-only">Loading</span>
+      <StorefrontHeaderSkeleton />
+      {variant === 'home' && !children && (
+        <div className="hidden md:block bg-[#0c3976] border-b border-white/20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-3">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <div key={i} className="h-4 w-20 rounded bg-white/15 animate-pulse" />
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {children ??
-          (variant === 'grid' ? (
-            <ProductGridSkeleton count={8} />
+          (variant === 'home' ? (
+            <div className="space-y-8">
+              <Skeleton rounded="2xl" className="h-44 sm:h-64 lg:h-80 w-full" />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+                  <Skeleton rounded="md" className="h-6 w-48" />
+                  <Skeleton rounded="sm" className="h-4 w-20" />
+                </div>
+                <ProductGridSkeleton count={8} />
+              </div>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+                  <Skeleton rounded="md" className="h-6 w-36" />
+                  <Skeleton rounded="sm" className="h-4 w-20" />
+                </div>
+                <ProductGridSkeleton count={4} />
+              </div>
+            </div>
+          ) : variant === 'grid' ? (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <Skeleton rounded="md" className="h-7 w-52" />
+                <Skeleton rounded="lg" className="h-9 w-32" />
+              </div>
+              <ProductGridSkeleton count={8} />
+            </div>
           ) : variant === 'detail' ? (
-            <DetailSkeleton />
+            <div className="space-y-8">
+              <Skeleton rounded="sm" className="h-4 w-56" />
+              <DetailSkeleton />
+              <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-3">
+                <Skeleton rounded="md" className="h-5 w-44" />
+                <SkeletonText lines={4} />
+              </div>
+            </div>
           ) : variant === 'form' ? (
-            <div className="max-w-xl">
-              <FormSkeleton fields={6} />
+            <div className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-xl p-6 sm:p-8 space-y-6">
+              <div className="space-y-2">
+                <Skeleton rounded="md" className="h-6 w-48" />
+                <Skeleton rounded="sm" className="h-3.5 w-72" />
+              </div>
+              <FormSkeleton fields={5} />
             </div>
           ) : variant === 'table' ? (
-            <TableSkeleton rows={8} columns={5} />
+            <div className="space-y-6">
+              <StatCardsSkeleton count={4} />
+              <TableSkeleton rows={8} columns={5} />
+            </div>
           ) : variant === 'plain' ? (
-            <div className="space-y-4">
-              <Skeleton rounded="lg" className="h-40 w-full" />
-              <SkeletonText lines={6} />
+            <div className="max-w-4xl mx-auto bg-white border border-gray-200 rounded-xl p-6 sm:p-8 space-y-6">
+              <Skeleton rounded="md" className="h-7 w-56" />
+              <Skeleton rounded="sm" className="h-3.5 w-36" />
+              <SkeletonText lines={4} />
+              <SkeletonText lines={5} />
+              <SkeletonText lines={4} />
             </div>
           ) : (
-            <ListSkeleton rows={6} />
+            <div className="max-w-4xl mx-auto space-y-4">
+              <Skeleton rounded="md" className="h-7 w-48" />
+              <ListSkeleton rows={6} withThumb />
+            </div>
           ))}
       </div>
+    </div>
+  );
+}
+
+/** Fixed full-viewport skeleton overlay for transitions and blocking waits. */
+export function FullScreenSkeletonOverlay({
+  variant = 'plain',
+  label = 'Loading',
+}: {
+  variant?: PageSkeletonVariant;
+  label?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label={label}
+      className="fixed inset-0 z-[1200] bg-[#F7F8F7] overflow-y-auto"
+    >
+      <span className="sr-only">{label}</span>
+      <PageSkeleton variant={variant} />
     </div>
   );
 }

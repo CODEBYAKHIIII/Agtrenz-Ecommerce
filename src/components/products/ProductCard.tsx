@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ShoppingCart, CheckCircle, Star, Eye } from 'lucide-react';
 import type { Product } from '../../types';
+import { useAppNavigation } from '../../App';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
@@ -26,6 +27,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   markupMrp,
 }) => {
   const { user } = useAuth();
+  const { navigatingId, navigateWithLoading } = useAppNavigation();
   const { items } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { formatPrice } = useCurrency();
@@ -36,6 +38,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const inWishlist = isInWishlist(product.id);
   // Only show "already in cart" for logged-in users — guests have no persistent cart
   const alreadyInCart = !!user && items.some((item) => item.product.id === product.id);
+  const cardNavId = `product-card-${product.id}`;
+  const isNavigatingCard = navigatingId === cardNavId;
 
   const hasResolvedPublicPrice = typeof publicUnitPrice === 'number' && Number.isFinite(publicUnitPrice);
   const displayUnitPrice = hasResolvedPublicPrice ? publicUnitPrice! : product.price;
@@ -63,10 +67,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     void purchaseFlow.handleAddToCart();
   };
 
+  const productPath = `/products/${product.slug || product.id}`;
+
+  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    navigateWithLoading(productPath, undefined, cardNavId);
+  };
+
   return (
     <>
     <Link
-      to={`/products/${product.slug || product.id}`}
+      to={productPath}
+      onClick={handleCardClick}
+      aria-busy={isNavigatingCard || undefined}
       className="relative bg-white border border-[#E6E8E6] rounded-xl overflow-hidden group cursor-pointer block hover:border-[#0F766E]/40 hover:shadow-md transition-all duration-200"
     >
       {/* Badges */}

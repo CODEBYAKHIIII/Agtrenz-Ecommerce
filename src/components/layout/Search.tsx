@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Search as SearchIcon, Clock, X, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Search as SearchIcon, Clock, X } from 'lucide-react';
+import { useAppNavigation } from '../../App';
 import { searchPublicProductsByKeywords, resolveProductImageUrl, isBlobUrl } from '../../lib/productService';
 import { useAuth } from '../../contexts/AuthContext';
 import { backend } from '../../lib/backendUnavailable';
+import { Skeleton } from '../common/Skeleton';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const GUEST_HISTORY_KEY = 'bzead_search_history';
@@ -83,13 +84,17 @@ function deleteGuestHistoryByQuery(typedInput: string): void {
       (e) => e.typed_input.toLowerCase() !== typedInput.toLowerCase(),
     );
     localStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(filtered));
-  } catch {}
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function clearGuestHistory(): void {
   try {
     localStorage.removeItem(GUEST_HISTORY_KEY);
-  } catch {}
+  } catch {
+    // ignore storage errors
+  }
 }
 
 /** Keep first (most-recent) occurrence of each typed_input */
@@ -138,7 +143,7 @@ export const Search: React.FC = () => {
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const containerRef = useRef<HTMLFormElement>(null);
-  const navigate = useNavigate();
+  const { navigatingId, navigateWithLoading } = useAppNavigation();
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
@@ -294,7 +299,7 @@ export const Search: React.FC = () => {
       user_country,
       searched_at: new Date().toISOString(),
     });
-    navigate(`/products/section/featured?search=${encodeURIComponent(value)}`);
+    navigateWithLoading(`/products/section/featured?search=${encodeURIComponent(value)}`, undefined, 'search-submit');
   };
 
   // ── Select a product suggestion ──
@@ -306,11 +311,10 @@ export const Search: React.FC = () => {
     const productRef = String(suggestion.public_product_id || suggestion.slug || suggestion.id || '').trim();
     const { user_location, user_country } = getLocationData();
 
-    // Navigate immediately
     if (productRef) {
-      navigate(`/products/${encodeURIComponent(productRef)}`);
+      navigateWithLoading(`/products/${encodeURIComponent(productRef)}`, undefined, 'search-submit');
     } else {
-      navigate(`/products/section/featured?search=${encodeURIComponent(selectedValue)}`);
+      navigateWithLoading(`/products/section/featured?search=${encodeURIComponent(selectedValue)}`, undefined, 'search-submit');
     }
 
     // Resolve category names then save history (non-blocking)
@@ -339,9 +343,9 @@ export const Search: React.FC = () => {
   const handleHistoryItemClick = (item: SearchHistoryItem) => {
     setShowDropdown(false);
     if (item.is_product_click && item.product_id) {
-      navigate(`/products/${encodeURIComponent(item.product_id)}`);
+      navigateWithLoading(`/products/${encodeURIComponent(item.product_id)}`, undefined, 'search-submit');
     } else {
-      navigate(`/products/section/featured?search=${encodeURIComponent(item.typed_input)}`);
+      navigateWithLoading(`/products/section/featured?search=${encodeURIComponent(item.typed_input)}`, undefined, 'search-submit');
     }
   };
 
@@ -428,9 +432,13 @@ export const Search: React.FC = () => {
                   )}
                 </div>
                 {historyLoading ? (
-                  <div className="flex items-center justify-center py-4 gap-2 text-gray-400 text-sm">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Loading...</span>
+                  <div className="p-3 space-y-2.5" aria-busy="true">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div key={i} className="flex items-center gap-3 px-1">
+                        <Skeleton rounded="full" className="h-4 w-4 shrink-0" />
+                        <Skeleton rounded="sm" className="h-3.5 flex-1" />
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   searchHistory.map((item) => (
@@ -501,7 +509,8 @@ export const Search: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="bg-[#0F766E] text-white font-semibold px-4 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base rounded-lg hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap"
+            disabled={navigatingId === 'search-submit'}
+            className="inline-flex items-center justify-center gap-1.5 bg-[#0F766E] text-white font-semibold px-4 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base rounded-lg hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap disabled:opacity-80"
           >
             Go
           </button>

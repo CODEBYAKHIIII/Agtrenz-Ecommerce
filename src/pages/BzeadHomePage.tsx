@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useAppNavigation } from '../App';
 import { useAuth } from '../contexts/AuthContext';
+import { FullScreenSkeletonOverlay, ProductGridSkeleton } from '../components/common/Skeleton';
+import { LoadingLink } from '../components/common/LoadingLink';
 import { StorefrontHeader } from '../components/layout/StorefrontHeader';
 import { MegaMenu } from '../components/layout/MegaMenu';
 import { HeroCarousel } from '../components/layout/HeroCarousel';
@@ -98,22 +100,20 @@ const ProductSectionRow: React.FC<{
               Sponsored
             </span>
           )}
-          <Link
+          <LoadingLink
             to={seeMoreLink}
-            className="flex items-center gap-1.5 text-[#0F766E] hover:text-[#115E59] transition-colors whitespace-nowrap"
+            navId={`see-more-${title}`}
+            loadingText="Loading..."
+            className="flex items-center gap-1.5 text-[#0F766E] hover:text-[#115E59] text-sm font-semibold transition-colors whitespace-nowrap"
           >
-            <span className="text-sm font-semibold">See More</span>
+            <span>See More</span>
             <ArrowRight className="h-4 w-4" />
-          </Link>
+          </LoadingLink>
         </div>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-[#ECEEED] rounded-xl animate-pulse aspect-[4/5]" />
-          ))}
-        </div>
+        <ProductGridSkeleton count={4} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" />
       ) : products.length === 0 ? (
         <div className="bg-white border border-[#E2E6E4] rounded-xl py-10 px-4 text-center">
           <p className="text-sm text-gray-500 font-medium">No products yet</p>
@@ -137,6 +137,7 @@ const ProductSectionRow: React.FC<{
 
 export const BzeadHomePage: React.FC = () => {
   const { user, currentAuthUser } = useAuth();
+  const { navigatingId, triggerExternalLoading } = useAppNavigation();
   const isLoggedIn = !!user;
 
   const [featured, setFeatured] = useState<Product[]>([]);
@@ -286,6 +287,7 @@ export const BzeadHomePage: React.FC = () => {
     // overflow-x-clip (not -hidden) prevents this wrapper from becoming a scroll container,
     // which would otherwise demote the sticky <Header> inside it (sticky needs a non-scrolling ancestor).
     <div className="bzead-home-canvas min-h-screen pb-16 md:pb-0 overflow-x-clip">
+      {loading && <FullScreenSkeletonOverlay variant="home" label="Loading marketplace" />}
       <StorefrontHeader enableLocationAutoDetect onLocationDetected={handleLocationDetected} />
 
       {/* Categories Mega Menu */}
@@ -353,12 +355,14 @@ export const BzeadHomePage: React.FC = () => {
             <p className="text-base md:text-lg text-gray-300 mb-8 leading-relaxed">
               Join thousands of successful sellers and grow your business globally
             </p>
-            <a
-              href={sellerAppUrl('/seller')}
-              className="inline-flex items-center justify-center bg-[#0F766E] hover:bg-[#0D9488] text-white text-base px-7 py-3 rounded-lg font-semibold transition-colors shadow-sm"
+            <button
+              type="button"
+              onClick={() => triggerExternalLoading(sellerAppUrl('/seller'), 'home-seller-cta')}
+              disabled={Boolean(navigatingId)}
+              className="inline-flex items-center justify-center gap-2 bg-[#0F766E] hover:bg-[#0D9488] text-white text-base px-7 py-3 rounded-lg font-semibold transition-colors shadow-sm disabled:opacity-80"
             >
               Get Started Now
-            </a>
+            </button>
           </div>
         </div>
       </div>

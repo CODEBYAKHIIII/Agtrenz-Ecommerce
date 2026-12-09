@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Heart, User, LogOut, Package, ChevronDown, ChevronRight, Loader2, Menu, Bell, Settings, X, MapPin, Store, Headphones } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ShoppingCart, Heart, User, LogOut, Package, ChevronDown, ChevronRight, Menu, Bell, Settings, X, MapPin, Store, Headphones } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
@@ -11,6 +11,8 @@ import { backend } from '../../lib/backendUnavailable';
 import logger from '../../utils/logger';
 import { useAppNavigation } from '../../App';
 import { BrandLogo } from '../common/BrandLogo';
+import { LoadingLink } from '../common/LoadingLink';
+import { FullScreenSkeletonOverlay, Skeleton } from '../common/Skeleton';
 import { sellerAppUrl } from '../../utils/sellerAppUrl';
 
 export interface HeaderDetectedLocation {
@@ -37,11 +39,11 @@ export const Header: React.FC<HeaderProps> = ({
   const { totalItems } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { currency, setCurrency, setDetectedCurrency, loading: currencyLoading, switchingCurrency } = useCurrency();
-  const { startNavigation, isPending: navigationLoading } = useAppNavigation();
+  const { startNavigation, navigatingId, navigateWithLoading, triggerExternalLoading } = useAppNavigation();
+  const navigationLoading = Boolean(navigatingId);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showLoginDropdown, setShowLoginDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const [loadingLink, setLoadingLink] = useState<string | null>(null);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
@@ -49,6 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [locationText, setLocationText] = useState('Detect location for delivery options');
   const [profileCountryId, setProfileCountryId] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userId = user?.id || currentAuthUser?.userId || null;
 
@@ -230,14 +233,14 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleNavigation = (link: string) => {
+  useEffect(() => {
     setShowProfileDropdown(false);
+    setShowLoginDropdown(false);
     setShowMobileMenu(false);
-    setLoadingLink(link);
-    startNavigation(() => {
-      navigate(link);
-      setLoadingLink(null);
-    });
+  }, [location.pathname, location.search]);
+
+  const handleNavigation = (link: string, navId?: string) => {
+    navigateWithLoading(link, undefined, navId || link);
   };
 
   const handleSignOut = () => {
@@ -297,9 +300,15 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-[45px]">
           {/* Logo */}
-          <Link to="/" className="flex items-center shrink-0" aria-label="Bzead home">
+          <LoadingLink
+            to="/"
+            navId="header-logo"
+            showSpinner={false}
+            className="flex items-center shrink-0"
+            aria-label="Bzead home"
+          >
             <BrandLogo className="h-[34px] w-[143px] object-contain" />
-          </Link>
+          </LoadingLink>
 
           {/* Desktop Right Side Actions */}
           <div className="hidden md:flex items-center space-x-4">
@@ -310,14 +319,14 @@ export const Header: React.FC<HeaderProps> = ({
                 className="max-w-[220px] flex items-center gap-2 text-white/95 hover:text-white transition-colors duration-200"
                 title={locationError || locationText}
               >
+                <MapPin className="h-4 w-4 text-white shrink-0" />
                 {locationLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-white" />
+                  <Skeleton rounded="sm" className="h-3 w-28 bg-white/25" />
                 ) : (
-                  <MapPin className="h-4 w-4 text-white" />
+                  <span className="text-xs truncate">
+                    {locationError || locationText}
+                  </span>
                 )}
-                <span className="text-xs truncate">
-                  {locationLoading ? 'Detecting location...' : (locationError || locationText)}
-                </span>
               </button>
             )}
 
@@ -326,7 +335,7 @@ export const Header: React.FC<HeaderProps> = ({
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className={`h-6 min-w-[70px] appearance-none bg-[#3F7B27] text-white border border-white/30 rounded-lg px-2.5 py-1 pr-6 text-xs font-semibold hover:border-white focus:outline-none focus:border-white transition-colors duration-200 cursor-pointer ${switchingCurrency ? 'opacity-50 pointer-events-none' : ''}`}
+                className={`h-6 min-w-[70px] appearance-none bg-[#3F7B27] text-white border border-white/30 rounded-lg px-2.5 py-1 pr-6 text-xs font-semibold hover:border-white focus:outline-none focus:border-white transition-colors duration-200 cursor-pointer ${currencyLoading || switchingCurrency ? 'opacity-50 pointer-events-none' : ''}`}
                 disabled={currencyLoading || switchingCurrency || !canUseManualCurrencySelector}
               >
                 {SUPPORTED_CURRENCIES.map((curr) => (
@@ -335,37 +344,28 @@ export const Header: React.FC<HeaderProps> = ({
                   </option>
                 ))}
               </select>
-              {(currencyLoading || switchingCurrency) && (
-                <Loader2 className="absolute right-1.5 top-1.5 h-3 w-3 text-white animate-spin" />
-              )}
             </div>
 
             {/* Become a Seller Button */}
-            <a
-              href={sellerAppUrl('/seller')}
-              className="text-sm font-medium text-white hover:text-white/80 transition-colors duration-200 whitespace-nowrap"
+            <button
+              type="button"
+              onClick={() => triggerExternalLoading(sellerAppUrl('/seller'), 'header-seller')}
+              disabled={navigationLoading}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-white hover:text-white/80 transition-colors duration-200 whitespace-nowrap disabled:opacity-70"
             >
               Become a Seller
-            </a>
+            </button>
 
             {/* Wishlist */}
             <button
-              onClick={() => {
-                if (!isLoggedIn) {
-                  navigate('/login');
-                } else {
-                  handleNavigation('/wishlist');
-                }
-              }}
+              type="button"
+              onClick={() => handleNavigation(isLoggedIn ? '/wishlist' : '/login', 'header-wishlist')}
               disabled={navigationLoading}
-              className="relative h-[27px] w-[29px] p-0 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
+              aria-busy={navigatingId === 'header-wishlist' || undefined}
+              className="relative flex items-center justify-center h-[27px] w-[29px] p-0 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-70"
               aria-label="Wishlist"
             >
-              {loadingLink === '/wishlist' ? (
-                <Loader2 className="h-5 w-5 text-white animate-spin" />
-              ) : (
-                <Heart className="h-5 w-5 text-white transition-colors" />
-              )}
+              <Heart className="h-5 w-5 text-white transition-colors" />
               {wishlistItems.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-[#111315] text-white text-[11px] font-bold rounded-full h-5 w-5 flex items-center justify-center tabular-nums">
                   {wishlistItems.length}
@@ -375,23 +375,15 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Cart */}
             <button
+              type="button"
               id="cart-icon"
-              onClick={() => {
-                if (!isLoggedIn) {
-                  navigate('/login');
-                } else {
-                  handleNavigation('/cart');
-                }
-              }}
+              onClick={() => handleNavigation(isLoggedIn ? '/cart' : '/login', 'header-cart')}
               disabled={navigationLoading}
-              className="relative h-[27px] w-[29px] p-0 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
+              aria-busy={navigatingId === 'header-cart' || undefined}
+              className="relative flex items-center justify-center h-[27px] w-[29px] p-0 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-70"
               aria-label="Cart"
             >
-              {loadingLink === '/cart' ? (
-                <Loader2 className="h-5 w-5 text-white animate-spin" />
-              ) : (
-                <ShoppingCart className="h-5 w-5 text-white transition-colors" />
-              )}
+              <ShoppingCart className="h-5 w-5 text-white transition-colors" />
               {isLoggedIn && totalItems > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-[#111315] text-white text-[11px] font-bold rounded-full h-5 w-5 flex items-center justify-center tabular-nums">
                   {totalItems}
@@ -408,11 +400,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="flex h-[28.5px] items-center space-x-1 px-[6.5px] rounded-lg transition-colors duration-200 bg-[#3F7B27] hover:bg-[#356920] border border-white/25"
                   disabled={navigationLoading}
                 >
-                  {navigationLoading && loadingLink?.startsWith('/') ? (
-                    <Loader2 className="h-5 w-5 text-white animate-spin" />
-                  ) : (
-                    <User className="h-5 w-5 text-white" />
-                  )}
+                  <User className="h-5 w-5 text-white" />
                   <span className="text-white font-semibold text-sm">
                     Profile
                   </span>
@@ -425,91 +413,51 @@ export const Header: React.FC<HeaderProps> = ({
                     onMouseLeave={() => setShowProfileDropdown(false)}
                   >
                     <button
-                      onClick={() => handleNavigation(ordersPath)}
+                      type="button"
+                      onClick={() => handleNavigation(ordersPath, 'header-menu-orders')}
                       disabled={navigationLoading}
-                      className="w-full text-left block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
+                      className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-all duration-200 disabled:opacity-70 flex items-center gap-2"
                     >
-                      {loadingLink === ordersPath ? (
-                        <>
-                          <Loader2 className="inline h-4 w-4 text-[#D4AF37] animate-spin" />
-                          Loading...
-                        </>
-                      ) : (
-                        <>
-                          <Package className="h-4 w-4 text-[#D4AF37]" />
-                          My Orders
-                        </>
-                      )}
+                      <Package className="h-4 w-4 text-[#D4AF37]" />
+                      My Orders
                     </button>
                     <button
-                      onClick={() => handleNavigation(profilePath)}
+                      type="button"
+                      onClick={() => handleNavigation(profilePath, 'header-menu-profile')}
                       disabled={navigationLoading}
-                      className="w-full text-left block px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
+                      className="w-full text-left px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-200 disabled:opacity-70 flex items-center gap-2"
                     >
-                      {loadingLink === profilePath ? (
-                        <>
-                          <Loader2 className="inline h-4 w-4 text-[#D4AF37] animate-spin" />
-                          Loading...
-                        </>
-                      ) : (
-                        <>
-                          <User className="h-4 w-4 text-[#D4AF37]" />
-                          Profile
-                        </>
-                      )}
+                      <User className="h-4 w-4 text-[#D4AF37]" />
+                      Profile
                     </button>
                     <button
-                      onClick={() => handleNavigation('/notifications')}
+                      type="button"
+                      onClick={() => handleNavigation('/notifications', 'header-menu-notifications')}
                       disabled={navigationLoading}
-                      className="w-full text-left block px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
+                      className="w-full text-left px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-200 disabled:opacity-70 flex items-center gap-2"
                     >
-                      {loadingLink === '/notifications' ? (
-                        <>
-                          <Loader2 className="h-4 w-4 text-[#D4AF37] animate-spin" />
-                          Loading...
-                        </>
-                      ) : (
-                        <>
-                          <Bell className="h-4 w-4 text-[#D4AF37]" />
-                          Notifications
-                        </>
-                      )}
+                      <Bell className="h-4 w-4 text-[#D4AF37]" />
+                      Notifications
                     </button>
                     <button
-                      onClick={() => handleNavigation(settingsPath)}
+                      type="button"
+                      onClick={() => handleNavigation(settingsPath, 'header-menu-settings')}
                       disabled={navigationLoading}
-                      className="w-full text-left block px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
+                      className="w-full text-left px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-200 disabled:opacity-70 flex items-center gap-2"
                     >
-                      {loadingLink === settingsPath ? (
-                        <>
-                          <Loader2 className="h-4 w-4 text-[#D4AF37] animate-spin" />
-                          Loading...
-                        </>
-                      ) : (
-                        <>
-                          <Settings className="h-4 w-4 text-[#D4AF37]" />
-                          Settings
-                        </>
-                      )}
+                      <Settings className="h-4 w-4 text-[#D4AF37]" />
+                      Settings
                     </button>
                     <div className="border-t border-gray-200 my-1"></div>
                     <button
+                      type="button"
                       onClick={handleSignOut}
                       data-no-global-confirm="true"
-                      disabled={navigationLoading}
-                      className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-gray-50 hover:text-red-300 transition-all duration-300 disabled:opacity-50 flex items-center gap-2"
+                      disabled={navigationLoading || isLoggingOut}
+                      className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-gray-50 hover:text-red-300 transition-all duration-200 disabled:opacity-50 flex items-center gap-2"
                     >
-                      {navigationLoading && loadingLink === 'logout' ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Logging out...
-                        </>
-                      ) : (
-                        <>
-                          <LogOut className="h-4 w-4" />
-                          Logout
-                        </>
-                      )}
+                      <LogOut className="h-4 w-4" />
+                      Logout
                     </button>
                   </div>
                 )}
@@ -517,29 +465,36 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <div className="relative" ref={dropdownRef}>
                 <button
+                  type="button"
                   onMouseEnter={() => setShowLoginDropdown(true)}
-                  onClick={() => navigate('/login')}
-                  className="h-[28.5px] px-[15px] bg-white text-[#2F611B] font-semibold rounded-lg hover:bg-[#F3F8F0] transition-all duration-300 text-sm shadow-sm"
+                  onClick={() => {
+                    setShowLoginDropdown(false);
+                    navigateWithLoading('/login', undefined, 'header-login');
+                  }}
+                  disabled={navigationLoading}
+                  aria-busy={navigatingId === 'header-login' || undefined}
+                  className="inline-flex h-[28.5px] min-w-[72px] items-center justify-center gap-1.5 px-[15px] bg-white text-[#2F611B] font-semibold rounded-lg hover:bg-[#F3F8F0] transition-all duration-200 text-sm shadow-sm disabled:opacity-80"
                 >
                   Login
                 </button>
 
                 {showLoginDropdown && (
-                  <div 
+                  <div
                     className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-2 animate-fadeIn"
                     onMouseLeave={() => setShowLoginDropdown(false)}
                   >
                     <div className="px-4 py-2 text-xs text-gray-500 font-medium uppercase">
                       Quick Access
                     </div>
-                    <Link
+                    <LoadingLink
                       to="/signup"
-                      className="block px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-300"
-                      onClick={() => setShowLoginDropdown(false)}
+                      navId="header-signup"
+                      loadingText="Loading..."
+                      className="flex items-center px-4 py-3 text-sm text-gray-900 hover:bg-gray-50 transition-all duration-200"
                     >
                       <User className="inline h-4 w-4 mr-3 text-[#D4AF37]" />
                       Sign Up
-                    </Link>
+                    </LoadingLink>
                   </div>
                 )}
               </div>
@@ -552,27 +507,20 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => void requestAndApplyLocation(true)}
-                className="mobile-header-icon-btn"
+                className={`mobile-header-icon-btn ${locationLoading ? 'animate-pulse' : ''}`}
                 title={locationError || locationText}
                 aria-label="Update location"
               >
-                {locationLoading ? (
-                  <Loader2 className="h-[18px] w-[18px] animate-spin" />
-                ) : (
-                  <MapPin className="h-[18px] w-[18px]" />
-                )}
+                <MapPin className="h-[18px] w-[18px]" />
               </button>
             )}
 
             <button
-              onClick={() => {
-                if (!isLoggedIn) {
-                  navigate('/login');
-                } else {
-                  window.location.href = '/wishlist';
-                }
-              }}
-              className="mobile-header-icon-btn"
+              type="button"
+              onClick={() => handleNavigation(isLoggedIn ? '/wishlist' : '/login', 'mobile-wishlist')}
+              disabled={navigationLoading}
+              aria-busy={navigatingId === 'mobile-wishlist' || undefined}
+              className="mobile-header-icon-btn disabled:opacity-70"
               aria-label="Wishlist"
             >
               <Heart className="h-[18px] w-[18px]" />
@@ -584,15 +532,12 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             <button
+              type="button"
               id="cart-icon"
-              onClick={() => {
-                if (!isLoggedIn) {
-                  navigate('/login');
-                } else {
-                  window.location.href = '/cart';
-                }
-              }}
-              className="mobile-header-icon-btn"
+              onClick={() => handleNavigation(isLoggedIn ? '/cart' : '/login', 'mobile-cart')}
+              disabled={navigationLoading}
+              aria-busy={navigatingId === 'mobile-cart' || undefined}
+              className="mobile-header-icon-btn disabled:opacity-70"
               aria-label="Cart"
             >
               <ShoppingCart className="h-[18px] w-[18px]" />
@@ -625,34 +570,35 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => void requestAndApplyLocation(true)}
                 className="mobile-menu-location-pill"
               >
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-white" />
                 {locationLoading ? (
-                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-white" />
+                  <Skeleton rounded="sm" className="h-3 w-32 bg-white/25" />
                 ) : (
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-white" />
+                  <span className="truncate">
+                    {locationError || locationText}
+                  </span>
                 )}
-                <span className="truncate">
-                  {locationLoading ? 'Detecting location...' : (locationError || locationText)}
-                </span>
               </button>
             )}
 
             <div className="mobile-menu-currency-row">
               <span className="mobile-menu-currency-label">Currency</span>
               <div className="relative flex-1">
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className={`mobile-menu-currency-select ${switchingCurrency ? 'opacity-50' : ''}`}
-                  disabled={currencyLoading || switchingCurrency || !canUseManualCurrencySelector}
-                >
-                  {SUPPORTED_CURRENCIES.map((curr) => (
-                    <option key={curr.code} value={curr.code}>
-                      {curr.symbol} {curr.code}
-                    </option>
-                  ))}
-                </select>
-                {(currencyLoading || switchingCurrency) && (
-                  <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#539d35] animate-spin" />
+                {currencyLoading || switchingCurrency ? (
+                  <Skeleton rounded="sm" className="h-8 w-full bg-white/25" />
+                ) : (
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="mobile-menu-currency-select"
+                    disabled={!canUseManualCurrencySelector}
+                  >
+                    {SUPPORTED_CURRENCIES.map((curr) => (
+                      <option key={curr.code} value={curr.code}>
+                        {curr.symbol} {curr.code}
+                      </option>
+                    ))}
+                  </select>
                 )}
               </div>
             </div>
@@ -661,34 +607,38 @@ export const Header: React.FC<HeaderProps> = ({
               <>
                 <div className="mobile-menu-user-name">{getDisplayName()}</div>
                 <div className="mobile-menu-links">
-                  <Link
+                  <LoadingLink
                     to={profilePath}
+                    navId="mobile-menu-profile"
+                    loadingText="Loading..."
                     className="mobile-menu-link-row"
-                    onClick={() => setShowMobileMenu(false)}
                   >
                     <User className="h-4 w-4 shrink-0 text-white" />
                     <span className="flex-1">Profile</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-                  </Link>
-                  <Link
+                  </LoadingLink>
+                  <LoadingLink
                     to={ordersPath}
+                    navId="mobile-menu-orders"
+                    loadingText="Loading..."
                     className="mobile-menu-link-row"
-                    onClick={() => setShowMobileMenu(false)}
                   >
                     <Package className="h-4 w-4 shrink-0 text-white" />
                     <span className="flex-1">Track Order</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-                  </Link>
-                  <Link
+                  </LoadingLink>
+                  <LoadingLink
                     to="/notifications"
+                    navId="mobile-menu-notifications"
+                    loadingText="Loading..."
                     className="mobile-menu-link-row"
-                    onClick={() => setShowMobileMenu(false)}
                   >
                     <Bell className="h-4 w-4 shrink-0 text-white" />
                     <span className="flex-1">Notifications</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-                  </Link>
+                  </LoadingLink>
                   <button
+                    type="button"
                     onClick={handleSignOut}
                     data-no-global-confirm="true"
                     className="mobile-menu-link-row mobile-menu-link-row--danger w-full text-left"
@@ -701,53 +651,56 @@ export const Header: React.FC<HeaderProps> = ({
               </>
             ) : (
               <div className="mobile-menu-auth-row">
-                <Link
+                <LoadingLink
                   to="/login"
+                  navId="mobile-menu-login"
+                  loadingText="Loading..."
                   className="mobile-menu-login-btn"
-                  onClick={() => setShowMobileMenu(false)}
                 >
                   Login
-                </Link>
-                <Link
+                </LoadingLink>
+                <LoadingLink
                   to="/signup"
+                  navId="mobile-menu-signup"
+                  loadingText="Loading..."
                   className="mobile-menu-signup-btn"
-                  onClick={() => setShowMobileMenu(false)}
                 >
                   Sign Up
-                </Link>
+                </LoadingLink>
               </div>
             )}
 
             <div className="mobile-menu-links">
-              <a
-                href={sellerAppUrl('/seller')}
-                className="mobile-menu-link-row"
-                onClick={() => setShowMobileMenu(false)}
+              <button
+                type="button"
+                onClick={() => triggerExternalLoading(sellerAppUrl('/seller'), 'mobile-menu-seller')}
+                disabled={navigationLoading}
+                className="mobile-menu-link-row w-full text-left disabled:opacity-70"
               >
                 <Store className="h-4 w-4 shrink-0 text-white" />
                 <span className="flex-1">Become a Seller</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-              </a>
-              <Link
+              </button>
+              <LoadingLink
                 to="/contact"
+                navId="mobile-menu-contact"
                 className="mobile-menu-link-row"
-                onClick={() => setShowMobileMenu(false)}
               >
                 <Headphones className="h-4 w-4 shrink-0 text-white" />
                 <span className="flex-1">Help &amp; Support</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-              </Link>
+              </LoadingLink>
               {!isLoggedIn && (
-                <Link
+                <LoadingLink
                   to="/login"
                   state={{ from: '/orders' }}
+                  navId="mobile-menu-track-order"
                   className="mobile-menu-link-row"
-                  onClick={() => setShowMobileMenu(false)}
                 >
                   <Package className="h-4 w-4 shrink-0 text-white" />
                   <span className="flex-1">Track Order</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-                </Link>
+                </LoadingLink>
               )}
             </div>
           </div>
@@ -766,12 +719,14 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex gap-3 justify-end">
               <button onClick={() => setShowLogoutDialog(false)} disabled={isLoggingOut} className="px-5 py-2.5 text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 font-semibold text-sm transition-all disabled:opacity-50">Cancel</button>
               <button onClick={handleSignOutConfirm} data-no-global-confirm="true" disabled={isLoggingOut} className="px-5 py-2.5 bg-red-500 text-white rounded-xl hover:bg-red-600 font-semibold text-sm transition-all disabled:opacity-50 flex items-center gap-2 min-w-[120px] justify-center">
-                {isLoggingOut ? (<><Loader2 size={16} className="animate-spin" /> Logging out...</>) : (<><LogOut size={16} /> Logout</>)}
+                <LogOut size={16} /> Logout
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {isLoggingOut && <FullScreenSkeletonOverlay variant="home" label="Logging out" />}
 
     </header>
   );

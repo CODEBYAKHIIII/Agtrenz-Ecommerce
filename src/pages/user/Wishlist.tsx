@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { ProductGridSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWishlist } from '../../contexts/WishlistContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
@@ -125,8 +125,13 @@ export const WishlistPage: React.FC = () => {
     )
     : 0;
 
+  if (loading || authLoading) {
+    return <PageSkeleton variant="grid" />;
+  }
+
   return (
     <div className="min-h-screen bg-white flex flex-col">
+      {Boolean(removingId) && <FullScreenSkeletonOverlay variant="grid" label="Updating wishlist" />}
       <Header />
 
       <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 w-full pb-24 md:pb-8">
@@ -136,10 +141,7 @@ export const WishlistPage: React.FC = () => {
           <p className="text-[11px] sm:text-sm text-gray-500">{wishlistItems.length} items saved</p>
         </div>
 
-        {/* Loading State */}
-        {loading ? (
-          <ProductGridSkeleton count={8} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4" />
-        ) : wishlistItems.length === 0 ? (
+        {wishlistItems.length === 0 ? (
           <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-lg p-12 text-center">
             <Heart className="h-16 w-16 text-gray-500 mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Wishlist Empty</h2>

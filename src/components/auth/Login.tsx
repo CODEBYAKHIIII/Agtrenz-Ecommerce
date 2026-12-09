@@ -1,28 +1,46 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, CheckCircle2, X } from 'lucide-react';
+import { useAppNavigation } from '../../App';
 import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, AlertCircle, CheckCircle, X, Eye, EyeOff, ArrowLeft, Phone } from 'lucide-react';
-import { validateEmail } from '../../utils/validation';
+import { isFirebaseConfigured } from '../../lib/firebase';
+import type { SignupCountry } from '../../lib/signupDataService';
+import { sellerAppUrl } from '../../utils/sellerAppUrl';
+import { LoadingLink } from '../common/LoadingLink';
+import { FullScreenSkeletonOverlay } from '../common/Skeleton';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
-import { sellerAppUrl } from '../../utils/sellerAppUrl';
+import { CountryPhoneRow } from './CountryPhoneRow';
+import { OtpCodeBoxes } from './OtpCodeBoxes';
+import {
+  BUYER_LOGIN_STORAGE_KEY,
+  FALLBACK_PHONE_COUNTRIES,
+  formatCountdown,
+  formatPhoneForDisplay,
+  loadPhoneCountries,
+  toE164Phone,
+  toUserFriendlyAuthError,
+  validateBuyerMobile,
+  type BuyerPhoneLoginState,
+} from './buyerPhoneAuthHelpers';
+
 interface LoginProps {
   role?: 'user';
 }
 
-export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [wrongRolePopup, setWrongRolePopup] = useState<'seller' | 'admin' | null>(null);
-  const { signIn, signOut, authRole } = useAuth();
+export const Login: React.FC<LoginProps> = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { authRole, sendPhoneCode } = useAuth();
 
-  // Redirect already-logged-in users away from login page
+  const [countries, setCountries] = useState<SignupCountry[]>(FALLBACK_PHONE_COUNTRIES);
+  const [selectedCountryId, setSelectedCountryId] = useState<string>(FALLBACK_PHONE_COUNTRIES[0].id);
+  const [mobile, setMobile] = useState('');
+  const [mobileError, setMobileError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
     if (authRole === 'user') {
       navigate('/', { replace: true });
@@ -33,79 +51,307 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
     }
   }, [authRole, navigate]);
 
-  // Check for success message from password reset
   useEffect(() => {
-    if (location.state?.message) {
-      setSuccessMessage(location.state.message);
-      // Clear the state so message doesn't persist on refresh
-      window.history.replaceState({}, document.title);
+    const state = location.state as { message?: unknown; from?: unknown } | null;
+    if (typeof state?.message === 'string' && state.message) {
+      setSuccessMessage(state.message);
+      window.history.replaceState(
+        typeof state.from === 'string' ? { from: state.from } : {},
+        document.title,
+      );
     }
   }, [location.state]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+  useEffect(() => {
+    let active = true;
+    void loadPhoneCountries().then((loaded) => {
+      if (!active || loaded.length === 0) return;
+      setCountries(loaded);
+      setSelectedCountryId((currentId) => {
+        if (loaded.some((c) => c.id === currentId)) return currentId;
+        const ukMatch = loaded.find((c) => c.countryCodeAlpha2 === 'GB');
+        return (ukMatch || loaded[0]).id;
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedCountry = countries.find((c) => c.id === selectedCountryId) || countries[0];
+
+  const handleContinue = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setFormError('');
+    setSuccessMessage('');
+
+    const dialCode = selectedCountry?.phoneIsdCode || '+44';
+    const nextMobileError = validateBuyerMobile(dialCode, mobile);
+    setMobileError(nextMobileError || '');
+    if (nextMobileError) {
+      return;
+    }
+
+    const e164Phone = toE164Phone(dialCode, mobile);
+    const displayPhone = formatPhoneForDisplay(dialCode, mobile);
+
     setLoading(true);
-
-    const emailError = validateEmail(email);
-    if (emailError) {
-      setError(emailError);
-      setLoading(false);
-      return;
-    }
-
-    const result = await signIn(email.trim().toLowerCase(), password);
-
-    if (!result.success || result.error) {
-      // Better error messages
-      const errorMessage = result.error?.message || '';
-      if (errorMessage.includes('Incorrect username or password')) {
-        setError('Invalid email or password. Please try again.');
-      } else if (errorMessage.includes('User does not exist')) {
-        setError('No account found with this email. Please sign up first.');
-      } else if (errorMessage.includes('NotAuthorizedException')) {
-        setError('Incorrect email or password.');
-      } else if (errorMessage.toLowerCase().includes('failed to fetch') || errorMessage.toLowerCase().includes('networkerror') || errorMessage.toLowerCase().includes('timed out')) {
-        setError('Network error — please check your internet connection and try again.');
+    try {
+      let previewMode = false;
+      if (isFirebaseConfigured) {
+        const result = await sendPhoneCode(e164Phone);
+        if (!result.success) {
+          setFormError(
+            toUserFriendlyAuthError(
+              result.error?.message,
+              'We could not send an OTP to this mobile number. Please try again.',
+            ),
+          );
+          setLoading(false);
+          return;
+        }
       } else {
-        setError(errorMessage || 'Failed to sign in');
+        previewMode = true;
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
       }
+
+      const payload: BuyerPhoneLoginState = {
+        phone: e164Phone,
+        displayPhone,
+        previewMode,
+      };
+      sessionStorage.setItem(BUYER_LOGIN_STORAGE_KEY, JSON.stringify(payload));
+      const from = (location.state as { from?: unknown } | null)?.from;
+      navigate('/login/otp', {
+        state: typeof from === 'string' ? { from } : undefined,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setFormError(toUserFriendlyAuthError(msg, 'Unable to send verification code right now. Please try again.'));
+    } finally {
       setLoading(false);
-      return;
     }
-
-    // Redirect based on the actual user role from the result
-    const userRole = result.role || role;
-
-    // BLOCK: Sellers and admins cannot login through user login page
-    if (userRole === 'seller' || userRole === 'admin') {
-      setWrongRolePopup(userRole as 'seller' | 'admin');
-      await signOut();
-      setLoading(false);
-      return;
-    }
-
-    const from = typeof location.state?.from === 'string' ? location.state.from : null;
-    const safeFrom = from && from.startsWith('/') ? from : null;
-    navigate(safeFrom || '/'); // Users go to intended page or homepage
-    setLoading(false);
-  };
-
-  const getSignupLink = () => {
-    return '/signup';
   };
 
   return (
-    <>
+    <BuyerAuthLayout>
+      {loading && <FullScreenSkeletonOverlay variant="auth" label="Sending OTP" />}
+      <div className="auth-card auth-card--buyer">
+        <LoadingLink to="/" navId="login-back-home" className="auth-top-link">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Home
+        </LoadingLink>
 
-      <BuyerAuthLayout pageTitle="Log in">
-      {/* ── Wrong-role popup modal ── */}
+        <AuthCardHeader
+          showLogo={false}
+          title="Welcome back"
+          subtitle="Sign in with your mobile number to continue."
+        />
+
+        <form className="space-y-4" onSubmit={handleContinue} noValidate>
+          {successMessage && (
+            <div className="auth-alert auth-alert--success" role="status">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
+          {formError && (
+            <div className="auth-alert auth-alert--error" role="alert">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          <CountryPhoneRow
+            countries={countries}
+            selectedCountryId={selectedCountryId}
+            onCountryChange={(id) => {
+              setSelectedCountryId(id);
+              if (mobileError) setMobileError('');
+              if (formError) setFormError('');
+            }}
+            mobile={mobile}
+            onMobileChange={(val) => {
+              setMobile(val);
+              if (mobileError) setMobileError('');
+              if (formError) setFormError('');
+            }}
+            error={mobileError}
+            disabled={loading}
+            countryInputId="buyer-login-country-code"
+            mobileInputId="buyer-login-mobile"
+          />
+
+          <div id="firebase-phone-recaptcha" />
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="auth-submit-btn-primary inline-flex items-center justify-center gap-2"
+          >
+            Continue
+          </button>
+
+          <div className="text-center text-xs text-slate-600">
+            Have trouble logging in?{' '}
+            <LoadingLink to="/contact" navId="login-get-help" className="auth-footer-link">
+              Get Help
+            </LoadingLink>
+          </div>
+
+          <div className="pt-1 text-center text-xs text-slate-600 border-t border-slate-100">
+            Don&apos;t have an account?{' '}
+            <LoadingLink to="/signup" navId="login-to-signup" className="auth-footer-link">
+              Signup
+            </LoadingLink>
+          </div>
+        </form>
+      </div>
+    </BuyerAuthLayout>
+  );
+};
+
+export const BuyerLoginOtp: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { navigateWithLoading, navigatingId } = useAppNavigation();
+  const { sendPhoneCode, verifyPhoneCode, signOut } = useAuth();
+
+  const [loginState, setLoginState] = useState<BuyerPhoneLoginState | null>(null);
+  const [otp, setOtp] = useState('');
+  const [secondsRemaining, setSecondsRemaining] = useState(60);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [wrongRolePopup, setWrongRolePopup] = useState<'seller' | 'admin' | null>(null);
+
+  useEffect(() => {
+    const raw = sessionStorage.getItem(BUYER_LOGIN_STORAGE_KEY);
+    if (!raw) {
+      navigate('/login', { replace: true });
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<BuyerPhoneLoginState>;
+      if (typeof parsed.phone !== 'string' || typeof parsed.displayPhone !== 'string') {
+        throw new Error('Missing login phone state');
+      }
+      const hydrated: BuyerPhoneLoginState = {
+        phone: parsed.phone,
+        displayPhone: parsed.displayPhone,
+        previewMode: Boolean(parsed.previewMode),
+      };
+      setLoginState(hydrated);
+      setStatusMessage(`OTP sent to ${hydrated.displayPhone}`);
+    } catch {
+      sessionStorage.removeItem(BUYER_LOGIN_STORAGE_KEY);
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    if (secondsRemaining <= 0) return;
+    const timer = window.setTimeout(() => setSecondsRemaining((prev) => prev - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [secondsRemaining]);
+
+  const handleVerify = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!loginState) return;
+    setError('');
+
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Please enter the 6-digit OTP sent to your mobile number.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (loginState.previewMode || !isFirebaseConfigured) {
+        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        setError('Live SMS verification is currently unavailable in preview mode. Connect authentication credentials to complete sign in.');
+        setLoading(false);
+        return;
+      }
+
+      const result = await verifyPhoneCode(otp, { allowCreate: false });
+      if (!result.success) {
+        setError(
+          toUserFriendlyAuthError(
+            result.error?.message,
+            'The OTP entered is invalid or expired. Please try again.',
+          ),
+        );
+        setLoading(false);
+        return;
+      }
+
+      if (result.role === 'seller' || result.role === 'admin') {
+        setWrongRolePopup(result.role);
+        await signOut();
+        setLoading(false);
+        return;
+      }
+
+      sessionStorage.removeItem(BUYER_LOGIN_STORAGE_KEY);
+      const from = (location.state as { from?: unknown } | null)?.from;
+      const safeFrom = typeof from === 'string' && from.startsWith('/') ? from : null;
+      navigate(safeFrom || '/', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(toUserFriendlyAuthError(msg, 'We could not verify your OTP right now. Please try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!loginState || secondsRemaining > 0 || loading || resending) return;
+    setError('');
+    setResending(true);
+    try {
+      if (!loginState.previewMode && isFirebaseConfigured) {
+        const result = await sendPhoneCode(loginState.phone);
+        if (!result.success) {
+          setError(
+            toUserFriendlyAuthError(
+              result.error?.message,
+              'We could not resend the OTP right now. Please try again.',
+            ),
+          );
+          setResending(false);
+          return;
+        }
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+      }
+      setOtp('');
+      setSecondsRemaining(60);
+      setStatusMessage(`OTP sent to ${loginState.displayPhone}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(toUserFriendlyAuthError(msg, 'We could not resend the OTP right now. Please try again.'));
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <BuyerAuthLayout>
+      {(loading || resending || !loginState) && (
+        <FullScreenSkeletonOverlay variant="auth" label="Processing verification" />
+      )}
       {wrongRolePopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-gray-200">
             <button
+              type="button"
               onClick={() => setWrongRolePopup(null)}
               className="absolute top-3 right-3 p-1 rounded-full hover:bg-gray-100"
+              aria-label="Close"
             >
               <X className="w-5 h-5 text-gray-400" />
             </button>
@@ -116,14 +362,9 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
             </div>
             <h2 className="text-lg font-bold text-gray-900 text-center mb-3">Account Type Mismatch</h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              The email address you entered is linked to a <span className="font-semibold">{wrongRolePopup === 'seller' ? 'Seller' : 'Admin'}</span> account.
-              Buyer access is restricted to accounts registered as buyers.
-            </p>
-            <p className="text-sm text-gray-600 mt-3 leading-relaxed">
-              Please log in through the <span className="font-semibold">Seller Login</span> page using this email address.
-            </p>
-            <p className="text-sm text-gray-500 mt-3 leading-relaxed">
-              If you intend to shop on our platform, you will need to register for a Buyer account.
+              This mobile number is linked to a{' '}
+              <span className="font-semibold">{wrongRolePopup === 'seller' ? 'Seller' : 'Admin'}</span>{' '}
+              account. Please sign in through the Seller Portal instead.
             </p>
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
@@ -133,6 +374,7 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
                 Go to Seller Login
               </a>
               <button
+                type="button"
                 onClick={() => setWrongRolePopup(null)}
                 className="w-full rounded-lg border border-gray-300 text-gray-700 py-2.5 text-sm font-semibold hover:bg-gray-50 transition-colors"
               >
@@ -142,113 +384,85 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
           </div>
         </div>
       )}
+
       <div className="auth-card auth-card--buyer">
-        <Link
-          to="/"
+        <button
+          type="button"
+          onClick={() => navigateWithLoading('/login', undefined, 'login-otp-back')}
+          disabled={Boolean(navigatingId)}
           className="auth-top-link"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Home
-        </Link>
+          Change mobile number
+        </button>
+
         <AuthCardHeader
-          title="Welcome back"
-          subtitle="Sign in to continue shopping on AGTRENZ."
+          showLogo={false}
+          title="Enter verification code"
+          subtitle="Enter the 6-digit OTP to sign in to your account."
         />
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          {successMessage && (
-            <div className="auth-alert auth-alert--success">
-              <CheckCircle className="h-4 w-4 shrink-0" />
-              <span>{successMessage}</span>
+
+        <form className="space-y-4" onSubmit={handleVerify} noValidate>
+          {statusMessage && (
+            <div className="auth-alert auth-alert--success" role="status">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span className="font-medium">{statusMessage}</span>
             </div>
           )}
+
           {error && (
-            <div className="auth-alert auth-alert--error">
+            <div className="auth-alert auth-alert--error" role="alert">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
-          <div className="space-y-2">
-            <label htmlFor="email" className="auth-label">
-              Email address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="auth-input"
-                placeholder="you@example.com"
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="password" className="auth-label">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="auth-input auth-input--toggle"
-                placeholder="Enter your password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 transition-colors"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            <div className="flex justify-end">
-              <Link
-                to="/forgot-password"
-                className="text-xs font-semibold text-slate-500 hover:text-blue-700 transition-colors"
-              >
-                Forgot password?
-              </Link>
-            </div>
-          </div>
 
-          <Link
-            to="/buyer-signin-via-phone"
-            className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#0c3976]/20 bg-[#0c3976]/5 px-3 text-sm font-semibold text-[#0c3976] transition-colors hover:bg-[#0c3976]/10"
-          >
-            <Phone className="h-4 w-4" />
-            Sign in using Mobile number
-          </Link>
+          <OtpCodeBoxes
+            value={otp}
+            onChange={(nextOtp) => {
+              setOtp(nextOtp);
+              if (error) setError('');
+            }}
+            disabled={loading || resending}
+            hasError={Boolean(error)}
+            label="Enter 6-digit OTP"
+          />
+
+          <div id="firebase-phone-recaptcha" />
 
           <button
             type="submit"
-            disabled={loading}
-            className="auth-submit-btn-primary"
+            disabled={loading || resending || !loginState || otp.length !== 6}
+            className="auth-submit-btn-primary inline-flex items-center justify-center gap-2"
           >
-            {loading ? 'Signing in...' : 'Sign in'}
+            Verify &amp; Login
           </button>
 
-          {getSignupLink() && (
-            <div className="text-center text-xs text-slate-600">
-              New here?{' '}
-              <Link to={getSignupLink()!} className="auth-footer-link">
-                Create your account
-              </Link>
-            </div>
-          )}
+          <div className="text-center text-xs text-slate-600">
+            {secondsRemaining > 0 ? (
+              <span className="tabular-nums text-slate-500">
+                Resend OTP in {formatCountdown(secondsRemaining)}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleResend()}
+                disabled={resending || loading}
+                className="auth-footer-link disabled:opacity-50"
+              >
+                Resend OTP
+              </button>
+            )}
+          </div>
+
+          <div className="pt-1 text-center text-xs text-slate-600 border-t border-slate-100">
+            Don&apos;t have an account?{' '}
+            <LoadingLink to="/signup" navId="login-otp-to-signup" className="auth-footer-link">
+              Signup
+            </LoadingLink>
+          </div>
         </form>
       </div>
     </BuyerAuthLayout>
-    </>
   );
 };

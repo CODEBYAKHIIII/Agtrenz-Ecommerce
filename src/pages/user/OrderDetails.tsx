@@ -3,9 +3,9 @@ import logger from '../../utils/logger';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { Skeleton, ListSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import {
-  Package, Truck, RotateCcw, Download, Loader2,
+  Package, Truck, RotateCcw, Download,
   ArrowLeft, CheckCircle2, Clock,
   ShoppingBag, Copy, Check, XCircle, AlertTriangle, Star,
 } from 'lucide-react';
@@ -787,9 +787,16 @@ export const OrderDetails: React.FC = () => {
     { id: 'invoice',  label: 'Invoice',  icon: <Download size={16} /> },
   ];
 
+  if (loading) {
+    return <PageSkeleton variant="list" />;
+  }
+
   /* ═══════════════════════ RENDER ═══════════════════════ */
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
+      {invoiceLoading && (
+        <FullScreenSkeletonOverlay variant="list" label="Generating invoice" />
+      )}
       <Header />
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-10">
@@ -801,14 +808,7 @@ export const OrderDetails: React.FC = () => {
           <ArrowLeft size={16} /> Back to Orders
         </button>
 
-        {/* ── Loading ── */}
-        {loading ? (
-          <div className="space-y-4">
-            <Skeleton rounded="2xl" className="h-28 w-full" />
-            <ListSkeleton rows={3} withThumb />
-            <Skeleton rounded="2xl" className="h-40 w-full" />
-          </div>
-        ) : !order ? (
+        {!order ? (
           /* ── Empty state ── */
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 text-center">
             <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
@@ -1261,8 +1261,8 @@ export const OrderDetails: React.FC = () => {
                       disabled={invoiceLoading}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-medium text-sm px-6 py-3 rounded-xl transition-colors shadow-sm disabled:opacity-50"
                     >
-                      {invoiceLoading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                      {invoiceLoading ? 'Generating...' : 'Download Invoice (PDF)'}
+                      <Download size={16} />
+                      Download Invoice (PDF)
                     </button>
                   </div>
                 )}

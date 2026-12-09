@@ -1,29 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import React, { useEffect } from 'react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { useAppNavigation } from '../App';
 
 export const ShippingPolicy: React.FC = () => {
-  const navigate = useNavigate();
-  const [navLoading, setNavLoading] = useState<'back' | 'home' | null>(null);
+  const { navigateWithLoading, navigateBackWithLoading, isPending, navigatingId } = useAppNavigation();
+  const navigationLocked = isPending || Boolean(navigatingId);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const navigateWithLoading = (type: 'back' | 'home') => {
-    setNavLoading(type);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
-      if (type === 'back') {
-        navigate(-1);
-      } else {
-        navigate('/');
-      }
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      setNavLoading(null);
-    }, 220);
+  const handleNav = (type: 'back' | 'home') => {
+    if (type === 'back') {
+      navigateBackWithLoading('shipping-policy-back');
+    } else {
+      navigateWithLoading('/', undefined, 'shipping-policy-home');
+    }
   };
 
   return (
@@ -35,12 +28,12 @@ export const ShippingPolicy: React.FC = () => {
         <div className="bg-gray-50 border-b border-gray-200">
           <div className="max-w-4xl mx-auto px-4 py-3">
             <nav className="text-sm text-gray-500">
-              <button onClick={() => navigateWithLoading('back')} disabled={navLoading !== null} className="hover:text-amber-600 hover:underline disabled:opacity-60 inline-flex items-center gap-1">
-                {navLoading === 'back' && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Back
+              <button type="button" onClick={() => handleNav('back')} disabled={navigationLocked} className="hover:text-amber-600 hover:underline disabled:opacity-60 inline-flex items-center gap-1">
+                Back
               </button>
               <span className="mx-2">•</span>
-              <button onClick={() => navigateWithLoading('home')} disabled={navLoading !== null} className="hover:text-amber-600 hover:underline disabled:opacity-60 inline-flex items-center gap-1">
-                {navLoading === 'home' && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Home
+              <button type="button" onClick={() => handleNav('home')} disabled={navigationLocked} className="hover:text-amber-600 hover:underline disabled:opacity-60 inline-flex items-center gap-1">
+                Home
               </button>
               <span className="mx-2">›</span>
               <span className="text-gray-900">Shipping Policy</span>

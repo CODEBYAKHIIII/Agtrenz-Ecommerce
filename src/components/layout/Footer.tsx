@@ -1,22 +1,17 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Facebook, Instagram, Mail, Phone, MapPin, Loader2 } from 'lucide-react';
+import React from 'react';
+import { Facebook, Instagram, Mail, Phone, MapPin } from 'lucide-react';
+import { useAppNavigation } from '../../App';
 import { COMPANY_ADDRESS_LINES } from '../../constants/companyContact';
 import { BrandLogo } from '../common/BrandLogo';
+import { LoadingLink } from '../common/LoadingLink';
 import { sellerAppUrl } from '../../utils/sellerAppUrl';
 
 export const Footer: React.FC = () => {
-  const navigate = useNavigate();
-  const [legalLoadingPath, setLegalLoadingPath] = useState<string | null>(null);
+  const { navigatingId, navigateWithLoading, triggerExternalLoading } = useAppNavigation();
 
   const handleLegalNavigate = (path: string) => {
-    setLegalLoadingPath(path);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
-      navigate(path);
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      setLegalLoadingPath(null);
-    }, 220);
+    navigateWithLoading(path, undefined, `footer-legal-${path}`);
   };
 
   return (
@@ -56,32 +51,52 @@ export const Footer: React.FC = () => {
             <h4 className="text-white font-bold tracking-wide mb-4">Legal</h4>
             <ul className="space-y-2">
               <li>
-                <button onClick={() => handleLegalNavigate('/privacy-policy')} disabled={legalLoadingPath !== null} className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2">
-                  {legalLoadingPath === '/privacy-policy' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <button
+                  type="button"
+                  onClick={() => handleLegalNavigate('/privacy-policy')}
+                  disabled={Boolean(navigatingId)}
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2"
+                >
                   Privacy Policy
                 </button>
               </li>
               <li>
-                <button onClick={() => handleLegalNavigate('/terms-of-service')} disabled={legalLoadingPath !== null} className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2">
-                  {legalLoadingPath === '/terms-of-service' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <button
+                  type="button"
+                  onClick={() => handleLegalNavigate('/terms-of-service')}
+                  disabled={Boolean(navigatingId)}
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2"
+                >
                   Terms of Service
                 </button>
               </li>
               <li>
-                <button onClick={() => handleLegalNavigate('/shipping-policy')} disabled={legalLoadingPath !== null} className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2">
-                  {legalLoadingPath === '/shipping-policy' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <button
+                  type="button"
+                  onClick={() => handleLegalNavigate('/shipping-policy')}
+                  disabled={Boolean(navigatingId)}
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2"
+                >
                   Shipping Policy
                 </button>
               </li>
               <li>
-                <button onClick={() => handleLegalNavigate('/refund-policy')} disabled={legalLoadingPath !== null} className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2">
-                  {legalLoadingPath === '/refund-policy' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <button
+                  type="button"
+                  onClick={() => handleLegalNavigate('/refund-policy')}
+                  disabled={Boolean(navigatingId)}
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2"
+                >
                   Refund Policy
                 </button>
               </li>
               <li>
-                <button onClick={() => handleLegalNavigate('/terms-and-conditions')} disabled={legalLoadingPath !== null} className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2">
-                  {legalLoadingPath === '/terms-and-conditions' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <button
+                  type="button"
+                  onClick={() => handleLegalNavigate('/terms-and-conditions')}
+                  disabled={Boolean(navigatingId)}
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm disabled:opacity-60 flex items-center gap-2"
+                >
                   Terms &amp; Conditions
                 </button>
               </li>
@@ -93,20 +108,35 @@ export const Footer: React.FC = () => {
             <h4 className="text-white font-bold tracking-wide mb-4">Business</h4>
             <ul className="space-y-2">
               <li>
-                <a href={sellerAppUrl('/seller/signup')} className="text-white/90 hover:text-white hover:underline transition-colors text-sm">
+                <button
+                  type="button"
+                  onClick={() => triggerExternalLoading(sellerAppUrl('/seller/signup'), 'footer-seller')}
+                  disabled={Boolean(navigatingId)}
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm inline-flex items-center gap-2 disabled:opacity-60"
+                >
                   Become a Seller
-                </a>
+                </button>
               </li>
 
               <li>
-                <Link to="/about" className="text-white/90 hover:text-white hover:underline transition-colors text-sm">
+                <LoadingLink
+                  to="/about"
+                  navId="footer-about"
+                  loadingText="Loading..."
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm inline-flex items-center gap-2"
+                >
                   About Us
-                </Link>
+                </LoadingLink>
               </li>
               <li>
-                <Link to="/contact" className="text-white/90 hover:text-white hover:underline transition-colors text-sm">
+                <LoadingLink
+                  to="/contact"
+                  navId="footer-contact"
+                  loadingText="Loading..."
+                  className="text-white/90 hover:text-white hover:underline transition-colors text-sm inline-flex items-center gap-2"
+                >
                   Contact Us
-                </Link>
+                </LoadingLink>
               </li>
             </ul>
           </div>

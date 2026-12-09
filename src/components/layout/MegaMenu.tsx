@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Menu, X, ChevronRight } from 'lucide-react';
 import { fetchCategoryTree, type CategoryNode } from '../../lib/productService';
+import { LoadingLink } from '../common/LoadingLink';
 
 /* ------------------------------------------------------------------ */
 /*  Amazon-style 3-level Mega Menu                                     */
@@ -30,6 +31,14 @@ export const MegaMenu: React.FC = () => {
   const [mobileDept, setMobileDept] = useState<CategoryNode | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    setActiveMain(null);
+    setMobileDrill(null);
+    setMobileDept(null);
+    setMobileOpen(false);
+  }, [location.pathname, location.search]);
 
   /* ---- Fetch once ------------------------------------------------ */
   useEffect(() => {
@@ -132,9 +141,11 @@ export const MegaMenu: React.FC = () => {
             <div className="w-px h-5 bg-white/25 shrink-0" />
 
             {tree.map((main) => (
-              <Link
+              <LoadingLink
                 key={main.id}
                 to={`/category/${main.slug}`}
+                navId={`mega-main-${main.id}`}
+                showSpinner={false}
                 onMouseEnter={() => handleMainEnter(main.id)}
                 className={`px-3 py-1 text-sm font-medium rounded transition whitespace-nowrap shrink-0 ${
                   activeMain === main.id
@@ -143,7 +154,7 @@ export const MegaMenu: React.FC = () => {
                 }`}
               >
                 {main.name}
-              </Link>
+              </LoadingLink>
             ))}
           </div>
         </div>
@@ -157,13 +168,14 @@ export const MegaMenu: React.FC = () => {
           >
             <div className="max-w-7xl mx-auto px-6 py-6">
               {/* Category heading */}
-              <Link
+              <LoadingLink
                 to={`/category/${activeCat.slug}`}
+                navId={`mega-cat-head-${activeCat.id}`}
+                loadingText="Loading..."
                 className="inline-block text-lg font-bold text-[#111315] hover:text-[#0F766E] transition mb-4"
-                onClick={() => setActiveMain(null)}
               >
                 {activeCat.name}
-              </Link>
+              </LoadingLink>
 
               {/* Departments grid — 3 to 5 columns based on count */}
               <div
@@ -177,24 +189,26 @@ export const MegaMenu: React.FC = () => {
               >
                 {activeCat.children.map((dept) => (
                   <div key={dept.id}>
-                    <Link
+                    <LoadingLink
                       to={`/category/${dept.slug}`}
+                      navId={`mega-dept-${dept.id}`}
+                      loadingText="Loading..."
                       className="block text-sm font-bold text-[#111315] hover:text-[#0F766E] transition mb-2 pb-1 border-b border-gray-100"
-                      onClick={() => setActiveMain(null)}
                     >
                       {dept.name}
-                    </Link>
+                    </LoadingLink>
                     {dept.children && dept.children.length > 0 && (
                       <ul className="space-y-1">
                         {dept.children.map((sub) => (
                           <li key={sub.id}>
-                            <Link
+                            <LoadingLink
                               to={`/category/${sub.slug}`}
+                              navId={`mega-sub-${sub.id}`}
+                              loadingText="Loading..."
                               className="block text-sm text-gray-600 hover:text-[#0F766E] transition py-0.5"
-                              onClick={() => setActiveMain(null)}
                             >
                               {sub.name}
-                            </Link>
+                            </LoadingLink>
                           </li>
                         ))}
                       </ul>
@@ -276,13 +290,14 @@ export const MegaMenu: React.FC = () => {
             {/* Panel heading */}
             {mobileDrill && (
               <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-                <Link
+                <LoadingLink
                   to={`/category/${mobileDept?.slug || mobileDrill.slug}`}
+                  navId={`mega-mobile-head-${mobileDept?.id || mobileDrill.id}`}
+                  loadingText="Loading..."
                   className="text-base font-bold text-[#111315] hover:text-[#0F766E]"
-                  onClick={closeMobile}
                 >
                   {mobileDept ? mobileDept.name : mobileDrill.name}
-                </Link>
+                </LoadingLink>
               </div>
             )}
 
@@ -312,13 +327,14 @@ export const MegaMenu: React.FC = () => {
                 <>
                   {/* "See all" link */}
                   <li>
-                    <Link
+                    <LoadingLink
                       to={`/category/${mobileDrill.slug}`}
+                      navId={`mega-mobile-all-${mobileDrill.id}`}
+                      loadingText="Loading..."
                       className="block px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-emerald-50"
-                      onClick={closeMobile}
                     >
                       See all in {mobileDrill.name}
-                    </Link>
+                    </LoadingLink>
                   </li>
                   {mobileDrill.children?.map((dept) => (
                     <li key={dept.id}>
@@ -331,13 +347,14 @@ export const MegaMenu: React.FC = () => {
                           <ChevronRight className="h-4 w-4 text-gray-400" />
                         </button>
                       ) : (
-                        <Link
+                        <LoadingLink
                           to={`/category/${dept.slug}`}
+                          navId={`mega-mobile-dept-${dept.id}`}
+                          loadingText="Loading..."
                           className="block px-4 py-3 text-sm text-gray-800 hover:bg-gray-50"
-                          onClick={closeMobile}
                         >
                           {dept.name}
-                        </Link>
+                        </LoadingLink>
                       )}
                     </li>
                   ))}
@@ -348,23 +365,25 @@ export const MegaMenu: React.FC = () => {
               {mobileDept && (
                 <>
                   <li>
-                    <Link
+                    <LoadingLink
                       to={`/category/${mobileDept.slug}`}
+                      navId={`mega-mobile-dept-all-${mobileDept.id}`}
+                      loadingText="Loading..."
                       className="block px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-emerald-50"
-                      onClick={closeMobile}
                     >
                       See all in {mobileDept.name}
-                    </Link>
+                    </LoadingLink>
                   </li>
                   {mobileDept.children?.map((sub) => (
                     <li key={sub.id}>
-                      <Link
+                      <LoadingLink
                         to={`/category/${sub.slug}`}
+                        navId={`mega-mobile-sub-${sub.id}`}
+                        loadingText="Loading..."
                         className="block px-4 py-3 text-sm text-gray-800 hover:bg-gray-50"
-                        onClick={closeMobile}
                       >
                         {sub.name}
-                      </Link>
+                      </LoadingLink>
                     </li>
                   ))}
                 </>

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
 import { BrandLogo } from '../common/BrandLogo';
+import { LoadingLink } from '../common/LoadingLink';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,18 +31,22 @@ export function WelcomeBackBar({ isLoggedIn, displayName }: WelcomeBackBarProps)
               <p className="mt-0.5 text-xs text-gray-500">Sign in for deals, orders &amp; more.</p>
             </div>
             <div className="flex flex-shrink-0 gap-2">
-              <Link
+              <LoadingLink
                 to="/login"
-                className="rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#115E59] transition-colors whitespace-nowrap"
+                navId="welcome-login"
+                loadingText="Loading..."
+                className="inline-flex items-center justify-center rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#115E59] transition-colors whitespace-nowrap"
               >
                 Login
-              </Link>
-              <Link
+              </LoadingLink>
+              <LoadingLink
                 to="/signup"
-                className="rounded-lg border border-[#D4D8D6] bg-white px-3.5 py-2 text-xs font-semibold text-[#111315] hover:border-[#0F766E] hover:text-[#0F766E] transition-colors whitespace-nowrap"
+                navId="welcome-signup"
+                loadingText="Loading..."
+                className="inline-flex items-center justify-center rounded-lg border border-[#D4D8D6] bg-white px-3.5 py-2 text-xs font-semibold text-[#111315] hover:border-[#0F766E] hover:text-[#0F766E] transition-colors whitespace-nowrap"
               >
                 Sign Up
-              </Link>
+              </LoadingLink>
             </div>
           </div>
         ) : (

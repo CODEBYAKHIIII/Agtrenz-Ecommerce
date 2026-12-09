@@ -1,14 +1,22 @@
-import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import { getAuth, type Auth } from 'firebase/auth';
+import defaultFirebaseConfig from '../config/firebaseConfig.json';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyDbYgm3f01mfvzaELDOCzaYi4gNpEkdUWI',
-  authDomain: 'agtrenz-13d35.firebaseapp.com',
-  projectId: 'agtrenz-13d35',
-  storageBucket: 'agtrenz-13d35.firebasestorage.app',
-  messagingSenderId: '1089659313972',
-  appId: '1:1089659313972:web:49045a22c500e1051a0f61',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim() || defaultFirebaseConfig.apiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || defaultFirebaseConfig.authDomain,
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL?.trim() || defaultFirebaseConfig.databaseURL,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() || defaultFirebaseConfig.projectId,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() || defaultFirebaseConfig.storageBucket,
+  messagingSenderId:
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() || defaultFirebaseConfig.messagingSenderId,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim() || defaultFirebaseConfig.appId,
 };
 
-export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-export const firebaseAuth = getAuth(firebaseApp);
+export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+
+export const firebaseApp: FirebaseApp | null = isFirebaseConfigured
+  ? (getApps().length ? getApp() : initializeApp(firebaseConfig))
+  : null;
+
+export const firebaseAuth: Auth | null = firebaseApp ? getAuth(firebaseApp) : null;

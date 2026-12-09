@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Home, Briefcase, Loader2, Truck, X, MapPin, Plus, Search, LocateFixed } from 'lucide-react';
+import { Home, Briefcase, Truck, X, MapPin, Plus, Search, LocateFixed } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import type { UseDeliveryEstimateReturn } from '../../hooks/useDeliveryEstimate';
 import { detectLocationWithCaching } from '../../lib/locationService';
+import { FullScreenSkeletonOverlay } from '../common/Skeleton';
 
 interface DeliveryEstimateProps {
   delivery: UseDeliveryEstimateReturn;
@@ -159,7 +160,8 @@ export const DeliveryEstimate: React.FC<DeliveryEstimateProps> = ({ delivery }) 
                 disabled={locating}
                 className="mt-4 inline-flex items-center gap-2.5 text-[#1f67ff] text-[16px] font-semibold font-[Arial,sans-serif] disabled:opacity-60"
               >
-                {locating ? <Loader2 size={18} className="animate-spin" /> : <LocateFixed size={18} />}
+                {locating && <FullScreenSkeletonOverlay variant="list" label="Detecting current location" />}
+                <LocateFixed size={18} />
                 Use my current location
               </button>
               {locationError && <p className="mt-2 text-[12px] text-red-600">{locationError}</p>}

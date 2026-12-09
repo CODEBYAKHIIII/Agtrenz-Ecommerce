@@ -62,18 +62,19 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 let phoneConfirmation: ConfirmationResult | null = null;
 let phoneVerifier: RecaptchaVerifier | null = null;
-const authFunctions = getFunctions(firebaseApp, 'us-central1');
-const requestEmailOtpCallable = httpsCallable<
-  { email: string; role: 'buyer' | 'seller' },
-  { success: boolean }
->(
-  authFunctions,
-  'requestEmailOtp',
-);
-const verifyEmailOtpCallable = httpsCallable<
-  { email: string; code: string; password: string; fullName: string; role: 'buyer' | 'seller' },
-  { success: boolean }
->(authFunctions, 'verifyEmailOtpAndCreateAccount');
+const authFunctions = firebaseApp ? getFunctions(firebaseApp, 'us-central1') : null;
+const requestEmailOtpCallable = authFunctions
+  ? httpsCallable<{ email: string; role: 'buyer' | 'seller' }, { success: boolean }>(
+      authFunctions,
+      'requestEmailOtp',
+    )
+  : null;
+const verifyEmailOtpCallable = authFunctions
+  ? httpsCallable<
+      { email: string; code: string; password: string; fullName: string; role: 'buyer' | 'seller' },
+      { success: boolean }
+    >(authFunctions, 'verifyEmailOtpAndCreateAccount')
+  : null;
 
 const getErrorMessage = (error: unknown): { message: string; code?: string } => {
   const firebaseError = error as { code?: string; message?: string };
@@ -97,6 +98,11 @@ const getErrorMessage = (error: unknown): { message: string; code?: string } => 
     'auth/expired-action-code': 'This link has expired. Request a new one and try again.',
     'auth/invalid-action-code': 'This link is invalid or has already been used.',
     'auth/unauthorized-continue-uri': 'This app domain is not authorized in Firebase Authentication settings.',
+    'auth/unauthorized-domain': 'This app domain is not authorized in Firebase Authentication settings. Add this domain under Authentication > Settings > Authorized domains.',
+    'auth/invalid-app-credential': 'Phone verification could not authorize this domain. Check Firebase Authorized domains and try again.',
+    'auth/app-not-authorized': 'This app is not authorized to use Firebase Authentication.',
+    'auth/billing-not-enabled': 'SMS verification requires billing to be enabled on the Firebase project.',
+    'auth/quota-exceeded': 'SMS verification quota exceeded. Please try again later.',
   };
 
   return {
@@ -173,7 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const appUser = await toAppUser(firebaseUser);
-      if (firebaseAuth.currentUser?.uid !== firebaseUser.uid) return;
+      if (firebaseAuth?.currentUser?.uid !== firebaseUser.uid) return;
       setUser(appUser);
       setCurrentAuthUser(toAuthUser(firebaseUser));
       setAuthRole(appUser.role);
@@ -187,13 +193,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  useEffect(() => onIdTokenChanged(firebaseAuth, (firebaseUser) => {
-    void publishUser(firebaseUser);
-  }), [publishUser]);
+  useEffect(() => {
+    if (!firebaseAuth) {
+      setLoading(false);
+      return;
+    }
+    return onIdTokenChanged(firebaseAuth, (firebaseUser) => {
+      void publishUser(firebaseUser);
+    });
+  }, [publishUser]);
 
   const signUp: AuthContextType['signUp'] = async (
     email, _password, role
   ) => {
+    if (!requestEmailOtpCallable) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       await requestEmailOtpCallable({
         email: email.trim().toLowerCase(),
@@ -206,6 +221,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn: AuthContextType['signIn'] = async (email, password) => {
+    if (!firebaseAuth) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
       if (!credential.user.emailVerified) {
@@ -225,12 +243,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     const previousRole = authRole;
-    await firebaseSignOut(firebaseAuth);
+    if (firebaseAuth) {
+      await firebaseSignOut(firebaseAuth);
+    }
     return previousRole;
   };
 
   const saveSignupProfile: AuthContextType['saveSignupProfile'] = async (profile) => {
-    const firebaseUser = firebaseAuth.currentUser;
+    const firebaseUser = firebaseAuth?.currentUser;
     if (!firebaseUser) {
       return { success: false, error: { message: 'Sign in again to finish creating your profile.' } };
     }
@@ -245,6 +265,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const resetPassword: AuthContextType['resetPassword'] = async (email, redirectPath = '/new-password') => {
+    if (!firebaseAuth) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       await sendPasswordResetEmail(firebaseAuth, email, {
         url: buildAuthRedirect(redirectPath),
@@ -257,6 +280,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const confirmPasswordReset: AuthContextType['confirmPasswordReset'] = async (_email, code, newPassword) => {
+    if (!firebaseAuth) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       await firebaseConfirmPasswordReset(firebaseAuth, code, newPassword);
       return { success: true };
@@ -266,6 +292,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const checkPasswordResetCode = useCallback<AuthContextType['verifyPasswordResetCode']>(async (code) => {
+    if (!firebaseAuth) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       const email = await verifyPasswordResetCode(firebaseAuth, code);
       return { success: true, email };
@@ -275,6 +304,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const confirmSignUp: AuthContextType['confirmSignUp'] = async (email, code, password, fullName, role) => {
+    if (!firebaseAuth || !verifyEmailOtpCallable) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       await verifyEmailOtpCallable({
         email: email.trim().toLowerCase(),
@@ -293,16 +325,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const clearPhoneVerifier = () => {
+    try {
+      phoneVerifier?.clear();
+    } catch {
+      // Ignore stale DOM cleanup errors when route transitioned
+    }
+    phoneVerifier = null;
+    if (typeof document !== 'undefined') {
+      const container = document.getElementById('firebase-phone-recaptcha');
+      if (container) container.innerHTML = '';
+    }
+  };
+
   const sendPhoneCode: AuthContextType['sendPhoneCode'] = async (phoneNumber) => {
+    if (!firebaseAuth) {
+      return { success: false, error: { message: 'Authentication is not configured in this environment.' } };
+    }
     try {
       phoneConfirmation = null;
-      phoneVerifier?.clear();
+      clearPhoneVerifier();
       phoneVerifier = new RecaptchaVerifier(firebaseAuth, 'firebase-phone-recaptcha', { size: 'invisible' });
       phoneConfirmation = await signInWithPhoneNumber(firebaseAuth, phoneNumber, phoneVerifier);
       return { success: true };
     } catch (error) {
-      phoneVerifier?.clear();
-      phoneVerifier = null;
+      clearPhoneVerifier();
       phoneConfirmation = null;
       return { success: false, error: getErrorMessage(error) };
     }
@@ -316,8 +363,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const credential = await phoneConfirmation.confirm(code);
       phoneConfirmation = null;
-      phoneVerifier?.clear();
-      phoneVerifier = null;
+      clearPhoneVerifier();
       if (!options?.allowCreate && getAdditionalUserInfo(credential)?.isNewUser) {
         await deleteUser(credential.user);
         return {
@@ -356,7 +402,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const completeEmailVerification = (code: string) => applyActionCode(firebaseAuth, code);
+export const completeEmailVerification = (code: string) => {
+  if (!firebaseAuth) {
+    return Promise.reject(new Error('Authentication is not configured in this environment.'));
+  }
+  return applyActionCode(firebaseAuth, code);
+};
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

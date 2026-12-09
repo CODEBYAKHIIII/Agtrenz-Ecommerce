@@ -2,13 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 
-import { ListSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton, Skeleton } from '../../components/common/Skeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { useWishlist } from '../../contexts/WishlistContext';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShoppingCart, Loader2, AlertTriangle, Trash2 } from 'lucide-react';
+import { ShoppingCart, AlertTriangle, Trash2 } from 'lucide-react';
 import { calculateCheckoutPricing, fetchPublicProductPrices, type CheckoutPricingResult } from '../../lib/pricingService';
 import { useDestinationCountry } from '../../hooks/useDestinationCountry';
 
@@ -244,23 +244,23 @@ export const CartPage: React.FC = () => {
     return sum + convertPrice(unit * item.quantity, resolvePublicPriceSourceCurrency(item));
   }, 0);
 
+  if (loading) {
+    return <PageSkeleton variant="list" />;
+  }
+
   return (
     <div
-      className="h-[100dvh] overflow-hidden bg-white flex flex-col md:min-h-screen md:h-auto md:overflow-visible"
-
+      className="flex h-[100dvh] flex-col overflow-hidden bg-white md:block md:h-auto md:min-h-screen md:overflow-visible md:bg-[#eaeded]"
     >
+      {(pricingLoading || Boolean(updatingId)) && (
+        <FullScreenSkeletonOverlay variant="list" label={updatingId ? 'Updating cart' : 'Updating prices'} />
+      )}
       <Header />
 
       <main
         className="flex flex-1 min-h-0 w-full max-w-[1100px] mx-auto flex-col bg-white px-0 py-0 pb-0 md:block md:bg-transparent md:px-4 md:py-5 md:pb-5"
-
       >
-
-        {/* ─── Loading ─── */}
-        {loading ? (
-          <ListSkeleton rows={4} withThumb className="py-2" />
-
-        ) : cartItems.length === 0 ? (
+        {cartItems.length === 0 ? (
           /* ─── Empty Cart ─── */
           <div className="bg-white border border-[#ddd] rounded-[10px] p-8 sm:p-12 text-center">
             <ShoppingCart className="h-14 w-14 text-[#888] mx-auto mb-4" />
@@ -392,8 +392,6 @@ export const CartPage: React.FC = () => {
                           </button>
                         </div>
 
-                        {isUpdating && <Loader2 className="w-4 h-4 text-[#ff9900] animate-spin" />}
-
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleMoveToWishlist(cartItem)}
@@ -421,7 +419,7 @@ export const CartPage: React.FC = () => {
                       <div className="text-[16px] sm:text-[18px] font-bold text-[#b12704]">
                         {typeof itemPrice === 'number'
                           ? formatPrice(itemPrice, resolvePublicPriceSourceCurrency(cartItem))
-                          : 'Loading…'}
+                          : <Skeleton rounded="sm" className="h-5 w-16 ml-auto" />}
                       </div>
                     </div>
                   </div>
@@ -435,18 +433,8 @@ export const CartPage: React.FC = () => {
                 ═══════════════════════════════════════════════ */}
             <div
               className="shrink-0 px-2 pt-2 md:px-0 md:pt-0"
-
             >
-              {pricingLoading ? (
-                <div className="bg-white border border-[#ddd] rounded-[10px] p-6 sm:p-8 text-center">
-                <div className="flex items-center justify-center gap-3 mb-3">
-                  <Loader2 className="h-6 w-6 text-[#ff9900] animate-spin" />
-                  <span className="text-[15px] font-semibold text-[#0f1111]">Updating prices…</span>
-                </div>
-                <p className="text-[13px] text-[#888]">Please wait a moment</p>
-                </div>
-              ) : (
-                <div className="bg-white border border-[#ddd] rounded-[10px] p-4 sm:p-5">
+              <div className="bg-white border border-[#ddd] rounded-[10px] p-4 sm:p-5">
                 <h2 className="hidden text-[18px] font-bold text-[#0f1111] mb-4 md:block">Cart Summary</h2>
 
                 <div className="flex justify-between text-[14px] mb-2">
@@ -476,8 +464,7 @@ export const CartPage: React.FC = () => {
                 >
                   Continue Shopping
                 </button>
-                </div>
-              )}
+              </div>
             </div>
           </>
         )}

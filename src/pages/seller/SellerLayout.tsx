@@ -13,12 +13,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   LayoutDashboard, Package, ShoppingBag,
   MapPin, Settings, LogOut, Bell, Wallet, User,
-  X, Loader2, Menu, BookOpen, HelpCircle,
+  X, Menu, BookOpen, HelpCircle,
 } from 'lucide-react';
 import NotificationBell from '../../components/common/NotificationBell';
 import { logger } from '../../utils/logger';
 import { getSellerKYCStatus } from '../../lib/kycService';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { FullScreenSkeletonOverlay, inferSkeletonVariant } from '../../components/common/Skeleton';
 
 /* ─── types ─── */
 
@@ -214,18 +215,19 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
               <div className="flex gap-3 justify-end">
                 <button onClick={() => setShowLogoutDialog(false)} disabled={isLoggingOut} className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50">Cancel</button>
                 <button onClick={handleLogoutConfirm} disabled={isLoggingOut} data-no-global-confirm="true" className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-2 min-w-[110px] justify-center">
-                  {isLoggingOut ? (<><Loader2 size={14} className="animate-spin" /> Signing out...</>) : (<><LogOut size={14} /> Sign Out</>)}
+                  <LogOut size={14} /> Sign Out
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Navigation loading overlay */}
-        {isNavigating && (
-          <div className="fixed inset-0 z-[90] bg-white/80 backdrop-blur-sm flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-gray-900" />
-          </div>
+        {/* Navigation & sign-out full-screen skeleton overlay */}
+        {(isNavigating || isLoggingOut) && (
+          <FullScreenSkeletonOverlay
+            variant={isLoggingOut ? 'auth' : inferSkeletonVariant(location.pathname)}
+            label={isLoggingOut ? 'Signing out' : 'Loading workspace'}
+          />
         )}
 
         {/* ── Fixed Top Header ── */}
@@ -257,7 +259,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
                 aria-label="Logout"
                 data-no-global-confirm="true"
               >
-                {isLoggingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
+                <LogOut size={16} />
               </button>
             </div>
           </div>

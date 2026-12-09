@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState, useTransition, createContext, useContext, useCallback } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { PageSkeleton } from './components/common/Skeleton';
+import { lazy, Suspense, useEffect, useState, useTransition, createContext, useContext, useCallback, useRef } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, useParams, type NavigateOptions } from 'react-router-dom';
+import { FullScreenSkeletonOverlay, inferSkeletonVariant, PageSkeleton } from './components/common/Skeleton';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CartProvider, useCart } from './contexts/CartContext';
 import { WishlistProvider } from './contexts/WishlistContext';
@@ -14,24 +14,144 @@ import { FloatingCartShortcut } from './components/layout/FloatingCartShortcut';
 import { buyerAppUrl, isSellerPortalHost, sellerAppUrl } from './utils/sellerAppUrl';
 
 // ── Navigation loading context ─────────────────────────────────────────
-// Exposes startNavigation (wraps navigate in startTransition) so React 19
-// keeps showing the current page while the lazy chunk loads, and isPending
-// drives the global progress bar.
+// Exposes startNavigation, navigateWithLoading, navigateBackWithLoading,
+// and navigatingId so links and buttons trigger a full-screen skeleton.
 interface AppNavigationCtx {
   isPending: boolean;
+  navigatingId: string | null;
+  pendingPath: string | null;
   startNavigation: (fn: () => void) => void;
+  navigateWithLoading: (to: string, options?: NavigateOptions, id?: string) => void;
+  navigateBackWithLoading: (id?: string) => void;
+  triggerExternalLoading: (url: string, id?: string) => void;
 }
 const AppNavigationContext = createContext<AppNavigationCtx>({
   isPending: false,
+  navigatingId: null,
+  pendingPath: null,
   startNavigation: (fn) => fn(),
+  navigateWithLoading: () => undefined,
+  navigateBackWithLoading: () => undefined,
+  triggerExternalLoading: (url) => {
+    window.location.assign(url);
+  },
 });
 export const useAppNavigation = () => useContext(AppNavigationContext);
 
+function extractPathFromUrl(url: string): string {
+  try {
+    return new URL(url, window.location.origin).pathname || '/';
+  } catch {
+    return '/';
+  }
+}
+
 const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isPending, startTransition] = useTransition();
+  const [navigatingId, setNavigatingId] = useState<string | null>(null);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navTimerRef = useRef<number | null>(null);
+  const safetyTimerRef = useRef<number | null>(null);
+
   const startNavigation = useCallback((fn: () => void) => startTransition(fn), []);
+
+  useEffect(() => {
+    setNavigatingId(null);
+    setPendingPath(null);
+    if (safetyTimerRef.current) {
+      window.clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+  }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => () => {
+    if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+    if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+  }, []);
+
+  const navigateWithLoading = useCallback(
+    (to: string, options?: NavigateOptions, id?: string) => {
+      const currentFull = `${location.pathname}${location.search}${location.hash}`;
+      if (to === currentFull) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+      if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+
+      const targetId = id || to;
+      setNavigatingId(targetId);
+      setPendingPath(to);
+
+      navTimerRef.current = window.setTimeout(() => {
+        startTransition(() => {
+          navigate(to, options);
+        });
+      }, 150);
+
+      safetyTimerRef.current = window.setTimeout(() => {
+        setNavigatingId(null);
+        setPendingPath(null);
+      }, 2500);
+    },
+    [location.hash, location.pathname, location.search, navigate],
+  );
+
+  const navigateBackWithLoading = useCallback(
+    (id?: string) => {
+      if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+      if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+
+      setNavigatingId(id || 'nav-back');
+      setPendingPath('/');
+
+      navTimerRef.current = window.setTimeout(() => {
+        startTransition(() => {
+          if (window.history.length > 1) {
+            navigate(-1);
+          } else {
+            navigate('/');
+          }
+        });
+      }, 150);
+
+      safetyTimerRef.current = window.setTimeout(() => {
+        setNavigatingId(null);
+        setPendingPath(null);
+      }, 2500);
+    },
+    [navigate],
+  );
+
+  const triggerExternalLoading = useCallback((url: string, id?: string) => {
+    if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+    if (safetyTimerRef.current) window.clearTimeout(safetyTimerRef.current);
+    setNavigatingId(id || url);
+    setPendingPath(extractPathFromUrl(url));
+    navTimerRef.current = window.setTimeout(() => {
+      window.location.assign(url);
+    }, 150);
+    safetyTimerRef.current = window.setTimeout(() => {
+      setNavigatingId(null);
+      setPendingPath(null);
+    }, 3000);
+  }, []);
+
   return (
-    <AppNavigationContext.Provider value={{ isPending, startNavigation }}>
+    <AppNavigationContext.Provider
+      value={{
+        isPending,
+        navigatingId,
+        pendingPath,
+        startNavigation,
+        navigateWithLoading,
+        navigateBackWithLoading,
+        triggerExternalLoading,
+      }}
+    >
       {children}
     </AppNavigationContext.Provider>
   );
@@ -65,11 +185,9 @@ function lazyRetry<T extends { default: React.ComponentType<any> }>(
 
 // Auth
 const Login = lazyRetry(() => import('./components/auth/Login').then(m => ({ default: m.Login })));
+const BuyerLoginOtp = lazyRetry(() => import('./components/auth/Login').then(m => ({ default: m.BuyerLoginOtp })));
 const Signup = lazyRetry(() => import('./components/auth/Signup').then(m => ({ default: m.Signup })));
-const BuyerPhoneSignIn = lazyRetry(() => import('./components/auth/PhoneSignIn').then(m => ({ default: m.BuyerPhoneSignIn })));
-const BuyerPhoneSignInOtp = lazyRetry(() => import('./components/auth/PhoneSignIn').then(m => ({ default: m.BuyerPhoneSignInOtp })));
-const BuyerPhoneSignUp = lazyRetry(() => import('./components/auth/PhoneSignUp').then(m => ({ default: m.BuyerPhoneSignUp })));
-const BuyerPhoneSignUpOtp = lazyRetry(() => import('./components/auth/PhoneSignUp').then(m => ({ default: m.BuyerPhoneSignUpOtp })));
+const BuyerSignupOtp = lazyRetry(() => import('./components/auth/Signup').then(m => ({ default: m.BuyerSignupOtp })));
 
 // User pages
 const MyOrders = lazyRetry(() => import('./pages/user/MyOrders').then(m => ({ default: m.MyOrders })));
@@ -77,7 +195,6 @@ const NotificationsPage = lazyRetry(() => import('./pages/user/Notifications'));
 const WishlistPage = lazyRetry(() => import('./pages/user/Wishlist').then(m => ({ default: m.WishlistPage })));
 const CartPage = lazyRetry(() => import('./pages/user/Cart').then(m => ({ default: m.CartPage })));
 const UserSettings = lazyRetry(() => import('./pages/user/Settings').then(m => ({ default: m.UserSettings })));
-const ForgotPassword = lazyRetry(() => import('./pages/user/ForgotPassword'));
 const Profile = lazyRetry(() => import('./pages/user/Profile'));
 const OrderDetails = lazyRetry(() => import('./pages/user/OrderDetails'));
 const WriteReview = lazyRetry(() => import('./pages/user/WriteReview'));
@@ -141,37 +258,28 @@ const RefundPolicy = lazyRetry(() => import('./pages/RefundPolicy'));
 const TermsAndConditions = lazyRetry(() => import('./pages/TermsAndConditions'));
 const About = lazyRetry(() => import('./pages/About'));
 const Contact = lazyRetry(() => import('./pages/Contact'));
-const OTPVerification = lazyRetry(() => import('./pages/OTPVerification'));
-const NewPassword = lazyRetry(() => import('./pages/NewPassword'));
-const AuthAction = lazyRetry(() => import('./pages/AuthAction'));
 const NotFound = lazyRetry(() => import('./pages/NotFound'));
 
 // ── Page loading fallback ─────────────────────────────────────────────
-const PageLoader = () => <PageSkeleton variant="plain" />;
-
-// ── Global navigation progress bar ────────────────────────────────────
-// Shows during both lazy-chunk loading (via isPending from useTransition)
-// and regular route changes (fallback timer keeps it visible long enough).
-const NavigationProgress: React.FC = () => {
-  const { isPending } = useAppNavigation();
+const PageLoader: React.FC = () => {
   const location = useLocation();
-  const [timerActive, setTimerActive] = useState(false);
+  return <PageSkeleton variant={inferSkeletonVariant(location.pathname)} />;
+};
+
+// ── Global full-screen skeleton transition overlay ────────────────────
+// Shows during route pre-navigation delays and lazy-chunk transitions.
+const NavigationProgress: React.FC = () => {
+  const { isPending, navigatingId, pendingPath } = useAppNavigation();
+  const location = useLocation();
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    setTimerActive(true);
-    const t = window.setTimeout(() => setTimerActive(false), 2000);
-    return () => window.clearTimeout(t);
   }, [location.pathname, location.search, location.hash]);
 
-  const visible = isPending || timerActive;
+  const visible = isPending || Boolean(navigatingId);
   if (!visible) return null;
 
-  return (
-    <div className="fixed top-0 left-0 right-0 z-[1200] pointer-events-none">
-      <div className="h-[3px] nav-progress-bar" />
-    </div>
-  );
+  return <FullScreenSkeletonOverlay variant={inferSkeletonVariant(pendingPath || location.pathname)} />;
 };
 
 const LegacySectionRedirect: React.FC<{ to: '/products/section/featured' | '/products/section/hot-deals' }> = ({ to }) => {
@@ -252,15 +360,9 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     if (effectiveLoading) return;
 
-    // ── Auth flow pages — ALWAYS accessible regardless of role ──
-    // Password reset creates a session mid-flow (via verifyOtp), so these
-    // must remain accessible even when the user briefly has a role.
-    const authFlowPages = [
-      '/auth/action',
-      '/otp-verification', '/seller/otp-verification',
-      '/new-password', '/seller/new-password',
-      '/forgot-password', '/seller/forgot-password',
-    ];
+    const authFlowPages = isSellerPortalHost()
+      ? ['/new-password', '/seller/new-password', '/forgot-password', '/seller/forgot-password']
+      : [];
     if (authFlowPages.includes(path)) return;
 
     // ── Route categories ──
@@ -274,11 +376,9 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       publicPages.includes(path) ||
       publicPrefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
-    const userAuthPages = [
-      ...(!isSellerPortalHost() ? ['/login', '/signup'] : []),
-      '/buyer-signin-via-phone', '/buyer-signin-via-phone/otp',
-      '/buyer-signup-via-phone', '/buyer-signup-via-phone/otp',
-    ];
+    const userAuthPages = !isSellerPortalHost()
+      ? ['/login', '/login/otp', '/signup', '/signup/otp']
+      : [];
     const sellerAuthPages = [
       ...(isSellerPortalHost() ? ['/login', '/signup'] : []),
       '/seller/login', '/seller/signup',
@@ -399,7 +499,7 @@ const SellerAuthRouteGuard: React.FC<{ children: React.ReactNode }> = ({ childre
     navigate('/', { replace: true });
   };
 
-  if (loading) return <PageLoader />;
+  if (loading || isLoggingOut) return <PageLoader />;
 
   // Guest, seller, or admin — allow through
   if (!authRole || authRole === 'seller' || authRole === 'admin') {
@@ -488,31 +588,29 @@ function App() {
                       : <Login role="user" />}
                   />
                   <Route
+                    path="/login/otp"
+                    element={isSellerPortalHost()
+                      ? <ExternalRedirect href={buyerAppUrl('/login/otp')} />
+                      : <BuyerLoginOtp />}
+                  />
+                  <Route
                     path="/signup"
                     element={isSellerPortalHost()
                       ? <SellerAuthRouteGuard><SellerSignup /></SellerAuthRouteGuard>
                       : <Signup role="user" />}
                   />
-                  <Route path="/buyer-signin-via-phone" element={isSellerPortalHost()
-                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signin-via-phone')} />
-                    : <BuyerPhoneSignIn />}
+                  <Route
+                    path="/signup/otp"
+                    element={isSellerPortalHost()
+                      ? <ExternalRedirect href={buyerAppUrl('/signup/otp')} />
+                      : <BuyerSignupOtp />}
                   />
-                  <Route path="/buyer-signin-via-phone/otp" element={isSellerPortalHost()
-                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signin-via-phone/otp')} />
-                    : <BuyerPhoneSignInOtp />}
-                  />
-                  <Route path="/buyer-signup-via-phone" element={isSellerPortalHost()
-                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signup-via-phone')} />
-                    : <BuyerPhoneSignUp />}
-                  />
-                  <Route path="/buyer-signup-via-phone/otp" element={isSellerPortalHost()
-                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signup-via-phone/otp')} />
-                    : <BuyerPhoneSignUpOtp />}
-                  />
-                  <Route path="/auth/action" element={<AuthAction />} />
-                  <Route path="/otp-verification" element={<OTPVerification />} />
-                  <Route path="/new-password" element={isSellerPortalHost() ? <SellerPasswordNotice /> : <NewPassword />} />
-                  <Route path="/forgot-password" element={isSellerPortalHost() ? <SellerPasswordNotice /> : <ForgotPassword />} />
+                  {isSellerPortalHost() && (
+                    <>
+                      <Route path="/new-password" element={<SellerPasswordNotice />} />
+                      <Route path="/forgot-password" element={<SellerPasswordNotice />} />
+                    </>
+                  )}
                   <Route path="/orders" element={<MyOrders />} />
                   <Route path="/orders/:orderId" element={<OrderDetails />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
@@ -543,7 +641,6 @@ function App() {
                       ? <Navigate to="/signup" replace />
                       : <ExternalRedirect href={sellerAppUrl('/signup')} />}
                   />
-                  <Route path="/seller/otp-verification" element={<OTPVerification />} />
                   <Route path="/seller/new-password" element={isSellerPortalHost()
                     ? <Navigate to="/new-password" replace />
                     : <ExternalRedirect href={sellerAppUrl('/new-password')} />}

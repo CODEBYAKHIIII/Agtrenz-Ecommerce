@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { MapPin, Plus, Check, Loader2 } from 'lucide-react';
+import { MapPin, Plus, Check } from 'lucide-react';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Skeleton, ListSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { useCurrency } from '../../contexts/CurrencyContext';
@@ -490,19 +490,17 @@ const ShippingAddressPage: React.FC = () => {
   };
 
   if (!pageReady) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="w-full max-w-3xl mx-auto px-4 py-6 space-y-4">
-          <div className="h-6 w-52 rounded bg-gray-200 animate-pulse mb-2" />
-          <ListSkeleton rows={3} withAvatar={false} />
-          <Skeleton rounded="2xl" className="h-40 w-full" />
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="form" />;
   }
 
   return (
     <>
+    {(isLoading || locationLoading || addressSelectionLoading) && (
+      <FullScreenSkeletonOverlay
+        variant="form"
+        label={locationLoading ? 'Detecting location' : 'Updating shipping address'}
+      />
+    )}
     <Header />
     <div className="min-h-screen bg-[#eaeded] py-4">
       <div className="max-w-[1100px] mx-auto px-4 pb-24 md:pb-5">
@@ -564,7 +562,7 @@ const ShippingAddressPage: React.FC = () => {
                   <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1 pr-14 sm:pr-16">
                     <span className="font-bold text-[12px] sm:text-sm text-[#0f1111] truncate">{address.full_name}</span>
                     {selectedAddressId === address.id && (
-                      addressSelectionLoading ? <Loader2 size={14} className="text-[#ff9900] animate-spin shrink-0" /> : <Check size={14} className="text-[#ff9900] shrink-0" />
+                      <Check size={14} className="text-[#ff9900] shrink-0" />
                     )}
                   </div>
                   <div className="text-[11px] sm:text-[13px] text-[#555] leading-snug sm:leading-relaxed">
@@ -642,7 +640,7 @@ const ShippingAddressPage: React.FC = () => {
                     disabled={locationLoading}
                     className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50"
                   >
-                    {locationLoading ? <Loader2 size={14} className="animate-spin" /> : <MapPin size={14} />}
+                    <MapPin size={14} />
                     Use Current Location
                   </button>
                 </div>

@@ -48,7 +48,7 @@ export const SellerVerificationWrapper: React.FC = () => {
   }, [sellerId]);
 
   if (loading) {
-    return <PageSkeleton variant="plain" />;
+    return <PageSkeleton variant="table" />;
   }
 
   const kycStatusMap: Record<string, Seller['kyc_status']> = {

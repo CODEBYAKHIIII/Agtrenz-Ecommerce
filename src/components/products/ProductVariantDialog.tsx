@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Minus, Plus, ShoppingCart, X } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, X } from 'lucide-react';
 import type { Product } from '../../types';
 import { useCart } from '../../contexts/CartContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
@@ -9,6 +9,7 @@ import {
   buildVariantSelectionState,
   resolveVariantPrice,
 } from '../../lib/productVariantSelection';
+import { FullScreenSkeletonOverlay, Skeleton } from '../common/Skeleton';
 
 interface ProductVariantDialogProps {
   open: boolean;
@@ -181,7 +182,7 @@ export const ProductVariantDialog: React.FC<ProductVariantDialogProps> = ({
               )}
               <span className="text-2xl font-bold text-gray-900">
                 {priceLoading
-                  ? 'Loading...'
+                  ? <Skeleton rounded="sm" className="h-7 w-24 inline-block align-middle" />
                   : resolvedPrice != null
                   ? formatPrice(resolvedPrice, sourceCurrency)
                   : 'Unavailable'}
@@ -284,8 +285,9 @@ export const ProductVariantDialog: React.FC<ProductVariantDialogProps> = ({
               disabled={!canAddToCart}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:bg-gray-300"
             >
-              {adding ? <Loader2 size={18} className="animate-spin" /> : <ShoppingCart size={18} />}
-              <span>{adding ? 'Adding...' : 'Add to Cart'}</span>
+              {adding && <FullScreenSkeletonOverlay variant="detail" label="Adding to cart" />}
+              <ShoppingCart size={18} />
+              <span>Add to Cart</span>
             </button>
 
             {!isSelectionComplete && (

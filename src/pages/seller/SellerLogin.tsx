@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { validateEmail } from '../../utils/validation';
 import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
 import { buyerAppUrl } from '../../utils/sellerAppUrl';
+import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
 
 const SellerLogin: React.FC = () => {
   const { signIn, signOut, authRole } = useAuth();
@@ -87,6 +88,7 @@ const SellerLogin: React.FC = () => {
 
   return (
     <div className="seller-auth-shell">
+      {isLoading && <FullScreenSkeletonOverlay variant="auth" label="Signing in" />}
       {/* ── Wrong-role popup modal ── */}
       {wrongRolePopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
@@ -216,7 +218,7 @@ const SellerLogin: React.FC = () => {
             disabled={isLoading}
             className="auth-submit-btn-blue"
           >
-            {isLoading ? 'Signing in...' : 'Sign in'}
+            Sign in
           </button>
         </form>
 

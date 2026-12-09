@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import SellerDashboard from './SellerDashboard';
@@ -53,17 +53,7 @@ export const SellerDashboardWrapper: React.FC = () => {
   const sellerFullName = user?.full_name || currentAuthUser?.attributes?.name || '';
   const sellerCountry = user?.country || currentAuthUser?.attributes?.country || '';
 
-  // Fetch seller verification status
-  useEffect(() => {
-    if (sellerId) {
-      fetchSellerStatus();
-    } else {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sellerId]);
-
-  const fetchSellerStatus = async () => {
+  const fetchSellerStatus = useCallback(async () => {
     try {
       const hasCache = !!sellerId && !!sellerDashboardWrapperCache[sellerId];
       if (!hasCache) setLoading(true);
@@ -133,12 +123,10 @@ export const SellerDashboardWrapper: React.FC = () => {
       }
 
       if (kycError) {
-        // No KYC record yet — default to unverified
         setVerificationStatus('unverified');
         if (sellerId) sellerDashboardWrapperCache[sellerId] = { verificationStatus: 'unverified', profileData: builtProfile };
       } else if (kycData) {
         const status = kycData.kyc_status || 'unverified';
-        // KYC approval alone grants 'verified' — warehouse is now a separate flow
         const mapped = status === 'approved' ? 'verified' : status === 'pending' ? 'pending' : 'unverified';
         setVerificationStatus(mapped as 'unverified' | 'pending' | 'verified');
         if (sellerId) sellerDashboardWrapperCache[sellerId] = { verificationStatus: mapped as any, profileData: builtProfile };
@@ -150,7 +138,16 @@ export const SellerDashboardWrapper: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [sellerCountry, sellerEmail, sellerFullName, sellerId, sellerPhone]);
+
+  // Fetch seller verification status
+  useEffect(() => {
+    if (sellerId) {
+      void fetchSellerStatus();
+    } else {
+      setLoading(false);
+    }
+  }, [sellerId, fetchSellerStatus]);
 
   const handleNavigate = (view: string) => {
     const targetPath =
@@ -174,7 +171,7 @@ export const SellerDashboardWrapper: React.FC = () => {
 
   // Show loading state while fetching seller data
   if (loading) {
-    return <PageSkeleton variant="plain" />;
+    return <PageSkeleton variant="table" />;
   }
 
   // Show error state if failed to fetch

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, Loader2, Plus, Trash2, X } from 'lucide-react';
-import { ListSkeleton } from '../../../components/common/Skeleton';
+import { ListSkeleton, Skeleton } from '../../../components/common/Skeleton';
 import { fetchProducts } from '../../../lib/productService';
 import { backend } from '../../../lib/backendUnavailable';
 import type { Product } from '../../../types';
@@ -390,9 +390,7 @@ export const SponsoredProductsManagement: React.FC = () => {
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Select Seller</label>
                 {sellersLoading ? (
-                  <div className="flex items-center gap-2 py-2.5 px-3 text-sm text-gray-500 border border-gray-200 rounded-lg">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Loading sellers...
-                  </div>
+                  <Skeleton rounded="lg" className="h-10 w-full" />
                 ) : (
                   <select
                     value={addSellerId}
@@ -414,9 +412,7 @@ export const SponsoredProductsManagement: React.FC = () => {
                     Select Products ({checkedProductIds.size} selected)
                   </label>
                   {sellerProductsLoading ? (
-                    <div className="flex items-center justify-center gap-2 py-8 text-gray-500">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading products...
-                    </div>
+                    <ListSkeleton rows={3} withThumb />
                   ) : sellerProducts.length === 0 ? (
                     <p className="text-sm text-gray-500 py-4 text-center">No available products from this seller.</p>
                   ) : (

@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { ListSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import AddressForm from '../../components/AddressForm';
 import type { Address } from '../../components/AddressForm';
-import { MapPin, Edit2, Trash2, Plus, ArrowLeft, Home, Briefcase, Loader2, AlertCircle } from 'lucide-react';
+import { MapPin, Edit2, Trash2, Plus, ArrowLeft, Home, Briefcase, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import logger from '../../utils/logger';
 import {
@@ -194,18 +194,12 @@ const UserAddressManagement: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-white text-gray-900 pb-16 md:pb-0">
-        <div className="w-full max-w-3xl mx-auto px-4 py-6">
-          <div className="h-6 w-44 rounded bg-gray-200 animate-pulse mb-5" />
-          <ListSkeleton rows={4} withAvatar={false} />
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="list" />;
   }
 
   return (
     <div className="min-h-screen bg-white text-gray-900 pb-16 md:pb-0">
+      {isSaving && <FullScreenSkeletonOverlay variant="list" label="Saving address" />}
       <Header />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
@@ -258,7 +252,7 @@ const UserAddressManagement: React.FC = () => {
             disabled={isSaving}
             className="mb-8 flex items-center gap-2 px-6 py-3 bg-amber-500 text-black rounded-lg hover:bg-yellow-400 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus size={20} />}
+            <Plus size={20} />
             Add New Address
           </button>
         )}
@@ -339,7 +333,7 @@ const UserAddressManagement: React.FC = () => {
                     disabled={isSaving}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                    <Trash2 size={16} />
                     Delete
                   </button>
 
@@ -349,7 +343,7 @@ const UserAddressManagement: React.FC = () => {
                       disabled={isSaving}
                       className="flex-1 px-4 py-2 bg-amber-500 text-black rounded-lg hover:bg-yellow-400 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      {isSaving ? <Loader2 size={16} className="animate-spin" /> : 'Set Default'}
+                      Set Default
                     </button>
                   )}
                 </div>

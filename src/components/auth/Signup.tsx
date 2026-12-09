@@ -1,429 +1,513 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, CheckCircle2, User } from 'lucide-react';
+import { useAppNavigation } from '../../App';
 import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, User, AlertCircle, Eye, EyeOff, Globe, ChevronDown, ArrowLeft, Phone } from 'lucide-react';
-import { validateEmail, validatePassword, validateFullName, normalizeFullName } from '../../utils/validation';
+import { isFirebaseConfigured } from '../../lib/firebase';
+import type { SignupCountry } from '../../lib/signupDataService';
+import { normalizeFullName, validateFullName } from '../../utils/validation';
+import { LoadingLink } from '../common/LoadingLink';
+import { FullScreenSkeletonOverlay } from '../common/Skeleton';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
-import { fetchSignupCountries, type SignupCountry } from '../../lib/signupDataService';
+import { CountryPhoneRow } from './CountryPhoneRow';
+import { OtpCodeBoxes } from './OtpCodeBoxes';
+import {
+  BUYER_SIGNUP_STORAGE_KEY,
+  FALLBACK_PHONE_COUNTRIES,
+  formatCountdown,
+  formatPhoneForDisplay,
+  loadPhoneCountries,
+  toE164Phone,
+  toUserFriendlyAuthError,
+  validateBuyerMobile,
+  type BuyerPhoneSignupState,
+} from './buyerPhoneAuthHelpers';
 
 interface SignupProps {
-  role?: 'user' | 'seller';
+  role?: 'user';
 }
 
-export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
-  const existingEmailMessage = 'A user account already exists with this email address. Please use another email address.';
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [countryId, setCountryId] = useState('');
-  const [countries, setCountries] = useState<SignupCountry[]>([]);
-  const [countryError, setCountryError] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [passwordErrors, setPasswordErrors] = useState<string[]>([]);
-  const [otpStep, setOtpStep] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [secondsRemaining, setSecondsRemaining] = useState(60);
-  const [identityVerified, setIdentityVerified] = useState(false);
-  const { signUp, confirmSignUp, saveSignupProfile } = useAuth();
+export const Signup: React.FC<SignupProps> = () => {
   const navigate = useNavigate();
+  const { authRole, sendPhoneCode } = useAuth();
+
+  const [countries, setCountries] = useState<SignupCountry[]>(FALLBACK_PHONE_COUNTRIES);
+  const [selectedCountryId, setSelectedCountryId] = useState<string>(FALLBACK_PHONE_COUNTRIES[0].id);
+  const [mobile, setMobile] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [agreedTerms, setAgreedTerms] = useState(false);
+
+  const [mobileError, setMobileError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [termsError, setTermsError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!otpStep || secondsRemaining <= 0) return;
-    const timer = window.setTimeout(() => setSecondsRemaining((remaining) => remaining - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [otpStep, secondsRemaining]);
+    if (authRole === 'user') {
+      navigate('/', { replace: true });
+    } else if (authRole === 'seller') {
+      navigate('/seller/dashboard', { replace: true });
+    } else if (authRole === 'admin') {
+      navigate('/admin', { replace: true });
+    }
+  }, [authRole, navigate]);
 
   useEffect(() => {
     let active = true;
-    const loadCountries = async () => {
-      try {
-        const data = await fetchSignupCountries();
-        if (!active) return;
-        setCountries(data);
-        if (data.length === 0) setCountryError('No countries are currently available. Please try again later.');
-      } catch (loadError) {
-        console.error('Error loading countries:', loadError);
-        if (active) setCountryError('Countries could not be loaded. Refresh the page and try again.');
-      }
-    };
-    void loadCountries();
+    void loadPhoneCountries().then((loaded) => {
+      if (!active || loaded.length === 0) return;
+      setCountries(loaded);
+      setSelectedCountryId((currentId) => {
+        if (loaded.some((c) => c.id === currentId)) return currentId;
+        const ukMatch = loaded.find((c) => c.countryCodeAlpha2 === 'GB');
+        return (ukMatch || loaded[0]).id;
+      });
+    });
     return () => {
       active = false;
     };
   }, []);
 
-  const selectedCountry = countries.find((country) => country.id === countryId);
+  const selectedCountry = countries.find((c) => c.id === selectedCountryId) || countries[0];
+  const dialCode = selectedCountry?.phoneIsdCode || '+44';
+  const normalizedCurrentName = normalizeFullName(fullName);
+  const isMobileReady = validateBuyerMobile(dialCode, mobile) === null;
+  const isNameReady = validateFullName(normalizedCurrentName) === null;
+  const isSignupFormReady = isMobileReady && isNameReady && agreedTerms;
 
-  const handlePasswordChange = (value: string) => {
-    setPassword(value);
-    if (value) {
-      setPasswordErrors(validatePassword(value));
-    } else {
-      setPasswordErrors([]);
-    }
-  };
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setFormError('');
 
-  const handleFullNameChange = (value: string) => {
-    setFullName(value);
-    setError('');
-  };
+    const dialCode = selectedCountry?.phoneIsdCode || '+44';
+    const nextMobileError = validateBuyerMobile(dialCode, mobile);
+    const normalizedName = normalizeFullName(fullName);
+    const nextNameError = validateFullName(normalizedName) || '';
+    const nextTermsError = agreedTerms
+      ? ''
+      : 'Please agree to the Terms & Conditions, Privacy Policy, and confirm you are above 18 years old.';
 
-  const handleDetailsSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+    setMobileError(nextMobileError || '');
+    setNameError(nextNameError);
+    setTermsError(nextTermsError);
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const normalizedFullName = normalizeFullName(fullName);
-
-    const emailError = validateEmail(normalizedEmail);
-    if (emailError) {
-      setError(emailError);
+    if (nextMobileError || nextNameError || nextTermsError) {
       return;
     }
 
-    // Validate full name
-    const nameError = validateFullName(normalizedFullName);
-    if (nameError) {
-      setError(nameError);
-      return;
-    }
-
-    // Validate password
-    const pwErrors = validatePassword(password);
-    if (pwErrors.length > 0) {
-      setPasswordErrors(pwErrors);
-      return;
-    }
-
-    if (!selectedCountry) {
-      setError('Please select your country');
-      return;
-    }
+    const e164Phone = toE164Phone(dialCode, mobile);
+    const displayPhone = formatPhoneForDisplay(dialCode, mobile);
 
     setLoading(true);
-
     try {
-      const result = await signUp(
-        normalizedEmail,
-        password,
-        role,
-        normalizedFullName,
-        selectedCountry.currencyCode,
-        undefined,
-        countryId,
-      );
-
-      if (result.success) {
-        setIdentityVerified(false);
-        setOtpStep(true);
-        setSecondsRemaining(60);
-        setLoading(false);
+      let previewMode = false;
+      if (isFirebaseConfigured) {
+        const result = await sendPhoneCode(e164Phone);
+        if (!result.success) {
+          setFormError(
+            toUserFriendlyAuthError(
+              result.error?.message,
+              'We could not send an OTP to this mobile number. Please try again.',
+            ),
+          );
+          setLoading(false);
+          return;
+        }
       } else {
-        const msg = result.error?.message || 'Failed to sign up';
-        const lowered = msg.toLowerCase();
-        const looksLikeExisting = lowered.includes('already exists') || lowered.includes('already registered') || lowered.includes('already been registered') || lowered.includes('duplicate key');
-        setError(looksLikeExisting ? existingEmailMessage : msg);
-        setLoading(false);
+        previewMode = true;
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
       }
-    } catch (err: any) {
-      const msg = err.message || '';
-      const lowered = msg.toLowerCase();
-      const looksLikeExisting = lowered.includes('already exists') || lowered.includes('already registered') || lowered.includes('already been registered') || lowered.includes('duplicate key');
-      setError(looksLikeExisting ? existingEmailMessage : (msg || 'An error occurred during signup'));
+
+      const payload: BuyerPhoneSignupState = {
+        fullName: normalizedName,
+        phone: e164Phone,
+        displayPhone,
+        countryId: selectedCountry?.id || '',
+        previewMode,
+      };
+      sessionStorage.setItem(BUYER_SIGNUP_STORAGE_KEY, JSON.stringify(payload));
+      navigate('/signup/otp');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setFormError(toUserFriendlyAuthError(msg, 'Unable to start verification right now. Please try again.'));
+    } finally {
       setLoading(false);
     }
-  };
-
-  const handleOtpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!identityVerified && !/^\d{6}$/.test(otp)) {
-      setError('Enter the 6-digit code sent to your email.');
-      return;
-    }
-
-    setLoading(true);
-    if (!identityVerified) {
-      const result = await confirmSignUp(
-        email.trim().toLowerCase(),
-        otp,
-        password,
-        normalizeFullName(fullName),
-        role,
-      );
-      if (!result.success) {
-        setError(result.error?.message || 'Could not verify the code.');
-        setLoading(false);
-        return;
-      }
-      setIdentityVerified(true);
-    }
-
-    const profileResult = await saveSignupProfile({
-      fullName: normalizeFullName(fullName),
-      countryId,
-    });
-    if (profileResult.success) {
-      navigate('/', { replace: true });
-    } else {
-      setError(`Your account is verified, but your profile could not be saved. ${profileResult.error?.message || 'Please retry.'}`);
-      setLoading(false);
-    }
-  };
-
-  const handleResendCode = async () => {
-    if (secondsRemaining > 0 || loading) return;
-    setError('');
-    setLoading(true);
-    const result = await signUp(
-      email.trim().toLowerCase(),
-      password,
-      role,
-      normalizeFullName(fullName),
-      selectedCountry?.currencyCode,
-      undefined,
-      countryId || undefined,
-    );
-    if (result.success) {
-      setOtp('');
-      setIdentityVerified(false);
-      setSecondsRemaining(60);
-    } else {
-      setError(result.error?.message || 'Could not resend the code.');
-    }
-    setLoading(false);
-  };
-
-  const getLoginLink = () => {
-    if (role === 'seller') return '/seller/login';
-    return '/login';
   };
 
   return (
-    <>
-
-      <BuyerAuthLayout pageTitle="Create account">
+    <BuyerAuthLayout>
+      {loading && <FullScreenSkeletonOverlay variant="auth" label="Sending OTP" />}
       <div className="auth-card auth-card--buyer">
-        <Link
-          to="/"
+        <LoadingLink to="/" navId="signup-back-home" className="auth-top-link">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Home
+        </LoadingLink>
+
+        <AuthCardHeader
+          showLogo={false}
+          title="Create your account"
+          subtitle="Enter your mobile number and name to continue."
+        />
+
+        <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+          {formError && (
+            <div className="auth-alert auth-alert--error" role="alert">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          <CountryPhoneRow
+            countries={countries}
+            selectedCountryId={selectedCountryId}
+            onCountryChange={(id) => {
+              setSelectedCountryId(id);
+              if (mobileError) setMobileError('');
+              if (formError) setFormError('');
+            }}
+            mobile={mobile}
+            onMobileChange={(val) => {
+              setMobile(val);
+              if (mobileError) setMobileError('');
+              if (formError) setFormError('');
+            }}
+            error={mobileError}
+            disabled={loading}
+            countryInputId="buyer-signup-country-code"
+            mobileInputId="buyer-signup-mobile"
+          />
+
+          <div className="space-y-1.5">
+            <label htmlFor="buyer-signup-name" className="auth-label block">
+              Full name
+            </label>
+            <div className="relative">
+              <User
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={16}
+                aria-hidden="true"
+              />
+              <input
+                id="buyer-signup-name"
+                name="fullName"
+                type="text"
+                autoComplete="name"
+                required
+                disabled={loading}
+                maxLength={100}
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (nameError) setNameError('');
+                  if (formError) setFormError('');
+                }}
+                placeholder="Enter your full name"
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? 'buyer-signup-name-error' : undefined}
+                className={`auth-input !pl-9 ${
+                  nameError ? '!border-red-400 focus:!border-red-500 focus:!ring-red-500/15' : ''
+                }`}
+              />
+            </div>
+            {nameError && (
+              <p id="buyer-signup-name-error" className="text-xs text-red-600" role="alert">
+                {nameError}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                id="buyer-signup-terms"
+                type="checkbox"
+                checked={agreedTerms}
+                disabled={loading}
+                onChange={(e) => {
+                  setAgreedTerms(e.target.checked);
+                  if (termsError) setTermsError('');
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#0c3976] focus:ring-[#0c3976]"
+              />
+              <span className="text-xs leading-relaxed text-slate-600">
+                By continuing, I agree to the{' '}
+                <LoadingLink
+                  to="/terms-and-conditions"
+                  navId="signup-terms-link"
+                  className="font-medium text-[#0c3976] hover:underline"
+                >
+                  Terms &amp; Conditions
+                </LoadingLink>
+                ,{' '}
+                <LoadingLink
+                  to="/privacy-policy"
+                  navId="signup-privacy-link"
+                  className="font-medium text-[#0c3976] hover:underline"
+                >
+                  Privacy Policy
+                </LoadingLink>{' '}
+                and I am above 18 years old
+              </span>
+            </label>
+            {termsError && (
+              <p className="text-xs text-red-600" role="alert">
+                {termsError}
+              </p>
+            )}
+          </div>
+
+          <div id="firebase-phone-recaptcha" />
+
+          <button
+            type="submit"
+            disabled={loading || !isSignupFormReady}
+            className="auth-submit-btn-primary inline-flex items-center justify-center gap-2"
+          >
+            Continue
+          </button>
+
+          <div className="pt-1 text-center text-xs text-slate-600">
+            I already have an account.{' '}
+            <LoadingLink to="/login" navId="signup-to-login" className="auth-footer-link">
+              Login
+            </LoadingLink>
+          </div>
+        </form>
+      </div>
+    </BuyerAuthLayout>
+  );
+};
+
+export const BuyerSignupOtp: React.FC = () => {
+  const navigate = useNavigate();
+  const { navigateWithLoading, navigatingId } = useAppNavigation();
+  const { sendPhoneCode, verifyPhoneCode, saveSignupProfile } = useAuth();
+
+  const [details, setDetails] = useState<BuyerPhoneSignupState | null>(null);
+  const [otp, setOtp] = useState('');
+  const [secondsRemaining, setSecondsRemaining] = useState(60);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [identityVerified, setIdentityVerified] = useState(false);
+
+  useEffect(() => {
+    const raw = sessionStorage.getItem(BUYER_SIGNUP_STORAGE_KEY);
+    if (!raw) {
+      navigate('/signup', { replace: true });
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<BuyerPhoneSignupState>;
+      if (
+        typeof parsed.fullName !== 'string' ||
+        typeof parsed.phone !== 'string' ||
+        typeof parsed.displayPhone !== 'string'
+      ) {
+        throw new Error('Missing signup details');
+      }
+      const hydrated: BuyerPhoneSignupState = {
+        fullName: parsed.fullName,
+        phone: parsed.phone,
+        displayPhone: parsed.displayPhone,
+        countryId: typeof parsed.countryId === 'string' ? parsed.countryId : '',
+        previewMode: Boolean(parsed.previewMode),
+      };
+      setDetails(hydrated);
+      setStatusMessage(`OTP sent to ${hydrated.displayPhone}`);
+    } catch {
+      sessionStorage.removeItem(BUYER_SIGNUP_STORAGE_KEY);
+      navigate('/signup', { replace: true });
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    if (secondsRemaining <= 0) return;
+    const timer = window.setTimeout(() => setSecondsRemaining((prev) => prev - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [secondsRemaining]);
+
+  const handleVerify = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!details) return;
+    setError('');
+
+    if (!identityVerified && !/^\d{6}$/.test(otp)) {
+      setError('Please enter the 6-digit OTP sent to your mobile number.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (details.previewMode || !isFirebaseConfigured) {
+        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        setError('Live SMS verification is currently unavailable in preview mode. Connect authentication credentials to complete signup.');
+        setLoading(false);
+        return;
+      }
+
+      if (!identityVerified) {
+        const result = await verifyPhoneCode(otp, { fullName: details.fullName, allowCreate: true });
+        if (!result.success) {
+          setError(
+            toUserFriendlyAuthError(
+              result.error?.message,
+              'The OTP entered is invalid or expired. Please try again.',
+            ),
+          );
+          setLoading(false);
+          return;
+        }
+        setIdentityVerified(true);
+      }
+
+      const profileResult = await saveSignupProfile({
+        fullName: details.fullName,
+        countryId: details.countryId,
+      });
+      if (!profileResult.success) {
+        setError('Your mobile number was verified, but we could not finish saving your profile. Please tap Verify again.');
+        setLoading(false);
+        return;
+      }
+
+      sessionStorage.removeItem(BUYER_SIGNUP_STORAGE_KEY);
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(toUserFriendlyAuthError(msg, 'We could not verify your OTP right now. Please try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!details || secondsRemaining > 0 || loading || resending) return;
+    setError('');
+    setResending(true);
+    try {
+      if (!details.previewMode && isFirebaseConfigured) {
+        const result = await sendPhoneCode(details.phone);
+        if (!result.success) {
+          setError(
+            toUserFriendlyAuthError(
+              result.error?.message,
+              'We could not resend the OTP right now. Please try again.',
+            ),
+          );
+          setResending(false);
+          return;
+        }
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+      }
+      setOtp('');
+      setSecondsRemaining(60);
+      setStatusMessage(`OTP sent to ${details.displayPhone}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(toUserFriendlyAuthError(msg, 'We could not resend the OTP right now. Please try again.'));
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <BuyerAuthLayout>
+      {(loading || resending || !details) && (
+        <FullScreenSkeletonOverlay variant="auth" label="Verifying registration" />
+      )}
+      <div className="auth-card auth-card--buyer">
+        <button
+          type="button"
+          onClick={() => navigateWithLoading('/signup', undefined, 'signup-otp-back')}
+          disabled={Boolean(navigatingId)}
           className="auth-top-link"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Home
-        </Link>
-        <AuthCardHeader title="Create your account" />
+          Change mobile number
+        </button>
 
-        <form className="space-y-4" onSubmit={otpStep ? handleOtpSubmit : handleDetailsSubmit}>
-            {error && (
-              <div className="auth-alert auth-alert--error">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-            {otpStep ? (
-              <div className="space-y-4">
-                <p className="text-sm text-slate-600" role="status">
-                  Enter the 6-digit verification code sent to <strong>{email.trim().toLowerCase()}</strong>.
-                </p>
-                <div>
-                  <label htmlFor="signup-email-otp" className="auth-label block mb-2">
-                    Email verification code
-                  </label>
-                  {identityVerified ? (
-                    <p className="text-sm text-green-700" role="status">
-                      Email verified. Save your profile to finish creating your account.
-                    </p>
-                  ) : (
-                    <input
-                      id="signup-email-otp"
-                      name="otp"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      required
-                      maxLength={6}
-                      value={otp}
-                      onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="auth-input text-center text-xl tracking-[0.35em]"
-                      placeholder="000000"
-                    />
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading || (!identityVerified && otp.length !== 6)}
-                  className="auth-submit-btn-primary disabled:opacity-50"
-                >
-                  {loading ? (identityVerified ? 'Saving profile...' : 'Verifying...') : (identityVerified ? 'Retry profile save' : 'Verify code and create account')}
-                </button>
-                <div className="flex items-center justify-between text-sm">
-                  {!identityVerified && (
-                    <>
-                      <button type="button" className="auth-footer-link" onClick={() => setOtpStep(false)}>
-                        Change signup details
-                      </button>
-                      <button
-                        type="button"
-                        className="auth-footer-link disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={loading || secondsRemaining > 0}
-                        onClick={() => void handleResendCode()}
-                      >
-                        {secondsRemaining > 0 ? `Resend code in ${secondsRemaining}s` : 'Resend code'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ) : (
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="country" className="auth-label block mb-2">
-                  Country
-                </label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                  <select
-                    id="country"
-                    value={countryId}
-                    onChange={(event) => setCountryId(event.target.value)}
-                    className="auth-select"
-                  >
-                    <option value="">Select your country</option>
-                    {countries.map((country) => (
-                      <option key={country.id} value={country.id}>
-                        {country.countryName}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500 pointer-events-none" />
-                </div>
-                {selectedCountry && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Currency: <span className="text-black font-semibold">{selectedCountry.currencyCode}</span>
-                  </p>
-                )}
-                {countryError && <p className="mt-1 text-xs text-red-600" role="alert">{countryError}</p>}
-              </div>
+        <AuthCardHeader
+          showLogo={false}
+          title="Enter verification code"
+          subtitle="Enter the 6-digit OTP to complete your registration."
+        />
 
-              <div>
-                <label htmlFor="fullName" className="auth-label block mb-2">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                  <input
-                    id="fullName"
-                    name="fullName"
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => handleFullNameChange(e.target.value)}
-                    className="auth-input"
-                    placeholder="Enter your full name"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="email" className="auth-label block mb-2">
-                  Email address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="auth-input"
-                    placeholder="you@example.com"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="password" className="auth-label block mb-2">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    required
-                    value={password}
-                    onChange={(e) => handlePasswordChange(e.target.value)}
-                    className={`auth-input auth-input--toggle ${
-                      passwordErrors.length > 0 ? '!border-red-300 focus:!border-red-500 focus:!ring-red-500/15' : ''
-                    }`}
-                    placeholder="Create a strong password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-black"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                {passwordErrors.length === 0 && (
-                  <p className="auth-field-hint">
-                    Use 8+ characters with a mix of letters, numbers &amp; symbols.
-                  </p>
-                )}
-                {passwordErrors.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {passwordErrors.map((err, idx) => (
-                      <p key={idx} className="text-xs text-red-600 flex items-start gap-2">
-                        <AlertCircle size={14} className="mt-0.5 flex-shrink-0" />
-                        {err}
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={loading || passwordErrors.length > 0 || !fullName || !email || !password || !countryId || countries.length === 0}
-                className="auth-submit-btn-primary disabled:opacity-50"
-              >
-                {loading ? 'Sending verification code...' : 'Create account'}
-              </button>
+        <form className="space-y-4" onSubmit={handleVerify} noValidate>
+          {statusMessage && (
+            <div className="auth-alert auth-alert--success" role="status">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span className="font-medium">{statusMessage}</span>
             </div>
+          )}
 
-            {role === 'user' && (
-              <Link
-                to="/buyer-signup-via-phone"
-                className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#0c3976]/20 bg-[#0c3976]/5 px-3 text-sm font-semibold text-[#0c3976] transition-colors hover:bg-[#0c3976]/10"
-              >
-                <Phone className="h-4 w-4" />
-                Sign up using Phone number
-              </Link>
-            )}
+          {error && (
+            <div className="auth-alert auth-alert--error" role="alert">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
-            )}
+          )}
 
-            {!otpStep && (
+          {identityVerified ? (
+            <p className="text-sm text-emerald-700 font-medium" role="status">
+              Mobile number verified. Click below to finish saving your account.
+            </p>
+          ) : (
+            <OtpCodeBoxes
+              value={otp}
+              onChange={(nextOtp) => {
+                setOtp(nextOtp);
+                if (error) setError('');
+              }}
+              disabled={loading || resending}
+              hasError={Boolean(error)}
+              label="Enter 6-digit OTP"
+            />
+          )}
+
+          <div id="firebase-phone-recaptcha" />
+
+          <button
+            type="submit"
+            disabled={loading || resending || !details || (!identityVerified && otp.length !== 6)}
+            className="auth-submit-btn-primary inline-flex items-center justify-center gap-2"
+          >
+            {identityVerified ? 'Complete Signup' : 'Verify & Create Account'}
+          </button>
+
+          {!identityVerified && (
             <div className="text-center text-xs text-slate-600">
-              Already have an account?{' '}
-              <Link to={getLoginLink()} className="auth-footer-link">
-                Sign in
-              </Link>
+              {secondsRemaining > 0 ? (
+                <span className="tabular-nums text-slate-500">
+                  Resend OTP in {formatCountdown(secondsRemaining)}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleResend()}
+                  disabled={resending || loading}
+                  className="auth-footer-link disabled:opacity-50"
+                >
+                  Resend OTP
+                </button>
+              )}
             </div>
-            )}
-          </form>
+          )}
+
+          <div className="pt-1 text-center text-xs text-slate-600 border-t border-slate-100">
+            I already have an account.{' '}
+            <LoadingLink to="/login" navId="signup-otp-to-login" className="auth-footer-link">
+              Login
+            </LoadingLink>
+          </div>
+        </form>
       </div>
     </BuyerAuthLayout>
-    </>
   );
 };

@@ -7,7 +7,7 @@ import {
   ChevronRight, SlidersHorizontal, X, Star,
   Grid3X3, LayoutList, ChevronDown, AlertCircle
 } from 'lucide-react';
-import { ProductGridSkeleton } from '../components/common/Skeleton';
+import { PageSkeleton } from '../components/common/Skeleton';
 import { fetchCategoryContext, fetchProducts } from '../lib/productService';
 import { fetchPublicProductPrices } from '../lib/pricingService';
 import { useCurrency } from '../contexts/CurrencyContext';
@@ -277,16 +277,7 @@ export const CategoryProducts: React.FC = () => {
 
   // --- Loading state ---
   if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col overflow-x-hidden">
-        <StorefrontHeader />
-        <main className="flex-grow w-full max-w-7xl mx-auto px-3 sm:px-4 py-6">
-          <div className="h-5 w-48 rounded bg-gray-200 animate-pulse mb-5" />
-          <ProductGridSkeleton count={8} />
-        </main>
-        <Footer />
-      </div>
-    );
+    return <PageSkeleton variant="grid" />;
   }
 
   // --- Not found / error state ---

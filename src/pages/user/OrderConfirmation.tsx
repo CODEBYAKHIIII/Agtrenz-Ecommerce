@@ -9,6 +9,7 @@ import { formatCurrency as fmtCurrency } from '../../utils/currency';
 import { formatFrontend12DigitId } from '../../utils/idFormatter';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 interface OrderData {
   id: string;
@@ -258,18 +259,7 @@ const OrderConfirmationPage: React.FC = () => {
   }, [checkoutResult, clearCart]);
 
   if (!checkoutResult && (authLoading || resolvingOrder)) {
-    return (
-      <div className="min-h-screen bg-[#eaeded] flex flex-col">
-        <Header />
-        <div className="flex-1 flex items-center justify-center px-4">
-          <div className="max-w-[560px] w-full bg-white border border-[#ddd] rounded-lg p-8 text-center">
-            <h1 className="text-2xl font-bold text-[#0f1111] mb-3">Finalizing Your Order</h1>
-            <p className="text-[#555]">Your payment is confirmed. We are fetching your order details now.</p>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
+    return <PageSkeleton variant="list" />;
   }
 
   if (checkoutResult) {

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { logger } from '../../utils/logger';
 import {
-  Loader2,
   Mail,
   User,
   Lock,
@@ -19,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { validateEmail, validatePassword, validateFullName, validatePhone, normalizeFullName } from '../../utils/validation';
 import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
 import { fetchSignupBusinessTypes, fetchSignupCountries, type SignupBusinessType, type SignupCountry } from '../../lib/signupDataService';
+import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
 
 const SellerSignup: React.FC = () => {
   const existingEmailMessage = 'A user account already exists with this email address. Please use another email address.';
@@ -233,6 +233,7 @@ const SellerSignup: React.FC = () => {
 
   return (
     <div className="seller-auth-shell">
+      {isLoading && <FullScreenSkeletonOverlay variant="auth" label="Creating seller account" />}
       <div className="auth-card auth-card--seller">
           <Link
             to="/"
@@ -293,9 +294,7 @@ const SellerSignup: React.FC = () => {
                       disabled={isLoading || (!identityVerified && otp.length !== 6)}
                       className="auth-submit-btn-primary mt-2 flex items-center justify-center gap-2"
                     >
-                      {isLoading
-                        ? <Loader2 className="animate-spin" size={20} />
-                        : identityVerified ? 'Retry profile save' : 'Verify code and create account'}
+                      {identityVerified ? 'Retry profile save' : 'Verify code and create account'}
                     </button>
                     {!identityVerified && (
                       <div className="flex items-center justify-between text-sm">
@@ -455,7 +454,7 @@ const SellerSignup: React.FC = () => {
                   disabled={isLoading || passwordErrors.length > 0 || Boolean(dataError) || !formData.countryId || !formData.businessTypeId}
                   className="auth-submit-btn-primary mt-2 flex items-center justify-center gap-2"
                 >
-                  {isLoading ? <Loader2 className="animate-spin" size={20} /> : 'Create account'}
+                  Create account
                 </button>
 
                 <div className="text-center">

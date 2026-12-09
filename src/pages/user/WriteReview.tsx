@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Star, Upload, Send, Loader2, Package, AlertCircle } from 'lucide-react';
+import { Star, Upload, Send, Package, AlertCircle } from 'lucide-react';
 import logger from '../../utils/logger';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { fetchProductById } from '../../lib/productService';
-import { Skeleton, FormSkeleton } from '../../components/common/Skeleton';
+import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common/Skeleton';
 import { fetchPublicProductPrices } from '../../lib/pricingService';
 import { createReview } from '../../lib/adminService';
 import { backend } from '../../lib/backendUnavailable';
@@ -251,20 +251,7 @@ export const WriteReview: React.FC = () => {
 
   // Loading state
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 py-8">
-        <div className="w-full max-w-2xl mx-auto px-4 space-y-6">
-          <div className="flex items-center gap-4">
-            <Skeleton rounded="lg" className="h-20 w-20" />
-            <div className="flex-1 space-y-2">
-              <Skeleton rounded="sm" className="h-4 w-3/4" />
-              <Skeleton rounded="sm" className="h-3 w-1/2" />
-            </div>
-          </div>
-          <FormSkeleton fields={3} />
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="form" />;
   }
 
   // Error state — only block rendering on load errors, not submission errors
@@ -293,6 +280,7 @@ export const WriteReview: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f3f4f6] flex flex-col">
+      {isSubmitting && <FullScreenSkeletonOverlay variant="form" label="Submitting review" />}
       <Header />
       <div className="max-w-3xl mx-auto px-4 py-4 sm:py-5 w-full pb-24 md:pb-8">
         {/* Header */}
@@ -513,17 +501,8 @@ export const WriteReview: React.FC = () => {
               disabled={isSubmitting || !agreeToTerms}
               className="flex-1 bg-[#0B2A66] text-white py-3 rounded-lg hover:bg-[#081F4D] transition font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Submitting...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Submit Review
-                </>
-              )}
+              <Send className="w-4 h-4" />
+              Submit Review
             </button>
           </div>
         </div>

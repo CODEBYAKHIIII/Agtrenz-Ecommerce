@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import { processAndUploadImage } from '../utils/imageUpload';
+import { FullScreenSkeletonOverlay } from './common/Skeleton';
 
 interface ImageUploadProps {
   categoryId?: string;
@@ -75,14 +76,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {preview && (
         <div className="relative w-full h-40 bg-gray-100 rounded-lg overflow-hidden">
           <img src={preview} alt="Preview" className="w-full h-full object-cover" />
-          {uploading && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2" />
-                <p className="text-gray-900 text-xs">{progress}</p>
-              </div>
-            </div>
-          )}
+          {uploading && <FullScreenSkeletonOverlay variant="plain" label={progress || 'Uploading image'} />}
         </div>
       )}
 
@@ -139,8 +133,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       {/* Image Info */}
       {preview && !uploading && (
         <div className="text-xs text-gray-500 space-y-1">
-          <p>✓ Original size: ~{Math.random().toFixed(2)} MB</p>
-          <p>✓ Compressed to: ~{(Math.random() * 0.5).toFixed(2)} MB</p>
           <p>✓ Dimensions: 500x500px</p>
           <p>✓ Format: JPEG (85% quality)</p>
         </div>

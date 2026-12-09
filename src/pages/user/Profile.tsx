@@ -7,7 +7,7 @@ import { backend } from '../../lib/backendUnavailable';
 import { getUserAddresses } from '../../lib/adminService';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { Skeleton, FormSkeleton, ListSkeleton } from '../../components/common/Skeleton';
+import { ListSkeleton, PageSkeleton } from '../../components/common/Skeleton';
 
 interface CountryOption {
   id: string;
@@ -468,24 +468,7 @@ export const Profile: React.FC = () => {
 
   // Show loading state
   if (loading) {
-    return (
-      <div className="profile-page-shell">
-        <Header />
-        <main className="profile-page-main">
-          <div className="w-full max-w-2xl mx-auto px-4 py-6 space-y-6">
-            <div className="flex items-center gap-4">
-              <Skeleton rounded="full" className="h-16 w-16" />
-              <div className="flex-1 space-y-2">
-                <Skeleton rounded="sm" className="h-4 w-1/2" />
-                <Skeleton rounded="sm" className="h-3 w-1/3" />
-              </div>
-            </div>
-            <FormSkeleton fields={5} />
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
+    return <PageSkeleton variant="form" />;
   }
 
   return (

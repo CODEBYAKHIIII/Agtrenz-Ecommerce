@@ -4,9 +4,9 @@
  */
 
 import React from 'react';
-import { AlertCircle, Bell, ChevronLeft, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Bell, ChevronLeft, RefreshCw } from 'lucide-react';
 import NotificationCard from './NotificationCard';
-import { ListSkeleton } from './Skeleton';
+import { FullScreenSkeletonOverlay, ListSkeleton } from './Skeleton';
 
 export type ReadFilterKey = 'all' | 'unread' | 'read';
 
@@ -131,7 +131,8 @@ const NotificationInbox: React.FC<NotificationInboxProps> = ({
                 className="p-2 text-gray-500 hover:text-[#2874f0] transition disabled:opacity-50"
                 aria-label="Refresh"
               >
-                <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+                {refreshing && <FullScreenSkeletonOverlay variant="list" label="Refreshing notifications" />}
+                <RefreshCw size={16} />
               </button>
             )}
             {unreadCount > 0 && onMarkAllRead && (
@@ -248,14 +249,8 @@ const NotificationInbox: React.FC<NotificationInboxProps> = ({
             disabled={loadingMore}
             className="px-5 py-2 text-sm font-semibold text-[#2874f0] border border-gray-300 bg-white rounded-sm hover:bg-gray-50 disabled:opacity-50"
           >
-            {loadingMore ? (
-              <span className="inline-flex items-center gap-2">
-                <Loader2 size={14} className="animate-spin" />
-                Loading…
-              </span>
-            ) : (
-              'Load more notifications'
-            )}
+            {loadingMore && <FullScreenSkeletonOverlay variant="list" label="Loading notifications" />}
+            Load more notifications
           </button>
         </div>
       )}

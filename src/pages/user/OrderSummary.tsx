@@ -14,6 +14,7 @@ import { backend } from '../../lib/backendUnavailable';
 import { formatCurrency, isExchangeRateUnavailable } from '../../utils/currency';
 import { fetchMultiSellerTat, checkDeliveryServiceability } from '../../lib/tatService';
 import { Footer } from '../../components/layout/Footer';
+import { FullScreenSkeletonOverlay, PageSkeleton, Skeleton } from '../../components/common/Skeleton';
 
 interface ShippingData {
   street: string;
@@ -458,17 +459,14 @@ const OrderSummaryPage: React.FC = () => {
   };
 
   if (!shippingData) {
-    return (
-      <div className="min-h-screen bg-gray-50 py-8 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-600">Loading order details...</p>
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="form" />;
   }
 
   return (
     <>
+    {pricingLoading && (
+      <FullScreenSkeletonOverlay variant="form" label="Calculating shipping and totals" />
+    )}
     <Header />
     <div className="min-h-screen bg-[#eaeded] py-4">
       <div className="max-w-[1100px] mx-auto px-4 pb-24 md:pb-5">
@@ -568,7 +566,7 @@ const OrderSummaryPage: React.FC = () => {
                           <span className="text-[15px] font-bold text-[#b12704]">
                             {pricingByProductId.get(item.product.id)?.convertedUnitPrice
                               ? formatCurrency(pricingByProductId.get(item.product.id)!.convertedUnitPrice, pricing?.currency || 'INR')
-                              : <span className="text-gray-400 text-xs animate-pulse">Pricing…</span>}
+                              : <Skeleton rounded="sm" className="h-4 w-16 inline-block align-middle" />}
                           </span>
                           <span className="text-[12px] text-[#555] bg-[#f0f0f0] px-2.5 py-0.5 rounded">Qty: {item.quantity}</span>
                         </div>
