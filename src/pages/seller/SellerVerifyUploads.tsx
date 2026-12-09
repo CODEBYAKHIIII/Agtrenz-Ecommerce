@@ -145,7 +145,8 @@ const SellerVerifyUploads: React.FC<SellerVerifyUploadsProps> = ({
       const result = await finalizeVerificationSubmission(sellerId, uploadedUrls.current);
 
       if (result.success) {
-        const vId = `BZ-VRF-${Math.floor(100000 + Math.random() * 900000)}`;
+        // eslint-disable-next-line react-hooks/purity
+        const vId = `BZ-VRF-${Date.now().toString().slice(-6)}`;
         setSubmissionId(vId);
 
         // Redirect after 2 seconds

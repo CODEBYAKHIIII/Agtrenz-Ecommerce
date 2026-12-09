@@ -99,6 +99,48 @@ interface Props {
   onCancel: () => void;
 }
 
+interface FileSlotProps {
+  label: string;
+  required?: boolean;
+  slot: DocSlot;
+  onPick: () => void;
+  onClear: () => void;
+  errorKey: string;
+  errors: Record<string, string>;
+}
+
+const FileSlot: React.FC<FileSlotProps> = ({ label, required, slot, onPick, onClear, errorKey, errors }) => (
+  <div>
+    <label className="block text-sm font-medium text-gray-900 mb-1">
+      {label} {required && <span className="text-red-500">*</span>}
+      {!required && <span className="text-gray-400 text-xs">(optional)</span>}
+    </label>
+    {slot.file || slot.preview ? (
+      <div className="flex items-center gap-2 border border-gray-300 rounded-lg p-2 bg-gray-50">
+        <FileText size={18} className="text-blue-700 shrink-0" />
+        <span className="text-sm text-gray-700 truncate flex-1">{slot.name || 'Uploaded'}</span>
+        <Check size={14} className="text-green-600 shrink-0" />
+        <button type="button" onClick={onClear} className="text-gray-400 hover:text-red-500">
+          <X size={16} />
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={onPick}
+        className={`w-full flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-4 text-sm transition-colors ${
+          errors[errorKey] ? 'border-red-400 text-red-500' : 'border-gray-300 text-gray-500 hover:border-blue-400 hover:text-blue-600'
+        }`}
+      >
+        <Upload size={16} />
+        Upload {label}
+      </button>
+    )}
+    {errors[errorKey] && <p className="text-xs text-red-500 mt-1">{errors[errorKey]}</p>}
+    <p className="text-xs text-gray-400 mt-1">JPG, PNG or PDF — max 15 MB</p>
+  </div>
+);
+
 const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15 MB
 const ACCEPTED = '.jpg,.jpeg,.png,.pdf';
 
@@ -196,45 +238,7 @@ const KYCStep4Documents: React.FC<Props> = ({ sellerCountry, initialData, onSubm
     }
   };
 
-  /* ── render helpers ──────────────────────────────────────────── */
-  const FileSlot: React.FC<{
-    label: string;
-    required?: boolean;
-    slot: DocSlot;
-    onPick: () => void;
-    onClear: () => void;
-    errorKey: string;
-  }> = ({ label, required, slot, onPick, onClear, errorKey }) => (
-    <div>
-      <label className="block text-sm font-medium text-gray-900 mb-1">
-        {label} {required && <span className="text-red-500">*</span>}
-        {!required && <span className="text-gray-400 text-xs">(optional)</span>}
-      </label>
-      {slot.file || slot.preview ? (
-        <div className="flex items-center gap-2 border border-gray-300 rounded-lg p-2 bg-gray-50">
-          <FileText size={18} className="text-blue-700 shrink-0" />
-          <span className="text-sm text-gray-700 truncate flex-1">{slot.name || 'Uploaded'}</span>
-          <Check size={14} className="text-green-600 shrink-0" />
-          <button type="button" onClick={onClear} className="text-gray-400 hover:text-red-500">
-            <X size={16} />
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={onPick}
-          className={`w-full flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-4 text-sm transition-colors ${
-            errors[errorKey] ? 'border-red-400 text-red-500' : 'border-gray-300 text-gray-500 hover:border-blue-400 hover:text-blue-600'
-          }`}
-        >
-          <Upload size={16} />
-          Upload {label}
-        </button>
-      )}
-      {errors[errorKey] && <p className="text-xs text-red-500 mt-1">{errors[errorKey]}</p>}
-      <p className="text-xs text-gray-400 mt-1">JPG, PNG or PDF — max 15 MB</p>
-    </div>
-  );
+
 
   return (
     <div className="space-y-6">
@@ -267,27 +271,27 @@ const KYCStep4Documents: React.FC<Props> = ({ sellerCountry, initialData, onSubm
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FileSlot label="Front Image" required slot={idFront} onPick={pickFile(setIdFront, 'id_front')} onClear={clearFile(setIdFront)} errorKey="id_front" />
-          <FileSlot label="Back Image" slot={idBack} onPick={pickFile(setIdBack, 'id_back')} onClear={clearFile(setIdBack)} errorKey="id_back" />
+          <FileSlot label="Front Image" required slot={idFront} onPick={pickFile(setIdFront, 'id_front')} onClear={clearFile(setIdFront)} errorKey="id_front" errors={errors} />
+          <FileSlot label="Back Image" slot={idBack} onPick={pickFile(setIdBack, 'id_back')} onClear={clearFile(setIdBack)} errorKey="id_back" errors={errors} />
         </div>
       </fieldset>
 
       {/* ── 2. Business Registration (optional) ──────────────────── */}
       <fieldset className="border border-gray-200 rounded-lg p-4 space-y-4">
         <legend className="text-sm font-semibold text-gray-900 px-2">2. Business Registration Certificate</legend>
-        <FileSlot label="Registration Certificate" slot={businessReg} onPick={pickFile(setBusinessReg, 'business_reg')} onClear={clearFile(setBusinessReg)} errorKey="business_reg" />
+        <FileSlot label="Registration Certificate" slot={businessReg} onPick={pickFile(setBusinessReg, 'business_reg')} onClear={clearFile(setBusinessReg)} errorKey="business_reg" errors={errors} />
       </fieldset>
 
       {/* ── 3. Tax Document (optional for individuals) ────────────── */}
       <fieldset className="border border-gray-200 rounded-lg p-4 space-y-4">
         <legend className="text-sm font-semibold text-gray-900 px-2">3. Tax Document</legend>
-        <FileSlot label="Tax Proof" slot={taxDoc} onPick={pickFile(setTaxDoc, 'tax_doc')} onClear={clearFile(setTaxDoc)} errorKey="tax_doc" />
+        <FileSlot label="Tax Proof" slot={taxDoc} onPick={pickFile(setTaxDoc, 'tax_doc')} onClear={clearFile(setTaxDoc)} errorKey="tax_doc" errors={errors} />
       </fieldset>
 
       {/* ── 4. Bank Account Proof ─────────────────────────────────── */}
       <fieldset className="border border-gray-200 rounded-lg p-4 space-y-4">
         <legend className="text-sm font-semibold text-gray-900 px-2">4. Bank Account Proof</legend>
-        <FileSlot label="Cancelled Cheque / Bank Statement / Bank Letter" required slot={bankProof} onPick={pickFile(setBankProof, 'bank_proof')} onClear={clearFile(setBankProof)} errorKey="bank_proof" />
+        <FileSlot label="Cancelled Cheque / Bank Statement / Bank Letter" required slot={bankProof} onPick={pickFile(setBankProof, 'bank_proof')} onClear={clearFile(setBankProof)} errorKey="bank_proof" errors={errors} />
       </fieldset>
 
       {/* ── Compliance ─────────────────────────────────────────────── */}

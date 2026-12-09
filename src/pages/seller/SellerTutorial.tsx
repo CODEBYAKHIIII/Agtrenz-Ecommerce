@@ -34,12 +34,7 @@ const SellerTutorial: React.FC = () => {
   const [loading, setLoading] = useState(() => !(sellerId && sellerTutorialCache[sellerId]));
   const [steps, setSteps] = useState<TutorialStep[]>(() => (sellerId && sellerTutorialCache[sellerId]) || []);
 
-  useEffect(() => {
-    if (sellerId) loadProgress();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sellerId]);
-
-  const loadProgress = async () => {
+  async function loadProgress() {
     try {
       const hasCache = !!sellerTutorialCache[sellerId];
       if (!hasCache) setLoading(true);
@@ -119,7 +114,12 @@ const SellerTutorial: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    if (sellerId) loadProgress();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sellerId]);
 
   const completedCount = steps.filter((s) => s.status === 'completed').length;
   const totalSteps = steps.length;

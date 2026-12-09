@@ -222,7 +222,7 @@ Buyers never receive these. — [src/lib/notificationService.ts](../src/lib/noti
 - `ShippingManagementPage` — country routing config (`intl_shipping_country_config`), rate cards (`intl_rate_card`), minimum order rules (`checkout_min_order_rules`).
 
 ### 3.7 Notifications from Admin Actions
-- `notifyOrderEvent({ type, orderId, ..., buyerId, sellerIds, adminNotify })` fans out one event to in‑app `notifications`, OneSignal push, and email. — [src/lib/notificationService.ts](../src/lib/notificationService.ts#L476-L590)
+- `notifyOrderEvent({ type, orderId, ..., buyerId, sellerIds, adminNotify })` fans out one event to in‑app `notifications` and email. — [src/lib/notificationService.ts](../src/lib/notificationService.ts#L476-L590)
 - Admin actions toggle `adminNotify: true` when admins themselves need to see the event (e.g. buyer cancellation).
 
 ---

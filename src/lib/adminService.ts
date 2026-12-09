@@ -852,7 +852,7 @@ export async function getOrdersForAccounts(options?: {
   const sellerIds = [...new Set(data.map((o: any) => o.seller_id).filter(Boolean))];
   const allIds = [...new Set([...userIds, ...sellerIds])];
 
-  let profileMap: Record<string, string> = {};
+  const profileMap: Record<string, string> = {};
   if (allIds.length > 0) {
     const { data: profiles } = await backend
       .from('profiles')

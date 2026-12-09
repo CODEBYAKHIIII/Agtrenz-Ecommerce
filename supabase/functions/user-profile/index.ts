@@ -1,3 +1,4 @@
+/* eslint-disable no-control-regex */
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
 const FIREBASE_PROJECT_ID = Deno.env.get("FIREBASE_PROJECT_ID") || "agtrenz-13d35";
@@ -128,7 +129,7 @@ Deno.serve(async (request: Request) => {
   if (
     fullName.length < 2 ||
     fullName.length > 100 ||
-    /[\u0000-\u001f\u007f]/.test(fullName) ||
+    /\x00-\x1f\x7f/.test(fullName) ||
     !isUuid(countryId) ||
     (role === "seller" && !isUuid(businessTypeId))
   ) {

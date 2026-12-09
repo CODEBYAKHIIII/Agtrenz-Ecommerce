@@ -300,6 +300,32 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
   const isPending = verificationStatus === 'pending';
   const isVerified = verificationStatus === 'verified';
 
+  async function fetchOrders() {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const { data, error: fetchError } = await fetchOrdersBySeller(sellerId!, { limit: 50 });
+
+      if (fetchError) {
+        console.warn('Order fetch error (non-blocking):', fetchError);
+      }
+
+      // Always set orders from whatever data we got — empty array is valid for new sellers
+      setOrders(
+        (data || []).map((o: any) => ({
+          ...o,
+          status: o?.status === 'pending' ? 'new' : o?.status,
+        }))
+      );
+    } catch (err) {
+      console.error('Error fetching orders:', err);
+      setError('Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // Fetch orders for dashboard stats
   useEffect(() => {
     if (sellerId && isVerified) {
@@ -329,32 +355,6 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
     return () => { backend.removeChannel(channel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sellerId, isVerified]);
-
-  const fetchOrders = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const { data, error: fetchError } = await fetchOrdersBySeller(sellerId!, { limit: 50 });
-
-      if (fetchError) {
-        console.warn('Order fetch error (non-blocking):', fetchError);
-      }
-
-      // Always set orders from whatever data we got — empty array is valid for new sellers
-      setOrders(
-        (data || []).map((o: any) => ({
-          ...o,
-          status: o?.status === 'pending' ? 'new' : o?.status,
-        }))
-      );
-    } catch (err) {
-      console.error('Error fetching orders:', err);
-      setError('Failed to load dashboard data');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Calculate dashboard statistics
   const calculateStats = () => {
@@ -401,24 +401,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
     recentOrders: []
   };
 
-  useEffect(() => {
-    if (activeSection === 'settings' && sellerId && !settingsLoaded) {
-      void fetchSettings();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSection, sellerId, settingsLoaded]);
-
-  useEffect(() => {
-    if (activeSection === 'profile' && sellerId && isVerified && !bankDetails) {
-      setBankLoading(true);
-      fetchSellerBankDetails(sellerId).then(({ data }) => {
-        if (data) setBankDetails(data as any);
-      }).finally(() => setBankLoading(false));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSection, sellerId, isVerified]);
-
-  const fetchSettings = async () => {
+  async function fetchSettings() {
     try {
       setSettingsLoading(true);
       setSettingsError(null);
@@ -441,7 +424,24 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
     } finally {
       setSettingsLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    if (activeSection === 'settings' && sellerId && !settingsLoaded) {
+      void fetchSettings();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection, sellerId, settingsLoaded]);
+
+  useEffect(() => {
+    if (activeSection === 'profile' && sellerId && isVerified && !bankDetails) {
+      setBankLoading(true);
+      fetchSellerBankDetails(sellerId).then(({ data }) => {
+        if (data) setBankDetails(data as any);
+      }).finally(() => setBankLoading(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection, sellerId, isVerified]);
 
   const handleSettingsSave = async () => {
     if (!sellerId) return;

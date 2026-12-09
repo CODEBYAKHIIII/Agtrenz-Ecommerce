@@ -1699,7 +1699,7 @@ export const AccountsManagement: React.FC = () => {
                         </span>
                         {r.stripeRefundStatus && (
                           <div className="mt-1 text-[10px] text-gray-500" title={r.stripeFailureReason || ''}>
-                            Stripe: {r.stripeRefundStatus}
+                            Gateway: {r.stripeRefundStatus}
                             {r.stripeFailureReason ? ` (${r.stripeFailureReason})` : ''}
                           </div>
                         )}

@@ -13,6 +13,7 @@ import { FullScreenSkeletonOverlay, PageSkeleton } from '../../components/common
 import { notifyOrderEvent } from '../../lib/notificationService';
 import { generateInvoicePdfBase64, type InvoicePdfData } from '../../utils/invoicePdf';
 import { buildInvoiceNumber } from '../../utils/idFormatter';
+import { openRazorpayCheckout } from '../../lib/razorpayService';
 
 const PLATFORM_FEE_RATE = 0.03;
 const INDIA_COUNTRY_TOKENS = new Set(['INDIA', 'IN', 'IND']);
@@ -439,6 +440,243 @@ const Checkout: React.FC = () => {
     }
   };
 
+  const handleRazorpayPayment = async () => {
+    if (!quote || !checkoutData) return;
+    setPlacingOrder(true);
+    setOrderError(null);
+
+    try {
+      const items = checkoutData.items;
+      const customerId = checkoutData.customerId;
+      const customerEmail = checkoutData.customerEmail;
+      const customerName = checkoutData.customerName;
+      const customerPhone = checkoutData.customerPhone || '';
+      const shippingAddress = checkoutData.shippingAddress;
+      const currency = checkoutData.currency || 'INR';
+      const notes = checkoutData.notes || '';
+      const destinationPin = String(shippingAddress.postalCode || '').replace(/\s+/g, '');
+
+      const freshQuote = await calculateDestinationCheckoutPricing({
+        items: items.map((item) => ({
+          productId: item.productId,
+          productName: item.productName,
+          quantity: item.quantity,
+          unitPrice: item.price,
+          currency,
+        })),
+        destinationCountry: shippingAddress.country || '',
+        destinationPostalCode: shippingAddress.postalCode || '',
+        rates,
+        isCod: false,
+      });
+
+      if (freshQuote.minimumOrderConstraint && !freshQuote.minimumOrderConstraint.isMet) {
+        setQuote(freshQuote);
+        setOrderError('The minimum order amount is no longer met. Update your cart and try again.');
+        setPlacingOrder(false);
+        return;
+      }
+
+      const finalTotalAmount = freshQuote.total;
+      const finalShippingAmount = freshQuote.shipping;
+      const sellerId = items[0]?.sellerId || customerId;
+
+      if (destinationPin.length === 6) {
+        const serviceability = await checkDeliveryServiceability(destinationPin, sellerId);
+        if (!serviceability.serviceable) {
+          setOrderError('Your pincode is not serviceable. Please use another delivery address.');
+          setPlacingOrder(false);
+          return;
+        }
+      }
+
+      const tatResult = await fetchMultiSellerTat(items.map((item) => item.productId), destinationPin, customerId);
+      const expectedDeliveryDate = tatResult.maxExpectedDate || null;
+
+      const enrichedShippingAddress = {
+        ...shippingAddress,
+        full_name: customerName
+          || shippingAddress.full_name
+          || shippingAddress.fullName
+          || shippingAddress.name
+          || null,
+        phone: customerPhone || shippingAddress.phone || shippingAddress.phone_number || null,
+        expected_delivery_days: tatResult.maxTatDays || null,
+        expected_delivery_date: expectedDeliveryDate,
+        countryCode: shippingAddress.countryCode || shippingAddress.country,
+      };
+
+    openRazorpayCheckout({
+      amount: finalTotalAmount,
+      currency,
+      name: 'AGTRENZ Marketplace',
+      description: `Order Payment (${items.length} items)`,
+      customerName,
+      customerEmail,
+      customerPhone,
+      onSuccess: async (razorpayResp) => {
+        try {
+          const paymentId = razorpayResp.razorpay_payment_id;
+          const rpcItems = items.map((item) => {
+            const meta = productMeta.get(item.productId);
+            return {
+              product_id: String(item.productId),
+              quantity: item.quantity,
+              unit_price: item.price,
+              buyer_unit_price: item.buyerUnitPrice ?? item.price,
+              seller_id: item.sellerId || null,
+              product_name: item.productName,
+              product_image: item.productImage || '',
+              variant_info: {
+                size: item.selectedSize || null,
+                color: item.selectedColor || null,
+                sku: item.selectedVariantSku || meta?.sku || null,
+                hsn_code: meta?.hsn_code || null,
+              },
+            };
+          });
+          const shippingProvider = resolveCheckoutShippingProvider(
+            checkoutData.shippingProvider,
+            shippingAddress.country,
+            shippingAddress.countryCode,
+          );
+          const { data: order, error } = await callCreateOrderSecure({
+            p_user_id: customerId,
+            p_items: rpcItems,
+            p_shipping_address: enrichedShippingAddress,
+            p_billing_address: shippingAddress,
+            p_phone: customerPhone || null,
+            p_notes: notes || null,
+            p_payment_intent_id: paymentId,
+            p_payment_method: 'razorpay',
+            p_payment_status: 'completed',
+            p_order_status: 'pending',
+            p_currency: currency,
+            p_shipping_charge: finalShippingAmount,
+            p_actual_shipping_cost: freshQuote.actualShippingCost,
+            p_platform_shipping_margin: freshQuote.platformShippingMargin,
+            p_idempotency_key: `rzp_${paymentId}`,
+            p_shipping_carrier: checkoutData.shippingCarrier || null,
+            p_shipping_service_level: checkoutData.shippingServiceLevel || null,
+            p_shipping_provider: shippingProvider,
+            p_shipping_rate_id: checkoutData.shippingRateId || null,
+            p_expected_delivery_date: expectedDeliveryDate,
+            p_expected_delivery_days: tatResult.maxTatDays || null,
+          });
+
+          if (error || !order) {
+            console.error('[Checkout] Razorpay order creation failed:', error);
+            setOrderError('Payment received, but order creation failed. Please contact support with payment ID: ' + paymentId);
+            setPlacingOrder(false);
+            return;
+          }
+
+          const productSubtotal = checkoutData.buyerProductSubtotalAmount
+            ?? items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+          const platformCharge = productSubtotal * PLATFORM_FEE_RATE;
+          const deliveryDate = expectedDeliveryDate
+            ? new Date(expectedDeliveryDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+            : tatResult.maxTatDays ? `~${tatResult.maxTatDays} days` : undefined;
+
+          const invoiceAttachment = await buildOrderInvoiceAttachment({
+            orderId: order.id,
+            orderDate: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+            paymentMethod: 'Razorpay Online',
+            buyerName: customerName,
+            buyerAddress: [shippingAddress.street, shippingAddress.city, shippingAddress.state, shippingAddress.postalCode, shippingAddress.country].filter(Boolean).join(', '),
+            buyerPhone: customerPhone,
+            items: items.map((item) => ({ name: item.productName, qty: item.quantity, unitPrice: item.price })),
+            currency,
+            totalPaid: finalTotalAmount,
+            shippingCharge: finalShippingAmount,
+            formatPrice,
+          });
+
+          void notifyOrderEvent({
+            type: 'order_placed',
+            orderId: order.id,
+            orderNumber: order.id,
+            buyerId: customerId,
+            buyerEmail: customerEmail,
+            buyerName: customerName,
+            sellerIds: [...new Set(items.map((item) => item.sellerId).filter((id): id is string => Boolean(id)))],
+            adminNotify: true,
+            title: 'Order Paid & Placed Successfully',
+            message: `Your Razorpay payment (${paymentId}) was successful and your order is confirmed.`,
+            emailAttachment: invoiceAttachment,
+            emailData: {
+              order_id: order.id.slice(0, 8).toUpperCase(),
+              order_date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+              customer_name: customerName,
+              currency,
+              order_total: finalTotalAmount.toFixed(2),
+              payment_method: 'Razorpay Online',
+              carrier: checkoutData.shippingCarrier,
+              service_level: checkoutData.shippingServiceLevel,
+              delivery_date: deliveryDate,
+              items: items.map((item) => ({
+                name: item.productName,
+                quantity: item.quantity,
+                price: `${currency} ${(item.price * item.quantity).toFixed(2)}`,
+                variant: [item.selectedSize, item.selectedColor].filter(Boolean).join(' / ') || undefined,
+              })),
+              buyer_address: [shippingAddress.street, shippingAddress.city, shippingAddress.state, shippingAddress.postalCode, shippingAddress.country].filter(Boolean).join(', '),
+              buyer_email: customerEmail,
+              buyer_phone: customerPhone,
+              product_subtotal: productSubtotal.toFixed(2),
+              platform_charge: platformCharge.toFixed(2),
+              shipping_charge_actual: freshQuote.actualShippingCost.toFixed(2),
+              shipping_charge_extra: freshQuote.platformShippingMargin.toFixed(2),
+              shipping_charge_total: finalShippingAmount.toFixed(2),
+              carrier_actual_name: shippingProvider || checkoutData.shippingCarrier,
+              platform_profit: (platformCharge + freshQuote.platformShippingMargin).toFixed(2),
+            },
+          }).catch((notificationError: unknown) => {
+            console.error('[Checkout] Failed to send order notifications:', notificationError);
+          });
+
+          clearCart();
+          localStorage.removeItem('beauzead_checkout_shipping');
+          localStorage.removeItem('beauzead_checkout_selected_cart_ids');
+
+          const orderData: OrderData = {
+            id: order.id,
+            customerId,
+            customerEmail,
+            totalAmount: finalTotalAmount,
+            orderStatus: 'pending',
+            paymentStatus: 'completed',
+            paymentIntentId: paymentId,
+            items,
+            shippingAddress,
+            billingAddress: shippingAddress,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            notes,
+          };
+          navigate('/checkout/confirmation', { state: { orderData }, replace: true });
+        } catch (err) {
+          console.error('[Checkout] Razorpay order post-processing failed:', err);
+          setOrderError('Payment was successful, but finalizing order failed. Please contact support.');
+          setPlacingOrder(false);
+        }
+      },
+      onDismiss: () => {
+        setPlacingOrder(false);
+      },
+      onError: (err) => {
+        console.error('[Checkout] Razorpay error:', err);
+        setOrderError('Payment failed or cancelled. Please try again.');
+        setPlacingOrder(false);
+      },
+    });
+    } catch (error) {
+      console.error('[Checkout] Razorpay quote/serviceability check failed:', error);
+      setOrderError('Unable to initiate payment right now. Please try again.');
+      setPlacingOrder(false);
+    }
+  };
+
   if (!checkoutData) {
     return <PageSkeleton variant="form" />;
   }
@@ -448,7 +686,7 @@ const Checkout: React.FC = () => {
       {(quoteLoading || placingOrder) && (
         <FullScreenSkeletonOverlay
           variant="form"
-          label={placingOrder ? 'Placing your order' : 'Loading order summary'}
+          label={placingOrder ? 'Processing payment & placing order' : 'Loading order summary'}
         />
       )}
       <Header />
@@ -512,13 +750,26 @@ const Checkout: React.FC = () => {
                 {checkoutData.customerPhone && <p className="text-sm text-gray-700 mt-1">{checkoutData.customerPhone}</p>}
               </section>
 
+              <section className="bg-white border border-[#ddd] rounded-lg p-5 space-y-3">
+                <h2 className="font-bold text-[#0f1111]">Pay Online (Razorpay)</h2>
+                <p className="text-sm text-gray-600">Pay securely with UPI, Credit/Debit Card, NetBanking, or Wallets.</p>
+                {orderError && (
+                  <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700">{orderError}</div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleRazorpayPayment()}
+                  disabled={placingOrder || quoteLoading || minimumOrderNotMet}
+                  className="w-full py-3.5 bg-[#0c3976] hover:bg-[#092b5a] text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed rounded-lg text-[15px] font-bold transition-colors flex items-center justify-center gap-2"
+                >
+                  {`Pay with Razorpay — ${formatPrice(totalAmount, currency)}`}
+                </button>
+              </section>
+
               {codEligible && !minimumOrderNotMet && (
                 <section className="bg-white border border-[#ddd] rounded-lg p-5 space-y-3">
                   <h2 className="font-bold text-[#0f1111]">Cash on Delivery</h2>
                   <p className="text-sm text-gray-600">Pay in cash when your order is delivered.</p>
-                  {orderError && (
-                    <div className="bg-red-50 border border-red-200 rounded-md p-3 text-sm text-red-700">{orderError}</div>
-                  )}
                   <button
                     type="button"
                     onClick={() => void handlePlaceOrder()}

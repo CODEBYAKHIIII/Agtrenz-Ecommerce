@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { logger } from '../../utils/logger';
 import { useAuth } from '../../contexts/AuthContext';
@@ -146,7 +146,7 @@ const SellerWallet: React.FC<SellerWalletProps> = ({ onNavigate }) => {
   }, [location.state, location.pathname, navigate]);
 
   // Fetch wallet data from ledger + settlement orders from DB
-  const fetchWalletData = useCallback(async (isRefresh = false) => {
+  const fetchWalletData = async (isRefresh = false) => {
     try {
       const sellerId = user?.id || currentAuthUser?.userId || '';
       const hasCache = !!sellerId && !!sellerWalletCache[sellerId];
@@ -245,7 +245,7 @@ const SellerWallet: React.FC<SellerWalletProps> = ({ onNavigate }) => {
         setLoading(false);
         setRefreshing(false);
       }
-  }, [user?.id, currentAuthUser?.userId]);
+  };
 
   useEffect(() => {
     if (user?.id || currentAuthUser?.userId) {

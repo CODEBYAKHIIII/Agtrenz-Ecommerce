@@ -622,7 +622,7 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
 
       // Look up category slugs so variant theme resolution works on draft reload
       const catIds = [draftProduct.category, draftProduct.sub_category, (draftProduct as any).product_type].filter(Boolean);
-      let catSlugMap: Record<string, string> = {};
+      const catSlugMap: Record<string, string> = {};
       if (catIds.length > 0) {
         const { data: catRows } = await backend
           .from('categories')
@@ -2055,10 +2055,10 @@ const SellerProductListing: React.FC<SellerProductListingProps> = ({ onNavigate 
     setFilterStatus('all');
   };
 
-  const goToCreateStep = (targetStep: 'basic' | 'media' | 'details' | 'condition' | 'returnpolicy' | 'domestic' | 'offers', draftId?: string) => {
+  function goToCreateStep(targetStep: 'basic' | 'media' | 'details' | 'condition' | 'returnpolicy' | 'domestic' | 'offers', draftId?: string) {
     const suffix = draftId ? `?draft=${draftId}` : '';
     navigate(`/seller/products/new/${targetStep}${suffix}`);
-  };
+  }
 
   const handleContinueDraft = (product: SellerProduct) => {
     goToCreateStep(product.resumeStep, product.id);

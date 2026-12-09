@@ -616,7 +616,7 @@ export const OrderManagement: React.FC = () => {
 
   const resolvePaymentMethod = (order: any): string => {
     if (order.payment_method) return String(order.payment_method);
-    if (order.payment_intent_id) return 'stripe';
+    if (order.payment_intent_id) return 'razorpay';
     if (order.payment_status === 'completed') return 'card';
     return 'Not available';
   };

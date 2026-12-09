@@ -67,15 +67,7 @@ export const SellerProfile: React.FC = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const sellerId = sellerIdEarly;
 
-  // Fetch seller data on component mount
-  useEffect(() => {
-    if (sellerId) {
-      fetchSellerData();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sellerId]);
-
-  const fetchSellerData = async () => {
+  async function fetchSellerData() {
     try {
       const hasCache = !!sellerId && !!sellerProfileCache[sellerId];
       if (!hasCache) setLoading(true);
@@ -130,7 +122,15 @@ export const SellerProfile: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  // Fetch seller data on component mount
+  useEffect(() => {
+    if (sellerId) {
+      fetchSellerData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sellerId]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
