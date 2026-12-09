@@ -14,6 +14,7 @@ import {
 } from '../lib/sponsoredProductsService';
 import { fetchPublicProductPrices } from '../lib/pricingService';
 import { fetchProductsBySection } from '../lib/productService';
+import { sellerAppUrl } from '../utils/sellerAppUrl';
 
 /** Max products shown per homepage section row (Featured / Hot Deals / Trending). */
 const HOMEPAGE_SECTION_MAX = 100;
@@ -352,12 +353,12 @@ export const BzeadHomePage: React.FC = () => {
             <p className="text-base md:text-lg text-gray-300 mb-8 leading-relaxed">
               Join thousands of successful sellers and grow your business globally
             </p>
-            <Link
-              to="/seller"
+            <a
+              href={sellerAppUrl('/seller')}
               className="inline-flex items-center justify-center bg-[#0F766E] hover:bg-[#0D9488] text-white text-base px-7 py-3 rounded-lg font-semibold transition-colors shadow-sm"
             >
               Get Started Now
-            </Link>
+            </a>
           </div>
         </div>
       </div>

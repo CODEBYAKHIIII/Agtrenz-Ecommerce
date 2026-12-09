@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { validateEmail } from '../../utils/validation';
@@ -7,15 +7,21 @@ import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
 import { BuyerAuthLayout } from '../../components/auth/BuyerAuthLayout';
 
 const ForgotPassword: React.FC = () => {
-  const navigate = useNavigate();
+  const location = useLocation();
   const { resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    typeof (location.state as { error?: unknown } | null)?.error === 'string'
+      ? (location.state as { error: string }).error
+      : ''
+  );
+  const [success, setSuccess] = useState('');
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -35,20 +41,10 @@ const ForgotPassword: React.FC = () => {
     try {
       const result = await resetPassword(normalizedEmail, '/new-password');
       if (result.success) {
-        sessionStorage.setItem('passwordResetEmail', normalizedEmail);
-        sessionStorage.setItem('otpContext', JSON.stringify({ email: normalizedEmail, purpose: 'password-reset', role: 'user' }));
+        setSuccess('If an account exists for this email, a password reset link has been sent.');
         setIsLoading(false);
-        // Navigate to OTP verification page
-        navigate('/otp-verification', {
-          state: {
-            email: normalizedEmail,
-            purpose: 'password-reset',
-            role: 'user',
-            notice: 'Reset OTP sent. Please check inbox, spam, and promotions tabs.'
-          }
-        });
       } else {
-        setError(result.error?.message || 'Failed to send reset code');
+        setError(result.error?.message || 'Failed to send reset link');
         setIsLoading(false);
       }
     } catch (err: any) {
@@ -71,13 +67,18 @@ const ForgotPassword: React.FC = () => {
 
         <AuthCardHeader
           title="Reset Password"
-          subtitle="Enter your email to receive reset code"
+          subtitle="Enter your email to receive a secure password reset link."
         />
 
         <form onSubmit={handleEmailSubmit} className="space-y-6">
           {error && (
             <div className="text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm">
               {error}
+            </div>
+          )}
+          {success && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-700" role="status">
+              {success}
             </div>
           )}
 
@@ -105,7 +106,7 @@ const ForgotPassword: React.FC = () => {
             className="auth-submit-btn-primary"
           >
             {isLoading ? <Loader2 className="inline animate-spin mr-2" size={18} /> : ''}
-            Send Reset Code
+            Send Reset Link
           </button>
 
           <div className="text-center text-sm">
@@ -114,7 +115,7 @@ const ForgotPassword: React.FC = () => {
             </Link>
           </div>
           <p className="text-xs text-gray-500 text-center">
-            We only send transactional emails. Check spam if the message is delayed.
+            Check your inbox and spam folder for the secure reset link.
           </p>
         </form>
       </div>

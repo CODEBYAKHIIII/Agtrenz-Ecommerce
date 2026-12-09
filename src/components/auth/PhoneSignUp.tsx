@@ -5,6 +5,7 @@ import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
 import { PHONE_DIAL_CODES } from './PhoneSignIn';
 import { normalizeFullName, validateFullName, validatePhone } from '../../utils/validation';
+import { useAuth } from '../../contexts/AuthContext';
 
 const SIGNUP_DATA_KEY = 'buyerPhoneSignupData';
 const PHONE_SIGNUP_PATH = '/buyer-signup-via-phone';
@@ -17,12 +18,14 @@ interface PhoneSignupDetails {
 
 export const BuyerPhoneSignUp: React.FC = () => {
   const navigate = useNavigate();
+  const { sendPhoneCode } = useAuth();
   const [countryCode, setCountryCode] = useState('');
   const [mobile, setMobile] = useState('');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleCreateAccount = (event: React.FormEvent) => {
+  const handleCreateAccount = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
 
@@ -51,8 +54,17 @@ export const BuyerPhoneSignUp: React.FC = () => {
     }
 
     const details: PhoneSignupDetails = { fullName: normalizedFullName, phone };
+    setLoading(true);
+    const result = await sendPhoneCode(phone);
+    if (!result.success) {
+      setError(result.error?.message || 'Could not send a verification code.');
+      setLoading(false);
+      return;
+    }
+
     sessionStorage.setItem(SIGNUP_DATA_KEY, JSON.stringify(details));
     navigate(PHONE_SIGNUP_OTP_PATH);
+    setLoading(false);
   };
 
   return (
@@ -132,11 +144,12 @@ export const BuyerPhoneSignUp: React.FC = () => {
               </div>
             </div>
           </div>
-          <button type="submit" className="auth-submit-btn-primary">
-            Create account
+          <div id="firebase-phone-recaptcha" />
+          <button type="submit" disabled={loading} className="auth-submit-btn-primary">
+            {loading ? 'Sending code...' : 'Create account'}
           </button>
           <p className="text-center text-xs text-slate-500">
-            SMS verification and account creation will be enabled when authentication is integrated.
+            We’ll text a verification code to confirm your number and create your buyer account.
           </p>
         </form>
         <div className="mt-4 text-center text-xs text-slate-600">
@@ -150,10 +163,12 @@ export const BuyerPhoneSignUp: React.FC = () => {
 
 export const BuyerPhoneSignUpOtp: React.FC = () => {
   const navigate = useNavigate();
+  const { sendPhoneCode, verifyPhoneCode } = useAuth();
   const [details, setDetails] = useState<PhoneSignupDetails | null>(null);
   const [otp, setOtp] = useState('');
   const [secondsRemaining, setSecondsRemaining] = useState(60);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const storedDetails = sessionStorage.getItem(SIGNUP_DATA_KEY);
@@ -184,18 +199,38 @@ export const BuyerPhoneSignUpOtp: React.FC = () => {
     ? `${details.phone.slice(0, Math.max(0, details.phone.length - 4)).replace(/\d(?=\d{2})/g, '•')}${details.phone.slice(-4)}`
     : '';
 
-  const handleVerify = (event: React.FormEvent) => {
+  const handleVerify = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     if (!/^\d{6}$/.test(otp)) {
       setError('Enter the 6-digit verification code.');
       return;
     }
-    setError('Account verification is unavailable until authentication is integrated. No account was created.');
+
+    setLoading(true);
+    const result = await verifyPhoneCode(otp, { fullName: details?.fullName, allowCreate: true });
+    if (!result.success) {
+      setError(result.error?.message || 'Could not verify the code.');
+      setLoading(false);
+      return;
+    }
+    sessionStorage.removeItem(SIGNUP_DATA_KEY);
+    navigate('/', { replace: true });
   };
 
-  const handleResend = () => {
-    setError('SMS delivery is unavailable until authentication is integrated. No code was sent.');
+  const handleResend = async () => {
+    if (!details || loading) return;
+    setError('');
+    setLoading(true);
+    const result = await sendPhoneCode(details.phone);
+    if (!result.success) {
+      setError(result.error?.message || 'Could not resend the verification code.');
+      setLoading(false);
+      return;
+    }
+    setOtp('');
+    setSecondsRemaining(60);
+    setLoading(false);
   };
 
   return (
@@ -211,12 +246,12 @@ export const BuyerPhoneSignUpOtp: React.FC = () => {
         </button>
         <AuthCardHeader
           title="Verify your mobile number"
-          subtitle={maskedPhone ? `Enter the 6-digit code for ${maskedPhone}.` : 'Enter your 6-digit verification code.'}
+          subtitle={maskedPhone ? `Enter the 6-digit code sent to ${maskedPhone}.` : 'Enter your 6-digit verification code.'}
         />
         <form className="space-y-4" onSubmit={handleVerify} noValidate>
-          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>SMS and account creation are pending authentication integration. No code was sent.</span>
+          <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800" role="status">
+            <Phone className="h-4 w-4 shrink-0" />
+            <span>We sent a verification code to {maskedPhone}.</span>
           </div>
           {error && (
             <div className="auth-alert auth-alert--error" role="alert">
@@ -241,8 +276,9 @@ export const BuyerPhoneSignUpOtp: React.FC = () => {
               aria-label="6-digit verification code"
             />
           </div>
-          <button type="submit" className="auth-submit-btn-primary">
-            Verify and create account
+          <div id="firebase-phone-recaptcha" />
+          <button type="submit" disabled={loading || !details} className="auth-submit-btn-primary">
+            {loading ? 'Verifying...' : 'Verify and create account'}
           </button>
           <div className="text-center text-sm text-slate-500">
             {secondsRemaining > 0 ? (

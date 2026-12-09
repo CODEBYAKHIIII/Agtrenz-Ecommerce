@@ -4,7 +4,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { backend } from '../../lib/backendUnavailable';
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff, Globe, ChevronDown, ArrowLeft, Phone } from 'lucide-react';
 import { validateEmail, validatePassword, validateFullName, normalizeFullName } from '../../utils/validation';
-import { AuthToast } from '../common/AuthToast';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
 
@@ -33,34 +32,7 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
   const [passwordErrors, setPasswordErrors] = useState<string[]>([]);
   const { signUp } = useAuth();
   const navigate = useNavigate();
-  const otpPurpose = role === 'seller' ? 'seller-signup' : 'signup';
-  const otpPath = role === 'seller' ? '/seller/otp-verification' : '/otp-verification';
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const goToOtp = (targetEmail: string, opts?: { fullName?: string; countryId?: string }) => {
-    sessionStorage.setItem('signupEmail', targetEmail);
-    if (opts?.countryId) {
-      sessionStorage.setItem('signupCountryId', opts.countryId);
-    }
-    if (opts?.fullName) {
-      sessionStorage.setItem('signupFullName', opts.fullName);
-    }
-    sessionStorage.setItem(
-      'otpContext',
-      JSON.stringify({ email: targetEmail, purpose: otpPurpose, role })
-    );
-    setLoading(false);
-    navigate(otpPath, {
-      state: {
-        email: targetEmail,
-        purpose: otpPurpose,
-        role: role,
-        notice: 'OTP sent successfully. Please check your inbox and spam folder.'
-      }
-    });
-  };
-
-  // Load countries from Supabase
   useEffect(() => {
     const loadCountries = async () => {
       try {
@@ -74,24 +46,23 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
           console.error('Failed to load countries:', fetchErr?.message);
           setCountries([]);
         } else {
-          const mapped: Country[] = data.map((c: any) => ({
-            id: c.id,
-            countryName: c.country_name,
-            shortCode: c.short_code,
-            currency: c.currency_code,
-            dialCode: c.dialing_code,
-          }));
-          setCountries(mapped);
+          setCountries(data.map((country: any) => ({
+            id: country.id,
+            countryName: country.country_name,
+            shortCode: country.short_code,
+            currency: country.currency_code,
+            dialCode: country.dialing_code,
+          })));
         }
-      } catch (err) {
-        console.error('Error loading countries:', err);
+      } catch (loadError) {
+        console.error('Error loading countries:', loadError);
         setCountries([]);
       }
     };
-    loadCountries();
+    void loadCountries();
   }, []);
 
-  const selectedCountry = countries.find((c) => c.id === countryId);
+  const selectedCountry = countries.find((country) => country.id === countryId);
 
   const handlePasswordChange = (value: string) => {
     setPassword(value);
@@ -134,7 +105,7 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
       return;
     }
 
-    if (!countryId) {
+    if (countries.length > 0 && !countryId) {
       setError('Please select your country');
       return;
     }
@@ -153,11 +124,11 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
       );
 
       if (result.success) {
-        setToast({ type: 'success', message: 'Verification code sent. Check your inbox and spam folder.' });
-        goToOtp(normalizedEmail, {
-          fullName: normalizedFullName,
-          countryId: countryId || undefined,
+        navigate('/login', {
+          replace: true,
+          state: { message: 'Verification link sent. Check your inbox and verify your email before signing in.' },
         });
+        setLoading(false);
       } else {
         const msg = result.error?.message || 'Failed to sign up';
         const lowered = msg.toLowerCase();
@@ -183,7 +154,6 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
     <>
 
       <BuyerAuthLayout pageTitle="Create account">
-      {toast && <AuthToast type={toast.type} message={toast.message} />}
       <div className="auth-card auth-card--buyer">
         <Link
           to="/"
@@ -211,7 +181,7 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
                   <select
                     id="country"
                     value={countryId}
-                    onChange={(e) => setCountryId(e.target.value)}
+                    onChange={(event) => setCountryId(event.target.value)}
                     className="auth-select"
                   >
                     <option value="">Select your country</option>
@@ -317,10 +287,10 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
             <div>
               <button
                 type="submit"
-                disabled={loading || passwordErrors.length > 0 || !fullName || !email || !password || !countryId}
+                disabled={loading || passwordErrors.length > 0 || !fullName || !email || !password || (countries.length > 0 && !countryId)}
                 className="auth-submit-btn-primary disabled:opacity-50"
               >
-                {loading ? 'Sending OTP...' : 'Create account'}
+                {loading ? 'Sending verification link...' : 'Create account'}
               </button>
             </div>
 

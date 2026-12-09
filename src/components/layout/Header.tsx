@@ -11,6 +11,7 @@ import { backend } from '../../lib/backendUnavailable';
 import logger from '../../utils/logger';
 import { useAppNavigation } from '../../App';
 import { BrandLogo } from '../common/BrandLogo';
+import { sellerAppUrl } from '../../utils/sellerAppUrl';
 
 export interface HeaderDetectedLocation {
   city: ResolvedLocation['city'];
@@ -340,12 +341,12 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Become a Seller Button */}
-            <Link
-              to="/seller"
+            <a
+              href={sellerAppUrl('/seller')}
               className="text-sm font-medium text-white hover:text-white/80 transition-colors duration-200 whitespace-nowrap"
             >
               Become a Seller
-            </Link>
+            </a>
 
             {/* Wishlist */}
             <button
@@ -718,15 +719,15 @@ export const Header: React.FC<HeaderProps> = ({
             )}
 
             <div className="mobile-menu-links">
-              <Link
-                to="/seller"
+              <a
+                href={sellerAppUrl('/seller')}
                 className="mobile-menu-link-row"
                 onClick={() => setShowMobileMenu(false)}
               >
                 <Store className="h-4 w-4 shrink-0 text-white" />
                 <span className="flex-1">Become a Seller</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
-              </Link>
+              </a>
               <Link
                 to="/contact"
                 className="mobile-menu-link-row"

@@ -11,6 +11,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { OfflineScreen, useOnlineStatus } from './components/OfflineScreen';
 import { BzeadHomePage } from './pages/BzeadHomePage';
 import { FloatingCartShortcut } from './components/layout/FloatingCartShortcut';
+import { buyerAppUrl, isSellerPortalHost, sellerAppUrl } from './utils/sellerAppUrl';
 
 // ── Navigation loading context ─────────────────────────────────────────
 // Exposes startNavigation (wraps navigate in startTransition) so React 19
@@ -92,7 +93,6 @@ const SellerDashboardWrapper = lazyRetry(() => import('./pages/seller/SellerDash
 const SellerLanding = lazyRetry(() => import('./pages/seller/SellerLanding').then(m => ({ default: m.SellerLanding })));
 const SellerSignup = lazyRetry(() => import('./pages/seller/SellerSignup'));
 const SellerLogin = lazyRetry(() => import('./pages/seller/SellerLogin'));
-const SellerForgotPassword = lazyRetry(() => import('./pages/seller/SellerForgotPassword'));
 const SellerProductListingWrapper = lazyRetry(() => import('./pages/seller/SellerProductListingWrapper'));
 const SellerOrderManagementWrapper = lazyRetry(() => import('./pages/seller/SellerOrderManagementWrapper'));
 const SellerWalletWrapper = lazyRetry(() => import('./pages/seller/SellerWalletWrapper'));
@@ -143,6 +143,7 @@ const About = lazyRetry(() => import('./pages/About'));
 const Contact = lazyRetry(() => import('./pages/Contact'));
 const OTPVerification = lazyRetry(() => import('./pages/OTPVerification'));
 const NewPassword = lazyRetry(() => import('./pages/NewPassword'));
+const AuthAction = lazyRetry(() => import('./pages/AuthAction'));
 const NotFound = lazyRetry(() => import('./pages/NotFound'));
 
 // ── Page loading fallback ─────────────────────────────────────────────
@@ -189,12 +190,36 @@ const RootEntry: React.FC = () => {
   const location = useLocation();
   const productRef = new URLSearchParams(location.search).get('product')?.trim();
 
+  if (isSellerPortalHost()) return <SellerLanding />;
+
   if (productRef) {
     return <Navigate to={`/products/${encodeURIComponent(productRef)}`} replace />;
   }
 
   return <BzeadHomePage />;
 };
+
+const ExternalRedirect: React.FC<{ href: string }> = ({ href }) => {
+  useEffect(() => {
+    window.location.replace(href);
+  }, [href]);
+  return <PageLoader />;
+};
+
+const SellerPasswordNotice: React.FC = () => (
+  <div className="seller-auth-shell">
+    <div className="auth-card text-center">
+      <h1 className="mb-3 text-xl font-semibold">Password assistance</h1>
+      <p className="mb-6 text-sm text-gray-600">
+        Seller and administrator password changes must be handled through the authorized backend process.
+        Contact your system administrator for assistance.
+      </p>
+      <a href="/login" className="auth-submit-btn-blue inline-flex items-center justify-center">
+        Back to sign in
+      </a>
+    </div>
+  </div>
+);
 
 // ═══════════════════════════════════════════════════════════════════════
 // RouteGuard — strict role-based access control
@@ -231,6 +256,7 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     // Password reset creates a session mid-flow (via verifyOtp), so these
     // must remain accessible even when the user briefly has a role.
     const authFlowPages = [
+      '/auth/action',
       '/otp-verification', '/seller/otp-verification',
       '/new-password', '/seller/new-password',
       '/forgot-password', '/seller/forgot-password',
@@ -249,11 +275,14 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       publicPrefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
     const userAuthPages = [
-      '/login', '/signup',
+      ...(!isSellerPortalHost() ? ['/login', '/signup'] : []),
       '/buyer-signin-via-phone', '/buyer-signin-via-phone/otp',
       '/buyer-signup-via-phone', '/buyer-signup-via-phone/otp',
     ];
-    const sellerAuthPages = ['/seller/login', '/seller/signup'];
+    const sellerAuthPages = [
+      ...(isSellerPortalHost() ? ['/login', '/signup'] : []),
+      '/seller/login', '/seller/signup',
+    ];
     const isUserAuthPage = userAuthPages.includes(path);
     const isSellerAuthPage = sellerAuthPages.includes(path);
 
@@ -452,15 +481,38 @@ function App() {
                   <Route path="/contact" element={<Contact />} />
 
                   {/* User Routes */}
-                  <Route path="/login" element={<Login role="user" />} />
-                  <Route path="/signup" element={<Signup role="user" />} />
-                  <Route path="/buyer-signin-via-phone" element={<BuyerPhoneSignIn />} />
-                  <Route path="/buyer-signin-via-phone/otp" element={<BuyerPhoneSignInOtp />} />
-                  <Route path="/buyer-signup-via-phone" element={<BuyerPhoneSignUp />} />
-                  <Route path="/buyer-signup-via-phone/otp" element={<BuyerPhoneSignUpOtp />} />
+                  <Route
+                    path="/login"
+                    element={isSellerPortalHost()
+                      ? <SellerAuthRouteGuard><SellerLogin /></SellerAuthRouteGuard>
+                      : <Login role="user" />}
+                  />
+                  <Route
+                    path="/signup"
+                    element={isSellerPortalHost()
+                      ? <SellerAuthRouteGuard><SellerSignup /></SellerAuthRouteGuard>
+                      : <Signup role="user" />}
+                  />
+                  <Route path="/buyer-signin-via-phone" element={isSellerPortalHost()
+                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signin-via-phone')} />
+                    : <BuyerPhoneSignIn />}
+                  />
+                  <Route path="/buyer-signin-via-phone/otp" element={isSellerPortalHost()
+                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signin-via-phone/otp')} />
+                    : <BuyerPhoneSignInOtp />}
+                  />
+                  <Route path="/buyer-signup-via-phone" element={isSellerPortalHost()
+                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signup-via-phone')} />
+                    : <BuyerPhoneSignUp />}
+                  />
+                  <Route path="/buyer-signup-via-phone/otp" element={isSellerPortalHost()
+                    ? <ExternalRedirect href={buyerAppUrl('/buyer-signup-via-phone/otp')} />
+                    : <BuyerPhoneSignUpOtp />}
+                  />
+                  <Route path="/auth/action" element={<AuthAction />} />
                   <Route path="/otp-verification" element={<OTPVerification />} />
-                  <Route path="/new-password" element={<NewPassword />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/new-password" element={isSellerPortalHost() ? <SellerPasswordNotice /> : <NewPassword />} />
+                  <Route path="/forgot-password" element={isSellerPortalHost() ? <SellerPasswordNotice /> : <ForgotPassword />} />
                   <Route path="/orders" element={<MyOrders />} />
                   <Route path="/orders/:orderId" element={<OrderDetails />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
@@ -481,29 +533,26 @@ function App() {
                   <Route path="/seller" element={<SellerLanding />} />
                   <Route
                     path="/seller/login"
-                    element={
-                      <SellerAuthRouteGuard>
-                        <SellerLogin />
-                      </SellerAuthRouteGuard>
-                    }
+                    element={isSellerPortalHost()
+                      ? <Navigate to="/login" replace />
+                      : <ExternalRedirect href={sellerAppUrl('/login')} />}
                   />
                   <Route
                     path="/seller/signup"
-                    element={
-                      <SellerAuthRouteGuard>
-                        <SellerSignup />
-                      </SellerAuthRouteGuard>
-                    }
+                    element={isSellerPortalHost()
+                      ? <Navigate to="/signup" replace />
+                      : <ExternalRedirect href={sellerAppUrl('/signup')} />}
                   />
                   <Route path="/seller/otp-verification" element={<OTPVerification />} />
-                  <Route path="/seller/new-password" element={<NewPassword />} />
+                  <Route path="/seller/new-password" element={isSellerPortalHost()
+                    ? <Navigate to="/new-password" replace />
+                    : <ExternalRedirect href={sellerAppUrl('/new-password')} />}
+                  />
                   <Route
                     path="/seller/forgot-password"
-                    element={
-                      <SellerAuthRouteGuard>
-                        <SellerForgotPassword />
-                      </SellerAuthRouteGuard>
-                    }
+                    element={isSellerPortalHost()
+                      ? <Navigate to="/forgot-password" replace />
+                      : <ExternalRedirect href={sellerAppUrl('/forgot-password')} />}
                   />
                   <Route path="/seller/analytics" element={<Navigate to="/seller/dashboard" replace />} />
                   <Route path="/seller/profile" element={<Navigate to="/seller/dashboard" replace />} />
@@ -520,8 +569,14 @@ function App() {
                   <Route path="/seller/tutorial" element={<SellerLayout><SellerTutorial /></SellerLayout>} />
                   <Route path="/seller/help" element={<SellerLayout><SellerHelp /></SellerLayout>} />
                   {/* Admin Routes — admin login only via seller login page */}
-                  <Route path="/admin/login" element={<Navigate to="/seller/login" replace />} />
-                  <Route path="/admin/signup" element={<Navigate to="/seller/login" replace />} />
+                  <Route path="/admin/login" element={isSellerPortalHost()
+                    ? <Navigate to="/login" replace />
+                    : <ExternalRedirect href={sellerAppUrl('/login')} />}
+                  />
+                  <Route path="/admin/signup" element={isSellerPortalHost()
+                    ? <Navigate to="/login" replace />
+                    : <ExternalRedirect href={sellerAppUrl('/login')} />}
+                  />
                   <Route path="/admin/dashboard" element={<Navigate to="/admin" replace />} />
 
                   {/* Admin Layout Routes */}

@@ -4,6 +4,7 @@ import { Eye, EyeOff, Lock, Mail, CheckCircle, AlertCircle, ArrowLeft, X } from 
 import { useAuth } from '../../contexts/AuthContext';
 import { validateEmail } from '../../utils/validation';
 import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
+import { buyerAppUrl } from '../../utils/sellerAppUrl';
 
 const SellerLogin: React.FC = () => {
   const { signIn, signOut, authRole } = useAuth();
@@ -114,7 +115,7 @@ const SellerLogin: React.FC = () => {
             </p>
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
-                href="/login"
+                href={buyerAppUrl('/login')}
                 className="w-full rounded-lg bg-blue-600 text-white py-2.5 text-sm font-semibold text-center hover:bg-blue-700 transition-colors"
               >
                 Go to Buyer Login
@@ -202,7 +203,7 @@ const SellerLogin: React.FC = () => {
             </div>
             <div className="flex justify-end">
               <Link
-                to="/seller/forgot-password"
+                to="/forgot-password"
                 className="text-xs font-semibold text-slate-500 hover:text-blue-700 transition-colors"
               >
                 Forgot password?
@@ -221,7 +222,7 @@ const SellerLogin: React.FC = () => {
 
         <div className="text-center mt-4 text-xs text-slate-600">
           New seller?{' '}
-          <Link to="/seller/signup" className="auth-footer-link">
+          <Link to="/signup" className="auth-footer-link">
             Create your store
           </Link>
         </div>

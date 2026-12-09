@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Loader2, ChevronLeft, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { validatePassword } from '../utils/validation';
@@ -9,23 +9,11 @@ import { AuthCardHeader } from '../components/auth/AuthCardHeader';
 const NewPassword: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { confirmPasswordReset } = useAuth();
-  const isBrowser = typeof window !== 'undefined';
-  const { email: stateEmail, otpCode: stateOtpCode, role: stateRole } = location.state || {};
-
-  const storedResetContext = useMemo(() => {
-    if (!isBrowser) return null;
-    try {
-      const raw = sessionStorage.getItem('resetContext');
-      return raw ? JSON.parse(raw) as { email?: string; otpCode?: string; role?: string } : null;
-    } catch {
-      return null;
-    }
-  }, [isBrowser]);
-
-  const email = stateEmail || storedResetContext?.email;
-  const otpCode = stateOtpCode || storedResetContext?.otpCode;
-  const role = stateRole || storedResetContext?.role || (location.pathname.includes('/seller') ? 'seller' : 'user');
+  const { confirmPasswordReset, verifyPasswordResetCode } = useAuth();
+  const [searchParams] = useSearchParams();
+  const resetCode = searchParams.get('oobCode') || '';
+  const [email, setEmail] = useState('');
+  const role = location.pathname.includes('/seller') ? 'seller' : 'user';
   const shellClass = location.pathname.includes('/seller') ? 'seller-auth-shell' : 'auth-page-shell';
 
   const [newPassword, setNewPassword] = useState('');
@@ -36,16 +24,36 @@ const NewPassword: React.FC = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [passwordErrors, setPasswordErrors] = useState<string[]>([]);
+  const [codeReady, setCodeReady] = useState(false);
 
-  // Redirect if no email or OTP code
   useEffect(() => {
-    if (!email || !otpCode) {
-      const redirectPath = role === 'seller' ? '/seller/forgot-password' : '/forgot-password';
-      navigate(redirectPath, { 
-        state: { error: 'Invalid session. Please start the password reset process again.' }
-      });
+    let active = true;
+    const validateCode = async () => {
+      if (!resetCode) {
+        navigate(role === 'seller' ? '/seller/forgot-password' : '/forgot-password', {
+          replace: true,
+          state: { error: 'This password reset link is invalid. Request a new one.' },
+        });
+        return;
+      }
+
+      const result = await verifyPasswordResetCode(resetCode);
+      if (!active) return;
+      if (!result.success || !result.email) {
+        navigate(role === 'seller' ? '/seller/forgot-password' : '/forgot-password', {
+          replace: true,
+          state: { error: result.error?.message || 'This password reset link is invalid or expired.' },
+        });
+        return;
+      }
+      setEmail(result.email);
+      setCodeReady(true);
     }
-  }, [email, otpCode, navigate, role]);
+    void validateCode();
+    return () => {
+      active = false;
+    };
+  }, [navigate, resetCode, role, verifyPasswordResetCode]);
 
   const handlePasswordChange = (value: string) => {
     setNewPassword(value);
@@ -60,7 +68,7 @@ const NewPassword: React.FC = () => {
     e.preventDefault();
     setError('');
 
-    if (!email || !otpCode) {
+    if (!email || !resetCode || !codeReady) {
       setError('Session expired. Please restart the reset process.');
       return;
     }
@@ -85,14 +93,10 @@ const NewPassword: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // Call confirmPasswordReset with email, OTP code, and new password
-      const result = await confirmPasswordReset(email, otpCode, newPassword);
+      const result = await confirmPasswordReset(email, resetCode, newPassword);
 
       if (result.success) {
         setSuccess(true);
-        if (isBrowser) {
-          sessionStorage.removeItem('resetContext');
-        }
         setTimeout(() => {
           // Redirect to appropriate login page based on role
           const loginPath = role === 'seller' ? '/seller/login' : '/login';
@@ -239,7 +243,7 @@ const NewPassword: React.FC = () => {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isLoading || passwordErrors.length > 0 || !newPassword || !confirmPassword}
+            disabled={!codeReady || isLoading || passwordErrors.length > 0 || !newPassword || !confirmPassword}
             className="auth-submit-btn-blue flex items-center justify-center gap-2 mt-6"
           >
             {isLoading && <Loader2 size={18} className="animate-spin" />}

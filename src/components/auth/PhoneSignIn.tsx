@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, ChevronLeft, Phone } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
 import { AuthCardHeader } from './AuthCardHeader';
+import { useAuth } from '../../contexts/AuthContext';
 import { validatePhone } from '../../utils/validation';
 
 const PHONE_STORAGE_KEY = 'buyerPhoneSignInNumber';
@@ -29,11 +30,13 @@ export const PHONE_DIAL_CODES = [
 
 export const BuyerPhoneSignIn: React.FC = () => {
   const navigate = useNavigate();
+  const { sendPhoneCode } = useAuth();
   const [dialCode, setDialCode] = useState('+44');
   const [mobile, setMobile] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleContinue = (event: React.FormEvent) => {
+  const handleContinue = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
 
@@ -54,8 +57,17 @@ export const BuyerPhoneSignIn: React.FC = () => {
       return;
     }
 
+    setLoading(true);
+    const result = await sendPhoneCode(fullNumber);
+    if (!result.success) {
+      setError(result.error?.message || 'Could not send a verification code.');
+      setLoading(false);
+      return;
+    }
+
     sessionStorage.setItem(PHONE_STORAGE_KEY, fullNumber);
     navigate(OTP_LOGIN_PATH);
+    setLoading(false);
   };
 
   return (
@@ -67,7 +79,7 @@ export const BuyerPhoneSignIn: React.FC = () => {
         </Link>
         <AuthCardHeader
           title="Sign in using Mobile number"
-          subtitle="Enter your number and we’ll send a one-time verification code."
+          subtitle="Enter your number and we’ll text you a one-time verification code."
         />
         <form className="space-y-4" onSubmit={handleContinue} noValidate>
           {error && (
@@ -117,12 +129,10 @@ export const BuyerPhoneSignIn: React.FC = () => {
               </div>
             </div>
           </div>
-          <button type="submit" className="auth-submit-btn-primary">
-            Next
+          <div id="firebase-phone-recaptcha" />
+          <button type="submit" disabled={loading} className="auth-submit-btn-primary">
+            {loading ? 'Sending code...' : 'Next'}
           </button>
-          <p className="text-center text-xs text-slate-500">
-            Phone verification is not connected in this UI-only build. No SMS will be sent.
-          </p>
         </form>
       </div>
     </BuyerAuthLayout>
@@ -131,10 +141,12 @@ export const BuyerPhoneSignIn: React.FC = () => {
 
 export const BuyerPhoneSignInOtp: React.FC = () => {
   const navigate = useNavigate();
+  const { sendPhoneCode, verifyPhoneCode } = useAuth();
   const [otp, setOtp] = useState('');
   const [secondsRemaining, setSecondsRemaining] = useState(60);
   const [error, setError] = useState('');
   const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const storedPhone = sessionStorage.getItem(PHONE_STORAGE_KEY) || '';
@@ -154,18 +166,38 @@ export const BuyerPhoneSignInOtp: React.FC = () => {
     ? `${phone.slice(0, Math.max(0, phone.length - 4)).replace(/\d(?=\d{2})/g, '•')}${phone.slice(-4)}`
     : '';
 
-  const handleVerify = (event: React.FormEvent) => {
+  const handleVerify = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     if (!/^\d{6}$/.test(otp)) {
       setError('Enter the 6-digit verification code.');
       return;
     }
-    setError('Phone verification is unavailable in this UI-only build. The code could not be verified.');
+
+    setLoading(true);
+    const result = await verifyPhoneCode(otp);
+    if (!result.success) {
+      setError(result.error?.message || 'Could not verify the code.');
+      setLoading(false);
+      return;
+    }
+    sessionStorage.removeItem(PHONE_STORAGE_KEY);
+    navigate('/', { replace: true });
   };
 
-  const handleResend = () => {
-    setError('Phone verification is unavailable in this UI-only build. No SMS was sent.');
+  const handleResend = async () => {
+    if (!phone || loading) return;
+    setError('');
+    setLoading(true);
+    const result = await sendPhoneCode(phone);
+    if (!result.success) {
+      setError(result.error?.message || 'Could not resend the verification code.');
+      setLoading(false);
+      return;
+    }
+    setOtp('');
+    setSecondsRemaining(60);
+    setLoading(false);
   };
 
   return (
@@ -184,9 +216,9 @@ export const BuyerPhoneSignInOtp: React.FC = () => {
           subtitle={maskedPhone ? `Enter the 6-digit code for ${maskedPhone}.` : 'Enter your 6-digit verification code.'}
         />
         <form className="space-y-4" onSubmit={handleVerify} noValidate>
-          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>SMS delivery is not connected in this UI-only build. No code was sent.</span>
+          <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800" role="status">
+            <Phone className="h-4 w-4 shrink-0" />
+            <span>We sent a verification code to {maskedPhone}.</span>
           </div>
           {error && (
             <div className="auth-alert auth-alert--error" role="alert">
@@ -211,8 +243,9 @@ export const BuyerPhoneSignInOtp: React.FC = () => {
               aria-label="6-digit verification code"
             />
           </div>
-          <button type="submit" className="auth-submit-btn-primary">
-            Verify and sign in
+          <div id="firebase-phone-recaptcha" />
+          <button type="submit" disabled={loading} className="auth-submit-btn-primary">
+            {loading ? 'Verifying...' : 'Verify and sign in'}
           </button>
           <div className="text-center text-sm text-slate-500">
             {secondsRemaining > 0 ? (

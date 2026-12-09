@@ -5,6 +5,7 @@ import { Mail, Lock, AlertCircle, CheckCircle, X, Eye, EyeOff, ArrowLeft, Phone 
 import { validateEmail } from '../../utils/validation';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
+import { sellerAppUrl } from '../../utils/sellerAppUrl';
 interface LoginProps {
   role?: 'user';
 }
@@ -125,12 +126,12 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
               If you intend to shop on our platform, you will need to register for a Buyer account.
             </p>
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Link
-                to="/seller/login"
+              <a
+                href={sellerAppUrl('/login')}
                 className="w-full rounded-lg bg-blue-600 text-white py-2.5 text-sm font-semibold text-center hover:bg-blue-700 transition-colors"
               >
                 Go to Seller Login
-              </Link>
+              </a>
               <button
                 onClick={() => setWrongRolePopup(null)}
                 className="w-full rounded-lg border border-gray-300 text-gray-700 py-2.5 text-sm font-semibold hover:bg-gray-50 transition-colors"

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Facebook, Instagram, Mail, Phone, MapPin, Loader2 } from 'lucide-react';
 import { COMPANY_ADDRESS_LINES } from '../../constants/companyContact';
 import { BrandLogo } from '../common/BrandLogo';
+import { sellerAppUrl } from '../../utils/sellerAppUrl';
 
 export const Footer: React.FC = () => {
   const navigate = useNavigate();
@@ -92,9 +93,9 @@ export const Footer: React.FC = () => {
             <h4 className="text-white font-bold tracking-wide mb-4">Business</h4>
             <ul className="space-y-2">
               <li>
-                <Link to="/seller/signup" className="text-white/90 hover:text-white hover:underline transition-colors text-sm">
+                <a href={sellerAppUrl('/seller/signup')} className="text-white/90 hover:text-white hover:underline transition-colors text-sm">
                   Become a Seller
-                </Link>
+                </a>
               </li>
 
               <li>
