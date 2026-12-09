@@ -18,6 +18,7 @@ import {
 import NotificationBell from '../../components/common/NotificationBell';
 import { logger } from '../../utils/logger';
 import { getSellerKYCStatus } from '../../lib/kycService';
+import { BrandLogo } from '../../components/common/BrandLogo';
 
 /* ─── types ─── */
 
@@ -241,9 +242,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
               <Menu size={20} />
             </button>
             <div className="flex-1 flex items-center justify-center">
-              <span className="font-display text-xl font-bold tracking-wider text-white select-none">
-                AG<span className="text-[#34D399]">TRENZ</span>
-              </span>
+              <BrandLogo className="h-9 w-28 object-contain" />
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
               <div className="hidden sm:flex flex-col text-right text-xs leading-tight">

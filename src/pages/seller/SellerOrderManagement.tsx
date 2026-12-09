@@ -84,7 +84,7 @@ const nextStatusByAction: Record<'accept' | 'pack' | 'transit' | 'outForDelivery
   reject: 'cancelled',
 };
 
-const DEFAULT_ORDER_ITEM_IMAGE = '/images/logo/logo.png';
+const DEFAULT_ORDER_ITEM_IMAGE = '/logo.png';
 
 const resolveOrderItemImage = (item: any): string => {
   if (!item || typeof item !== 'object') return DEFAULT_ORDER_ITEM_IMAGE;

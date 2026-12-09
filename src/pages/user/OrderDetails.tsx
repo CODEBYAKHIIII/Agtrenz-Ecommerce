@@ -279,7 +279,7 @@ export const OrderDetails: React.FC = () => {
                 quantity: item.quantity,
                 price: resolveCustomerUnitPrice(item),
                 currency: item.currency || d.currency || 'INR',
-                image: item.image || item.product_image || '/images/logo/logo.png',
+                image: item.image || item.product_image || '/logo.png',
                 sellerId: item.seller_id || undefined,
                 selectedSize: item.variant_info?.size || item.variantInfo?.size || undefined,
                 selectedColor: item.variant_info?.color || item.variantInfo?.color || undefined,

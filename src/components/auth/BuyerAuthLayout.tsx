@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface BuyerAuthLayoutProps {
   pageTitle: string;
@@ -12,10 +13,8 @@ export const BuyerAuthLayout: React.FC<BuyerAuthLayoutProps> = ({ pageTitle, chi
 
   >
     <header className="buyer-auth-nav">
-      <Link to="/" aria-label="AGTRENZ home" className="inline-flex items-center">
-        <span className="font-display text-2xl font-bold tracking-wider text-slate-900">
-          AG<span className="text-[#0F766E]">TRENZ</span>
-        </span>
+      <Link to="/" aria-label="Bzead home" className="inline-flex items-center">
+        <BrandLogo className="h-10 w-32 object-contain" />
       </Link>
     </header>
     <main

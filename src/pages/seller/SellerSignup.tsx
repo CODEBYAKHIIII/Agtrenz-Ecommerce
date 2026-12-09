@@ -17,7 +17,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { backend } from '../../lib/backendUnavailable';
-import { validateEmail, validatePassword, validateFullName, validatePhone } from '../../utils/validation';
+import { validateEmail, validatePassword, validateFullName, validatePhone, normalizeFullName } from '../../utils/validation';
 import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
 
 interface DBCountry { id: string; country_name: string; short_code: string; currency_code: string; dialing_code: string; is_active?: boolean; }
@@ -155,7 +155,7 @@ const SellerSignup: React.FC = () => {
     setError('');
 
     const normalizedEmail = formData.email.trim().toLowerCase();
-    const normalizedFullName = formData.fullName.trim();
+    const normalizedFullName = normalizeFullName(formData.fullName);
     const sanitizedMobile = formData.mobile.replace(/\D/g, '');
 
     // Validate password

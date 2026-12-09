@@ -28,7 +28,7 @@ const CategoryItem: React.FC<{ category: CategoryItem; isMore?: boolean }> = ({
       {/* Circle - responsive crisp white frame */}
       <div className="w-[68px] h-[68px] sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-white border border-white/80 shadow-sm overflow-hidden flex items-center justify-center transition-all duration-200 group-hover:-translate-y-1 group-hover:border-[#ECFCCB] group-hover:shadow-md">
         {isMore ? (
-          <MoreHorizontal size={32} className="text-[#4B5563] group-hover:text-[#539d35] transition-colors" strokeWidth={2} />
+          <MoreHorizontal size={32} className="text-[#4B5563] group-hover:text-[#0c3976] transition-colors" strokeWidth={2} />
         ) : category.image_url && !imgError ? (
           <img
             src={category.image_url}
@@ -50,56 +50,23 @@ const CategoryItem: React.FC<{ category: CategoryItem; isMore?: boolean }> = ({
   );
 };
 
-const imageMap: { [key: string]: string } = {
-  'Electronics': '/images/ELECTRONICS.png',
-  'Fashion': '/images/FASHION.png',
-  'Beauty & Health': '/images/BEAUTY_AND_PERSONAL_CARE.png',
-  'Beauty & Personal Care': '/images/BEAUTY_AND_PERSONAL_CARE.png',
-  'Home & Garden': '/images/HOME_AND_GARDEN.png',
-  'Grocery': '/images/GROCERY.png',
-  'Grocery & Gourmet Food': '/images/GROCERY_AND_GOURMET_FOOD.png',
-  'Grocery & Gourmet': '/images/GROCERY_AND_GOURMET_FOOD.png',
-  'Health, Household & Baby Care': '/images/HEALTH_HOUSEHOLD_AND_BABY_CARE.png',
-  'Health, Household & Baby': '/images/HEALTH_HOUSEHOLD_AND_BABY_CARE.png',
-  'Sports & Outdoors': '/images/SPORTS_AND_OUTDOORS.png',
-  'Sports, Fitness & Outdoors': '/images/SPORTS_AND_OUTDOORS.png',
-  'Books': '/images/BOOKS.png',
-  'Books & Media': '/images/BOOKS.png',
-  'Toys, Games & Baby Products': '/images/TOYS_GAMES_AND_BABY_PRODUCTS.png',
-  'Toys & Baby': '/images/TOYS_GAMES_AND_BABY_PRODUCTS.png',
-  'Automotive & Industrial': '/images/AUTOMOTIVE_AND_INDUSTRIAL.png',
-  'Automotive': '/images/AUTOMOTIVE_AND_INDUSTRIAL.png',
-  'Jewellery & Luxury': '/images/JEWELLERY_AND_LUXURY.png',
-  'Medical Equipment & Supplies': '/images/MEDICAL_EQUIPMENT_AND_SUPPLIES.png',
-  'Safety & PPE': '/images/SAFETY_AND_PPE.png',
-  'Software & Digital Products': '/images/SOFTWARE_AND_DIGITAL_PRODUCTS.png',
-  'Industrial & Lab Supplies': '/images/INDUSTRIAL_AND_LAB_SUPPLIES.png',
-  'Office Supplies & Stationery': '/images/OFFICE_SUPPLIES_AND_STATIONERY.png',
-  'Gifts & Celebrations': '/images/GIFTS_AND_CELEBRATIONS.png',
-  'Combo Offers': '/images/COMBO_OFFERS.png',
-  'Home Appliances': '/images/HOME_APPLIANCES.png',
-  'Musical Instruments': '/images/MUSICAL_INSTRUMENTS.png',
-  'Garden & Outdoor Living': '/images/GARDEN_AND_OUTDOOR_LIVING.png',
-  'Travel & Luggage': '/images/TRAVEL_AND_LUGGAGE.png',
-};
-
 const FALLBACK_CATEGORIES: CategoryItem[] = [
-  { id: 'electronics', name: 'Electronics', image_url: '/images/ELECTRONICS.png' },
-  { id: 'fashion', name: 'Fashion', image_url: '/images/FASHION.png' },
-  { id: 'beauty-personal-care', name: 'Beauty & Personal Care', image_url: '/images/BEAUTY_AND_PERSONAL_CARE.png' },
-  { id: 'home-garden', name: 'Home & Garden', image_url: '/images/HOME_AND_GARDEN.png' },
-  { id: 'grocery-gourmet', name: 'Grocery & Gourmet', image_url: '/images/GROCERY_AND_GOURMET_FOOD.png' },
-  { id: 'health-household-baby', name: 'Health, Household & Baby', image_url: '/images/HEALTH_HOUSEHOLD_AND_BABY_CARE.png' },
-  { id: 'sports-outdoors', name: 'Sports & Outdoors', image_url: '/images/SPORTS_AND_OUTDOORS.png' },
-  { id: 'books', name: 'Books', image_url: '/images/BOOKS.png' },
-  { id: 'toys-baby', name: 'Toys & Baby', image_url: '/images/TOYS_GAMES_AND_BABY_PRODUCTS.png' },
-  { id: 'automotive-industrial', name: 'Automotive & Industrial', image_url: '/images/AUTOMOTIVE_AND_INDUSTRIAL.png' },
-  { id: 'jewellery-luxury', name: 'Jewellery & Luxury', image_url: '/images/JEWELLERY_AND_LUXURY.png' },
-  { id: 'home-appliances', name: 'Home Appliances', image_url: '/images/HOME_APPLIANCES.png' },
-  { id: 'musical-instruments', name: 'Musical Instruments', image_url: '/images/MUSICAL_INSTRUMENTS.png' },
-  { id: 'office-supplies', name: 'Office Supplies & Stationery', image_url: '/images/OFFICE_SUPPLIES_AND_STATIONERY.png' },
-  { id: 'gifts-celebrations', name: 'Gifts & Celebrations', image_url: '/images/GIFTS_AND_CELEBRATIONS.png' },
-  { id: 'travel-luggage', name: 'Travel & Luggage', image_url: '/images/TRAVEL_AND_LUGGAGE.png' },
+  { id: 'electronics', name: 'Electronics' },
+  { id: 'fashion', name: 'Fashion' },
+  { id: 'beauty-personal-care', name: 'Beauty & Personal Care' },
+  { id: 'home-garden', name: 'Home & Garden' },
+  { id: 'grocery-gourmet', name: 'Grocery & Gourmet' },
+  { id: 'health-household-baby', name: 'Health, Household & Baby' },
+  { id: 'sports-outdoors', name: 'Sports & Outdoors' },
+  { id: 'books', name: 'Books' },
+  { id: 'toys-baby', name: 'Toys & Baby' },
+  { id: 'automotive-industrial', name: 'Automotive & Industrial' },
+  { id: 'jewellery-luxury', name: 'Jewellery & Luxury' },
+  { id: 'home-appliances', name: 'Home Appliances' },
+  { id: 'musical-instruments', name: 'Musical Instruments' },
+  { id: 'office-supplies', name: 'Office Supplies & Stationery' },
+  { id: 'gifts-celebrations', name: 'Gifts & Celebrations' },
+  { id: 'travel-luggage', name: 'Travel & Luggage' },
 ];
 
 export const Categories: React.FC = () => {
@@ -112,7 +79,7 @@ export const Categories: React.FC = () => {
           data.map((c: any) => ({
             id: c.id,
             name: c.name,
-            image_url: imageMap[c.name] || c.image_url,
+            image_url: c.image_url,
           }))
         );
       } else {
@@ -125,7 +92,7 @@ export const Categories: React.FC = () => {
   const visible = categories.slice(0, 16);
 
   return (
-    <div className="bg-[#539d35] py-6">
+    <div className="bg-[#0c3976] py-6">
       <style>{`
         .category-grid {
           display: grid;

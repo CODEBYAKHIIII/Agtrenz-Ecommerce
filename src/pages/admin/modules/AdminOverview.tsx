@@ -8,6 +8,7 @@ import * as adminApiService from '../../../lib/adminService';
 import { useCurrency } from '../../../contexts/CurrencyContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { fetchExchangeRates, convertAmount } from '../../../utils/currency';
+import { BrandLogo } from '../../../components/common/BrandLogo';
 
 
 export const AdminOverview: React.FC = () => {
@@ -313,10 +314,10 @@ export const AdminOverview: React.FC = () => {
                   {metrics ? formatPrice(metrics.total_sales, 'INR') : formatPrice(0, 'INR')}
                 </p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg font-extrabold shrink-0">A</div>
+              <BrandLogo className="h-7 w-20 object-contain shrink-0" />
             </div>
             <div className="relative flex items-center justify-between mt-5 text-xs text-white/85">
-              <span>AGTRENZ &middot; Marketplace</span>
+              <BrandLogo className="h-5 w-16 object-contain" />
               <span>{new Date().toLocaleDateString([], { month: 'short', year: 'numeric' })}</span>
             </div>
           </div>
@@ -326,7 +327,7 @@ export const AdminOverview: React.FC = () => {
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Platform Snapshot</p>
               <span className="text-[11px] font-semibold bg-sky-100 text-[#1565d8] px-2.5 py-1 rounded-full">Live</span>
             </div>
-            <p className="text-base font-bold text-[#1565d8] mt-3">AGTRENZ Marketplace</p>
+            <BrandLogo className="mt-3 h-6 w-20 object-contain" />
             <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
               <span><span className="font-bold text-gray-700">{metrics?.total_sellers ?? 0}</span> active sellers</span>
               <span><span className="font-bold text-gray-700">{metrics?.total_products ?? 0}</span> products</span>

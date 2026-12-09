@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../common/BrandLogo';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -22,15 +23,10 @@ export function WelcomeBackBar({ isLoggedIn, displayName }: WelcomeBackBarProps)
       <div className="max-w-7xl mx-auto">
         {!isLoggedIn ? (
           <div className="flex items-center gap-3.5 rounded-xl border border-[#E2E6E4] bg-white px-4 py-3.5 sm:px-5 shadow-xs">
-            <div
-              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#111315] text-sm font-bold text-[#34D399] tracking-tight"
-              aria-hidden
-            >
-              AG
-            </div>
+            <BrandLogo className="h-8 w-24 flex-shrink-0 object-contain" />
             <div className="min-w-0 flex-1">
               <p className="text-sm text-gray-600">
-                Welcome to <span className="font-display font-bold text-[#111315]">AGTRENZ</span>
+                Welcome to <BrandLogo className="inline-block h-5 w-16 align-middle object-contain" />
               </p>
               <p className="mt-0.5 text-xs text-gray-500">Sign in for deals, orders &amp; more.</p>
             </div>

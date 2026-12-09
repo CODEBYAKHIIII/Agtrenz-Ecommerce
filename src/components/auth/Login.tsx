@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, AlertCircle, CheckCircle, X, Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, AlertCircle, CheckCircle, X, Eye, EyeOff, ArrowLeft, Phone } from 'lucide-react';
 import { validateEmail } from '../../utils/validation';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
@@ -220,6 +220,14 @@ export const Login: React.FC<LoginProps> = ({ role = 'user' }) => {
               </Link>
             </div>
           </div>
+
+          <Link
+            to="/buyer-signin-via-phone"
+            className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#0c3976]/20 bg-[#0c3976]/5 px-3 text-sm font-semibold text-[#0c3976] transition-colors hover:bg-[#0c3976]/10"
+          >
+            <Phone className="h-4 w-4" />
+            Sign in using Mobile number
+          </Link>
 
           <button
             type="submit"

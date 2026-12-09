@@ -13,6 +13,7 @@ import {
 import heroAtelierImg from '../../assets/images/seller_hero_atelier_1796771152202.jpg';
 import logisticsDispatchImg from '../../assets/images/seller_logistics_dispatch_1796771152551.jpg';
 import craftStudioImg from '../../assets/images/seller_craft_studio_1796771153107.jpg';
+import { BrandLogo } from '../../components/common/BrandLogo';
 
 interface EditorialMediaProps {
   src: string;
@@ -181,9 +182,9 @@ export const SellerLanding = () => {
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <Link
             to="/"
-            className="font-display text-xl font-bold tracking-tight text-neutral-950 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B] rounded-sm"
+            className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
           >
-            AGTRENZ
+            <BrandLogo className="h-10 w-32 object-contain" />
           </Link>
 
           <nav
@@ -806,8 +807,8 @@ export const SellerLanding = () => {
       <footer className="border-t border-neutral-200 bg-white py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
           <div className="flex items-center gap-3">
-            <Link to="/" className="font-display text-sm font-bold text-neutral-950">
-              AGTRENZ
+            <Link to="/" aria-label="Bzead home" className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]">
+              <BrandLogo className="h-7 w-20 object-contain" />
             </Link>
             <span aria-hidden="true">·</span>
             <span>© 2026 AGTRENZ. All rights reserved.</span>

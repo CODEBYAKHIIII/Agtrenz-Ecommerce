@@ -5,10 +5,9 @@
 @layer base {
   :root {
     --page-gradient: linear-gradient(135deg, #dbeafe 0%, #eff6ff 48%, #ffffff 100%);
-    /* Height of the global sticky <Header /> (h-16 = 4rem). Inner page-level
-       sticky bars (sort bar, order-total bar, page sub-headers) must use
-       `top: var(--bz-header-offset)` to stack directly below the global header. */
-    --bz-header-offset: 4rem;
+    /* Height of the global sticky <Header />. Inner page-level sticky bars
+       must use this offset to stack directly below it. */
+    --bz-header-offset: 45px;
   }
 
   html, body {
@@ -112,16 +111,17 @@
 
   .buyer-auth-page {
     min-height: 100dvh;
-    background: #fff;
-    color: #29272b;
+    background: #f3f6fb;
+    color: #17243a;
   }
 
   .buyer-auth-nav {
-    height: 60px;
+    height: 68px;
     display: flex;
     align-items: center;
-    padding: 0 34px;
-    background: #1f2b3d;
+    padding: 0 clamp(20px, 5vw, 72px);
+    background: #0c3976;
+    box-shadow: 0 4px 18px rgba(12, 57, 118, .14);
   }
 
   .buyer-auth-nav img {
@@ -131,18 +131,17 @@
   }
 
   .buyer-auth-main {
-    min-height: calc(100dvh - 60px);
+    min-height: calc(100dvh - 68px);
     display: grid;
-    grid-template-columns: minmax(0, 55%) minmax(420px, 45%);
+    grid-template-columns: minmax(0, 52%) minmax(420px, 48%);
   }
 
   .buyer-auth-intro {
     position: relative;
     overflow: hidden;
     padding: clamp(4rem, 10vh, 7rem) clamp(2.5rem, 8vw, 7rem);
-    background-color: #fff7f8;
-    background-image: radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .9) 0 2px, transparent 3px);
-    background-size: 14px 14px;
+    background: radial-gradient(circle at 82% 18%, rgba(126, 181, 255, .22), transparent 30%), linear-gradient(145deg, #0c3976, #092b5a);
+    color: #fff;
   }
 
   .buyer-auth-intro::after {
@@ -152,9 +151,9 @@
     height: 620px;
     right: -90px;
     top: -510px;
-    border: 1px solid rgba(222, 187, 195, .35);
+    border: 1px solid rgba(191, 219, 254, .22);
     border-radius: 48%;
-    box-shadow: 0 0 0 26px rgba(255, 255, 255, .3), 0 0 0 54px rgba(255, 255, 255, .25);
+    box-shadow: 0 0 0 26px rgba(191, 219, 254, .08), 0 0 0 54px rgba(191, 219, 254, .05);
   }
 
   .buyer-auth-intro-content {
@@ -171,12 +170,12 @@
     line-height: 1.22;
   }
 
-  .buyer-auth-intro h1 strong { color: #ea5369; }
+  .buyer-auth-intro h1 strong { color: #bfdbfe; }
 
   .buyer-auth-intro p {
     max-width: 500px;
     margin: 1.7rem 0 0;
-    color: #635f66;
+    color: rgba(255, 255, 255, .78);
     font-size: 1rem;
     line-height: 1.55;
   }
@@ -189,10 +188,10 @@
     height: 225px;
   }
 
-  .buyer-auth-box { position: absolute; bottom: 0; display: block; background: #e94e65; }
-  .buyer-auth-box--left { left: 16px; width: 69px; height: 50px; background: #db4059; }
+  .buyer-auth-box { position: absolute; bottom: 0; display: block; background: #70a9f3; }
+  .buyer-auth-box--left { left: 16px; width: 69px; height: 50px; background: #4a87d7; }
   .buyer-auth-box--center { left: 84px; width: 69px; height: 86px; }
-  .buyer-auth-box--right { right: 4px; width: 58px; height: 40px; background: #f097a3; }
+  .buyer-auth-box--right { right: 4px; width: 58px; height: 40px; background: #a7cbfb; }
   .buyer-auth-phone {
     position: absolute;
     left: 108px;
@@ -202,45 +201,67 @@
     height: 184px;
     border: 7px solid #3d4653;
     border-radius: 16px;
-    background: #fff;
+    background: #f8fbff;
     transform: rotate(-3deg);
   }
   .buyer-auth-phone::before { content: ''; position: absolute; left: 29px; top: 6px; width: 31px; height: 4px; border-radius: 5px; background: #3d4653; }
-  .buyer-auth-phone i { position: absolute; left: 23px; top: 45px; width: 46px; height: 65px; background: #ef566a; clip-path: polygon(32% 0, 68% 0, 80% 25%, 100% 100%, 0 100%, 20% 25%); }
+  .buyer-auth-phone i { position: absolute; left: 23px; top: 45px; width: 46px; height: 65px; background: #0c3976; clip-path: polygon(32% 0, 68% 0, 80% 25%, 100% 100%, 0 100%, 20% 25%); }
 
   .buyer-auth-form-side {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20px 30px;
-    background: #fff;
+    padding: 28px clamp(20px, 4vw, 56px);
+    background: #f3f6fb;
   }
 
   .buyer-auth-page-title {
     width: 100%;
-    padding: 20px 0;
-    border-bottom: 1px solid #edf0f5;
+    padding: 16px 0 22px;
+    border-bottom: 1px solid #dfe7f1;
     text-align: center;
-    font-size: 1.75rem;
+    color: #0c3976;
+    font-size: 1.65rem;
     font-weight: 700;
   }
 
   .buyer-auth-form-side .auth-card {
-    width: min(100%, 460px);
-    max-width: 460px;
-    margin: 36px auto;
-    padding: 23px 30px 30px;
-    border-color: #edf0f4;
-    border-radius: 8px;
-    box-shadow: 0 3px 14px rgba(33, 44, 63, .08);
+    width: min(100%, 480px);
+    max-width: 480px;
+    margin: 28px auto;
+    padding: 30px 32px 32px;
+    border-color: #e0e8f2;
+    border-radius: 18px;
+    box-shadow: 0 14px 40px rgba(25, 55, 96, .09);
   }
 
   .buyer-auth-form-side .auth-top-link { display: none; }
   .buyer-auth-form-side .auth-card-header { margin-bottom: 1.4rem; }
   .buyer-auth-form-side .auth-brand-mark { margin-bottom: .6rem; }
   .buyer-auth-form-side .auth-brand-logo { height: 2.7rem; }
-  .buyer-auth-form-side .auth-title { font-size: 1.35rem; }
+  .buyer-auth-form-side .auth-title { color: #0c3976; font-size: 1.45rem; }
   .buyer-auth-form-side .auth-subtitle { margin-top: .4rem; font-size: .8rem; }
+  .buyer-auth-form-side .auth-input,
+  .buyer-auth-form-side .auth-select {
+    height: 44px;
+    border-radius: 10px;
+    background: #fff;
+  }
+  .buyer-auth-form-side .auth-submit-btn-primary {
+    height: 44px;
+    border-radius: 10px;
+    background-image: linear-gradient(135deg, #0c3976, #1454a5);
+  }
+  .buyer-auth-form-side .auth-submit-btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(135deg, #092b5a, #0c3976);
+    box-shadow: 0 5px 16px rgba(12, 57, 118, .24);
+  }
+
+  @media (max-width: 899px) {
+    .buyer-auth-main { min-height: calc(100dvh - 68px); display: block; }
+    .buyer-auth-intro { display: none; }
+    .buyer-auth-form-side { min-height: calc(100dvh - 68px); justify-content: center; }
+  }
 
   @media (max-width: 767px) {
     .buyer-auth-nav { height: 56px; padding: 0 20px; }
@@ -249,7 +270,7 @@
     .buyer-auth-intro { display: none; }
     .buyer-auth-form-side { min-height: calc(100dvh - 56px); padding: 0 16px 24px; justify-content: center; }
     .buyer-auth-page-title { padding: 17px 0; font-size: 1.3rem; }
-    .buyer-auth-form-side .auth-card { width: 100%; margin: 24px auto 0; padding: 22px 20px; box-shadow: none; }
+    .buyer-auth-form-side .auth-card { width: 100%; margin: 24px auto 0; padding: 22px 20px; box-shadow: 0 8px 26px rgba(25, 55, 96, .07); }
     .buyer-auth-form-side .auth-top-link { display: inline-flex; }
   }
 
@@ -557,11 +578,11 @@
   }
 
   .mobile-header-icon-btn {
-    @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:bg-white/30;
+    @apply relative flex h-[27px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:bg-white/30;
   }
 
   .mobile-header-menu-btn {
-    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-white transition-all hover:border-white hover:bg-white/20 active:bg-white/25;
+    @apply flex h-[27px] w-[29px] shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-white transition-all hover:border-white hover:bg-white/20 active:bg-white/25;
   }
 
   .mobile-header-menu-btn--open {

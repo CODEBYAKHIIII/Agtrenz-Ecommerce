@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { backend } from '../../lib/backendUnavailable';
-import { Mail, Lock, User, AlertCircle, Eye, EyeOff, Globe, ChevronDown, ArrowLeft } from 'lucide-react';
-import { validateEmail, validatePassword, validateFullName } from '../../utils/validation';
+import { Mail, Lock, User, AlertCircle, Eye, EyeOff, Globe, ChevronDown, ArrowLeft, Phone } from 'lucide-react';
+import { validateEmail, validatePassword, validateFullName, normalizeFullName } from '../../utils/validation';
 import { AuthToast } from '../common/AuthToast';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
@@ -112,7 +112,7 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
     setError('');
 
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedFullName = fullName.trim();
+    const normalizedFullName = normalizeFullName(fullName);
 
     const emailError = validateEmail(normalizedEmail);
     if (emailError) {
@@ -323,6 +323,16 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
                 {loading ? 'Sending OTP...' : 'Create account'}
               </button>
             </div>
+
+            {role === 'user' && (
+              <Link
+                to="/buyer-signup-via-phone"
+                className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#0c3976]/20 bg-[#0c3976]/5 px-3 text-sm font-semibold text-[#0c3976] transition-colors hover:bg-[#0c3976]/10"
+              >
+                <Phone className="h-4 w-4" />
+                Sign up using Phone number
+              </Link>
+            )}
 
             <div className="text-center text-xs text-slate-600">
               Already have an account?{' '}

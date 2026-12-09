@@ -110,7 +110,7 @@ export const SellerKYCSubmissionManagement: React.FC = () => {
     const badgeStyle = BADGE_PRINT[status] || BADGE_PRINT.draft;
     const content = printRef.current.innerHTML;
 
-    const logoHtml = '<span style="font-size:22px;font-weight:700;color:#141824;letter-spacing:1px;">AGTRENZ</span>';
+    const logoHtml = `<img src="${window.location.origin}/logo.png" alt="Bzead logo" style="height:36px;width:110px;object-fit:contain;">`;
 
     const win = window.open('', '_blank', 'width=900,height=700');
     if (!win) return;

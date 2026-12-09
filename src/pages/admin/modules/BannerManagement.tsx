@@ -674,7 +674,12 @@ function BannerRow({
           src={b.image_url}
           alt={b.title}
           className="w-full h-full object-cover"
-          onError={(e) => { e.currentTarget.src = '/images/logo/bzead-logo.png'; }}
+          onError={(e) => {
+            const image = e.currentTarget;
+            image.onerror = null;
+            image.src = '/logo.png';
+            image.style.objectFit = 'contain';
+          }}
         />
         {!b.is_active && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">

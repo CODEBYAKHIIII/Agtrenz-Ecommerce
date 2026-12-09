@@ -10,6 +10,7 @@ import { detectLocationWithCaching, getLocationLabel, type ResolvedLocation } fr
 import { backend } from '../../lib/backendUnavailable';
 import logger from '../../utils/logger';
 import { useAppNavigation } from '../../App';
+import { BrandLogo } from '../common/BrandLogo';
 
 export interface HeaderDetectedLocation {
   city: ResolvedLocation['city'];
@@ -291,14 +292,12 @@ export const Header: React.FC<HeaderProps> = ({
   const settingsPath = getSettingsPath();
 
   return (
-    <header className="sticky top-0 z-[80] bg-[#539d35] border-b border-white/20 shadow-sm relative">
+    <header className="sticky top-0 z-[80] bg-[#0c3976] border-b border-white/20 shadow-sm relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between h-[45px]">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2 shrink-0" aria-label="AGTRENZ Home">
-            <span className="font-display text-xl sm:text-2xl font-bold tracking-wider text-white whitespace-nowrap">
-              AG<span className="text-[#ECFCCB]">TRENZ</span>
-            </span>
+          <Link to="/" className="flex items-center shrink-0" aria-label="Bzead home">
+            <BrandLogo className="h-[34px] w-[143px] object-contain" />
           </Link>
 
           {/* Desktop Right Side Actions */}
@@ -326,7 +325,7 @@ export const Header: React.FC<HeaderProps> = ({
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className={`h-8 min-w-[88px] appearance-none bg-[#3F7B27] text-white border border-white/30 rounded-lg px-2.5 py-1 pr-6 text-xs font-semibold hover:border-white focus:outline-none focus:border-white transition-colors duration-200 cursor-pointer ${switchingCurrency ? 'opacity-50 pointer-events-none' : ''}`}
+                className={`h-6 min-w-[70px] appearance-none bg-[#3F7B27] text-white border border-white/30 rounded-lg px-2.5 py-1 pr-6 text-xs font-semibold hover:border-white focus:outline-none focus:border-white transition-colors duration-200 cursor-pointer ${switchingCurrency ? 'opacity-50 pointer-events-none' : ''}`}
                 disabled={currencyLoading || switchingCurrency || !canUseManualCurrencySelector}
               >
                 {SUPPORTED_CURRENCIES.map((curr) => (
@@ -336,7 +335,7 @@ export const Header: React.FC<HeaderProps> = ({
                 ))}
               </select>
               {(currencyLoading || switchingCurrency) && (
-                <Loader2 className="absolute right-1.5 top-1.5 h-4 w-4 text-white animate-spin" />
+                <Loader2 className="absolute right-1.5 top-1.5 h-3 w-3 text-white animate-spin" />
               )}
             </div>
 
@@ -358,7 +357,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               disabled={navigationLoading}
-              className="relative p-2 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
+              className="relative h-[27px] w-[29px] p-0 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
               aria-label="Wishlist"
             >
               {loadingLink === '/wishlist' ? (
@@ -384,7 +383,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               disabled={navigationLoading}
-              className="relative p-2 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
+              className="relative h-[27px] w-[29px] p-0 hover:bg-white/15 rounded-lg transition-colors duration-200 disabled:opacity-50"
               aria-label="Cart"
             >
               {loadingLink === '/cart' ? (
@@ -405,7 +404,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onMouseEnter={() => setShowProfileDropdown(true)}
                   onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                  className="flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors duration-200 bg-[#3F7B27] hover:bg-[#356920] border border-white/25"
+                  className="flex h-[28.5px] items-center space-x-1 px-[6.5px] rounded-lg transition-colors duration-200 bg-[#3F7B27] hover:bg-[#356920] border border-white/25"
                   disabled={navigationLoading}
                 >
                   {navigationLoading && loadingLink?.startsWith('/') ? (
@@ -519,7 +518,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onMouseEnter={() => setShowLoginDropdown(true)}
                   onClick={() => navigate('/login')}
-                  className="bg-white text-[#2F611B] font-semibold px-6 py-2 rounded-lg hover:bg-[#F3F8F0] transition-all duration-300 text-sm shadow-sm"
+                  className="h-[28.5px] px-[15px] bg-white text-[#2F611B] font-semibold rounded-lg hover:bg-[#F3F8F0] transition-all duration-300 text-sm shadow-sm"
                 >
                   Login
                 </button>
@@ -547,7 +546,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Mobile Right Side - Cart, Wishlist, Menu */}
-          <div className="flex md:hidden items-center gap-1">
+          <div className="flex md:hidden items-center gap-0">
             {enableLocationAutoDetect && (
               <button
                 type="button"

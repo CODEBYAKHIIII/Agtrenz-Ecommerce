@@ -6,6 +6,7 @@ import { useCurrency } from '../../../contexts/CurrencyContext';
 import { SUPPORTED_CURRENCIES, fetchExchangeRates } from '../../../utils/currency';
 import { logger } from '../../../utils/logger';
 import { formatFrontend12DigitId } from '../../../utils/idFormatter';
+import { BrandLogo } from '../../../components/common/BrandLogo';
 
 interface AdminHeaderProps {
   adminName: string;
@@ -107,9 +108,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ adminName, adminId, on
 
         {/* Center: Logo/Title */}
         <div className="min-w-0 flex-1 px-2 text-left sm:px-4 sm:text-center">
-          <h1 className="truncate text-base font-bold tracking-normal sm:text-xl sm:tracking-wide">
-            <span className="sm:hidden">AGTRENZ Admin</span>
-            <span className="hidden sm:inline">AGTRENZ - Admin Panel</span>
+          <h1 className="flex items-center justify-center gap-2 truncate text-base font-bold tracking-normal sm:text-xl sm:tracking-wide">
+            <BrandLogo className="h-9 w-28 object-contain" />
+            <span>Admin Panel</span>
           </h1>
         </div>
 

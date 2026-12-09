@@ -4,6 +4,7 @@ import {
   userLoginSchema,
   otpSchema,
   addToCartSchema,
+  normalizeFullName,
   sanitizeInput,
 } from '../utils/validation';
 
@@ -19,6 +20,13 @@ describe('userSignupSchema', () => {
   it('accepts valid input', () => {
     const result = userSignupSchema.safeParse(validUser);
     expect(result.success).toBe(true);
+  });
+
+  it('capitalizes the first letter of a name instead of rejecting lowercase input', () => {
+    const result = userSignupSchema.safeParse({ ...validUser, fullName: '  jane doe  ' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.fullName).toBe('Jane doe');
+    expect(normalizeFullName('  jane doe  ')).toBe('Jane doe');
   });
 
   it('rejects invalid email', () => {

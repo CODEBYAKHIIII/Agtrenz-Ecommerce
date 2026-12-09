@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Facebook, Instagram, Mail, Phone, MapPin, Loader2 } from 'lucide-react';
 import { COMPANY_ADDRESS_LINES } from '../../constants/companyContact';
+import { BrandLogo } from '../common/BrandLogo';
 
 export const Footer: React.FC = () => {
   const navigate = useNavigate();
@@ -18,14 +19,12 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer data-app-footer="true" className="bg-[#539d35] text-white border-t border-white/20">
+    <footer data-app-footer="true" className="bg-[#0c3976] text-white border-t border-white/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
           {/* Brand Column */}
           <div>
-            <div className="font-display text-2xl font-bold tracking-wider text-white mb-4">
-              AG<span className="text-[#ECFCCB]">TRENZ</span>
-            </div>
+            <BrandLogo className="h-10 w-32 object-contain mb-4" />
             <p className="text-white/90 text-sm leading-relaxed mb-4">
               A premium global marketplace platform with a clean, modern design — supporting global commerce for buyers and sellers worldwide.
             </p>

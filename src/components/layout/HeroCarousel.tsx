@@ -2,12 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { backend } from '../../lib/backendUnavailable';
 
-const FALLBACK_HERO_BANNERS = [
-  { id: 'hero-1', image: '/images/banners/banner1.png', alt: 'AGTRENZ Featured Collection', link: '/products/featured' },
-  { id: 'hero-2', image: '/images/banners/banner2.png', alt: 'AGTRENZ Seasonal Offers', link: '/products/hot-deals' },
-  { id: 'hero-3', image: '/images/banners/banner3.png', alt: 'AGTRENZ Trending Global Picks', link: '/products/section/trending' },
-];
-
 export const HeroCarousel: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [banners, setBanners] = useState<{ id: string; image: string; alt: string; link: string }[]>([]);
@@ -32,7 +26,7 @@ export const HeroCarousel: React.FC = () => {
             link: b.link || '',
           })));
         } else if (error || !data || data.length === 0) {
-          setBanners(FALLBACK_HERO_BANNERS);
+          setBanners([]);
         }
         setLoaded(true);
       });

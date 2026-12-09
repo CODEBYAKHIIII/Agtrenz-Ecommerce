@@ -47,6 +47,14 @@ async function buildInvoiceDoc(
   const platformFeeRate = data.platformFeeRate ?? 0.03;
   const summaryMode = data.summaryMode || 'customer';
   let y = contentTop;
+  const logoResponse = await fetch('/logo.png');
+  if (!logoResponse.ok) {
+    throw new Error(`Failed to load invoice logo (${logoResponse.status})`);
+  }
+  const logoBytes = new Uint8Array(await logoResponse.arrayBuffer());
+  let logoBinary = '';
+  for (const byte of logoBytes) logoBinary += String.fromCharCode(byte);
+  const logoDataUrl = `data:image/png;base64,${btoa(logoBinary)}`;
 
   // jsPDF's built-in helvetica uses WinAnsi encoding, which supports these
   // currency symbols natively. Anything outside this set (e.g. ₹) must fall
@@ -77,10 +85,7 @@ async function buildInvoiceDoc(
   };
 
   const drawHeader = () => {
-    doc.setTextColor(20, 24, 36);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(24);
-    doc.text('AGTRENZ', left, 55);
+    doc.addImage(logoDataUrl, 'PNG', left, 28, 76, 25);
 
     // Company block — right-aligned, dark text
     doc.setTextColor(20, 24, 36);

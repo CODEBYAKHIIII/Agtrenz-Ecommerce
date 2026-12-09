@@ -225,9 +225,9 @@ export const BzeadHomePage: React.FC = () => {
       .order('position', { ascending: true })
       .then(({ data, error }) => {
         if (error || !data || data.length === 0) {
-          setAdSlot1([{ id: 'ad-1', src: '/images/banners/ad-banner-1.png', alt: 'Featured Marketplace Spotlight', link: '/products/featured' }]);
-          setAdSlot2([{ id: 'ad-2', src: '/images/banners/ad-banner-2.png', alt: 'Global Deals Spotlight', link: '/products/hot-deals' }]);
-          setAdSlot3([{ id: 'ad-3', src: '/images/banners/ad-banner-3.png', alt: 'Trending Selection Spotlight', link: '/products/section/trending' }]);
+        setAdSlot1([]);
+        setAdSlot2([]);
+        setAdSlot3([]);
           return;
         }
         const toItem = (b: any): AdItem => ({ id: b.id, src: b.image_url, alt: b.title, link: b.link || '' });

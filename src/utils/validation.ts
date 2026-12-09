@@ -35,16 +35,20 @@ export function validatePassword(password: string): string[] {
  * Validate a full name.
  * Returns null if valid, or an error message string.
  *
- * Rules: required, first letter uppercase, 2-100 chars, letters/spaces/hyphens/apostrophes only.
+ * Rules: required, 2-100 chars, letters/spaces/hyphens/apostrophes only.
  */
 export function validateFullName(name: string): string | null {
   const trimmed = name.trim();
   if (!trimmed) return 'Full name is required';
   if (trimmed.length < 2) return 'Name must be at least 2 characters';
   if (trimmed.length > 100) return 'Name must not exceed 100 characters';
-  if (!/^[A-Z]/.test(trimmed)) return 'First letter must be capital';
   if (!/^[a-zA-Z\s'-]+$/.test(trimmed)) return 'Name can only contain letters, spaces, hyphens, and apostrophes';
   return null;
+}
+
+export function normalizeFullName(name: string): string {
+  const trimmed = name.trim();
+  return trimmed ? trimmed[0].toUpperCase() + trimmed.slice(1) : '';
 }
 
 /**
@@ -98,11 +102,12 @@ const passwordSchema = z.string()
   .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character');
 
 const nameSchema = z.string()
+  .trim()
+  .transform(normalizeFullName)
+  .pipe(z.string()
   .min(2, 'Name must be at least 2 characters')
   .max(100, 'Name must not exceed 100 characters')
-  .regex(/^[A-Z]/, 'First letter must be capital')
-  .regex(/^[a-zA-Z\s'-]+$/, 'Name can only contain letters, spaces, hyphens, and apostrophes')
-  .trim();
+  .regex(/^[a-zA-Z\s'-]+$/, 'Name can only contain letters, spaces, hyphens, and apostrophes'));
 
 const urlSchema = z.string()
   .url('Invalid URL format')

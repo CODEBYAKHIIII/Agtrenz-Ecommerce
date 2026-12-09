@@ -65,6 +65,10 @@ function lazyRetry<T extends { default: React.ComponentType<any> }>(
 // Auth
 const Login = lazyRetry(() => import('./components/auth/Login').then(m => ({ default: m.Login })));
 const Signup = lazyRetry(() => import('./components/auth/Signup').then(m => ({ default: m.Signup })));
+const BuyerPhoneSignIn = lazyRetry(() => import('./components/auth/PhoneSignIn').then(m => ({ default: m.BuyerPhoneSignIn })));
+const BuyerPhoneSignInOtp = lazyRetry(() => import('./components/auth/PhoneSignIn').then(m => ({ default: m.BuyerPhoneSignInOtp })));
+const BuyerPhoneSignUp = lazyRetry(() => import('./components/auth/PhoneSignUp').then(m => ({ default: m.BuyerPhoneSignUp })));
+const BuyerPhoneSignUpOtp = lazyRetry(() => import('./components/auth/PhoneSignUp').then(m => ({ default: m.BuyerPhoneSignUpOtp })));
 
 // User pages
 const MyOrders = lazyRetry(() => import('./pages/user/MyOrders').then(m => ({ default: m.MyOrders })));
@@ -244,7 +248,11 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       publicPages.includes(path) ||
       publicPrefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
-    const userAuthPages = ['/login', '/signup'];
+    const userAuthPages = [
+      '/login', '/signup',
+      '/buyer-signin-via-phone', '/buyer-signin-via-phone/otp',
+      '/buyer-signup-via-phone', '/buyer-signup-via-phone/otp',
+    ];
     const sellerAuthPages = ['/seller/login', '/seller/signup'];
     const isUserAuthPage = userAuthPages.includes(path);
     const isSellerAuthPage = sellerAuthPages.includes(path);
@@ -446,6 +454,10 @@ function App() {
                   {/* User Routes */}
                   <Route path="/login" element={<Login role="user" />} />
                   <Route path="/signup" element={<Signup role="user" />} />
+                  <Route path="/buyer-signin-via-phone" element={<BuyerPhoneSignIn />} />
+                  <Route path="/buyer-signin-via-phone/otp" element={<BuyerPhoneSignInOtp />} />
+                  <Route path="/buyer-signup-via-phone" element={<BuyerPhoneSignUp />} />
+                  <Route path="/buyer-signup-via-phone/otp" element={<BuyerPhoneSignUpOtp />} />
                   <Route path="/otp-verification" element={<OTPVerification />} />
                   <Route path="/new-password" element={<NewPassword />} />
                   <Route path="/forgot-password" element={<ForgotPassword />} />

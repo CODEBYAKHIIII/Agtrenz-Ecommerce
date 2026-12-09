@@ -106,7 +106,7 @@ export const MegaMenu: React.FC = () => {
       {/* ======== DESKTOP NAV BAR ======== */}
       <nav
         ref={barRef}
-        className="hidden md:block bg-[#539d35] border-b border-white/20 relative z-40"
+        className="hidden md:block bg-[#0c3976] border-b border-white/20 relative z-40"
         onMouseLeave={handleMainLeave}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -208,7 +208,7 @@ export const MegaMenu: React.FC = () => {
       </nav>
 
       {/* ======== MOBILE: Category bar + "All" trigger ======== */}
-      <div className="md:hidden bg-[#539d35] border-b border-white/20">
+      <div className="md:hidden bg-[#0c3976] border-b border-white/20">
         <div className="flex items-center h-10 px-4 space-x-2 overflow-x-auto scrollbar-hide"
              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
@@ -250,7 +250,7 @@ export const MegaMenu: React.FC = () => {
           {/* Panel */}
           <div className="relative w-[85vw] max-w-sm bg-white h-full overflow-y-auto animate-slideInLeft">
             {/* Panel header */}
-            <div className="sticky top-0 bg-[#539d35] text-white px-4 py-3 flex items-center justify-between z-10">
+            <div className="sticky top-0 bg-[#0c3976] text-white px-4 py-3 flex items-center justify-between z-10">
               {mobileDrill ? (
                 <button
                   onClick={() => {
