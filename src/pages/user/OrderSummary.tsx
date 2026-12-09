@@ -888,9 +888,6 @@ const OrderSummaryPage: React.FC = () => {
                 </button>
               )}
 
-              <div className="flex items-center justify-center gap-1.5 text-[12px] text-[#067d62] mt-3">
-                🔒 Secure checkout powered by Stripe
-              </div>
 
               <hr className="border-t border-[#eee] my-4" />
 

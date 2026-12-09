@@ -141,72 +141,7 @@ export const Footer: React.FC = () => {
         {/* Payment Methods */}
         <div className="border-t border-white/20 pt-8 pb-6">
           <div className="flex flex-col items-center gap-4">
-            <div className="flex flex-wrap justify-center items-center gap-3">
-              {/* Visa */}
-              <div className="bg-white rounded px-2.5 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 48 16" className="h-4 w-auto">
-                  <text x="0" y="13" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="16" fill="#1A1F71">VISA</text>
-                </svg>
-              </div>
-              {/* Mastercard */}
-              <div className="bg-white rounded px-2 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 36 22" className="h-5 w-auto">
-                  <circle cx="13" cy="11" r="10" fill="#EB001B"/>
-                  <circle cx="23" cy="11" r="10" fill="#F79E1B"/>
-                  <path d="M18 3.5a10 10 0 0 0 0 15 10 10 0 0 0 0-15z" fill="#FF5F00"/>
-                </svg>
-              </div>
-              {/* Maestro */}
-              <div className="bg-white rounded px-2 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 36 22" className="h-5 w-auto">
-                  <circle cx="13" cy="11" r="10" fill="#6C6BBD"/>
-                  <circle cx="23" cy="11" r="10" fill="#EB001B"/>
-                  <path d="M18 3.5a10 10 0 0 0 0 15 10 10 0 0 0 0-15z" fill="#7673C0"/>
-                </svg>
-              </div>
-              {/* Amex */}
-              <div className="bg-[#006FCF] rounded px-2 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 48 16" className="h-3.5 w-auto">
-                  <text x="0" y="12" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="9" fill="#fff">AMERICAN</text>
-                  <text x="0" y="16" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="5" fill="#fff">EXPRESS</text>
-                </svg>
-              </div>
-              {/* Diners Club */}
-              <div className="bg-white rounded px-2 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 24 24" className="h-5 w-auto">
-                  <circle cx="12" cy="12" r="11" fill="none" stroke="#022e5c" strokeWidth="1.5"/>
-                  <circle cx="9" cy="12" r="5" fill="none" stroke="#022e5c" strokeWidth="1"/>
-                  <circle cx="15" cy="12" r="5" fill="none" stroke="#022e5c" strokeWidth="1"/>
-                </svg>
-              </div>
-              {/* Discover */}
-              <div className="bg-white rounded px-2 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 56 16" className="h-3.5 w-auto">
-                  <text x="0" y="12" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="10" fill="#231F20">DISC</text>
-                  <circle cx="32" cy="8" r="6" fill="#F47216"/>
-                  <text x="37" y="12" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="10" fill="#231F20">VER</text>
-                </svg>
-              </div>
-              {/* RuPay */}
-              <div className="bg-white rounded px-2 py-1.5 h-8 flex items-center">
-                <svg viewBox="0 0 48 16" className="h-3.5 w-auto">
-                  <text x="0" y="13" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="12" fill="#097A44">Ru</text>
-                  <text x="18" y="13" fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="12" fill="#F47920">Pay</text>
-                </svg>
-              </div>
-              {/* Net Banking */}
-              <div className="bg-[#2D2D2D] rounded px-2.5 py-1.5 h-8 flex items-center">
-                <span className="text-[10px] font-semibold text-white whitespace-nowrap">NET BANKING</span>
-              </div>
-              {/* Cash on Delivery is disabled web-wide — chip intentionally removed */}
-              {/* Easy EMI */}
-              <div className="bg-[#2D2D2D] rounded px-2.5 py-1.5 h-8 flex items-center">
-                <span className="text-[10px] font-semibold text-white whitespace-nowrap">EASY EMI OPTIONS</span>
-              </div>
-            </div>
-            <p className="text-white/90 text-xs">
-              Secured Payments powered by <span className="text-white font-semibold">STRIPE</span> — 256-bit SSL encryption Payment Solution
-            </p>
+            <p className="text-white/90 text-xs">Cash on Delivery is available for eligible orders.</p>
           </div>
         </div>
 

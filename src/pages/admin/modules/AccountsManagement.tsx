@@ -106,7 +106,7 @@ interface Transaction {
   amount: number;            // amount in source currency
   sourceCurrency: string;
   direction: DebitCredit;
-  transactionId: string;     // Stripe PI / manual transaction no.
+  transactionId: string;     // Payment reference or manual transaction number.
   source: 'order' | 'cancellation' | 'payout';
 }
 
@@ -639,7 +639,8 @@ export const AccountsManagement: React.FC = () => {
 
   // Submit the modal: mark the chosen seller bucket paid with the chosen method.
   const handleProcessPayoutSubmit = useCallback(
-    async (method: 'stripe' | 'online') => {
+    async () => {
+      const method = 'online' as const;
       const b = spPendingBuckets.get(spModalSellerKey);
       if (!b) {
         setSpError('Please select a seller.');
@@ -682,18 +683,18 @@ export const AccountsManagement: React.FC = () => {
           p_net_payout: Number(b.net.toFixed(2)),
           p_order_count: b.orders.size,
           p_payment_method: method,
-          p_online_method: method === 'online' ? spOnlineMethod : null,
-          p_transaction_id: method === 'online' ? spTxnId.trim() : null,
-          p_is_partial: method === 'online' ? spIsPartial : false,
-          p_paid_amount: method === 'online' && spIsPartial ? partialAmt : null,
+          p_online_method: spOnlineMethod,
+          p_transaction_id: spTxnId.trim(),
+          p_is_partial: spIsPartial,
+          p_paid_amount: spIsPartial ? partialAmt : null,
           p_note: null,
         });
         if (rpcErr) throw new Error(rpcErr.message);
-        const paidLabel = method === 'online' && spIsPartial && partialAmt !== null
+        const paidLabel = spIsPartial && partialAmt !== null
           ? `${formatCurrency(partialAmt, b.currency)} (PARTIAL of ${formatCurrency(b.net, b.currency)})`
           : formatCurrency(b.net, b.currency);
         setSpInfo(
-          `Marked ${b.sellerName} payout of ${paidLabel} via ${method === 'stripe' ? 'Stripe' : `Online – ${spOnlineMethod === 'upi' ? 'UPI' : 'Account Transfer'}`}.`
+          `Marked ${b.sellerName} payout of ${paidLabel} via Online – ${spOnlineMethod === 'upi' ? 'UPI' : 'Account Transfer'}.`
         );
         setSpModalOpen(false);
         await fetchSellerPayouts();
@@ -727,28 +728,6 @@ export const AccountsManagement: React.FC = () => {
       } catch (e) {
         logger.error(e as Error, { context: 'AccountsManagement.handleReviewRefund' });
         setRfError((e as Error).message || 'Failed to update refund request');
-      } finally {
-        setRfActionId(null);
-      }
-    },
-    [fetchRefundRequests]
-  );
-
-  const handlePayRefund = useCallback(
-    async (request: RefundRow) => {
-      const confirmMsg =
-        `Issue Stripe refund of ${formatCurrency(request.amount, request.currency)} to the buyer's original payment method?\n\n` +
-        `Refund #: ${request.refundNumber}\n` +
-        `Order #: ${request.orderNumber}\n\n` +
-        `This is irreversible once submitted.`;
-      if (!window.confirm(confirmMsg)) return;
-
-      setRfActionId(request.id);
-      try {
-        throw new Error('Refunds are unavailable because this UI-only build has no backend.');
-      } catch (e) {
-        logger.error(e as Error, { context: 'AccountsManagement.handlePayRefund' });
-        setRfError((e as Error).message || 'Failed to issue Stripe refund');
       } finally {
         setRfActionId(null);
       }
@@ -826,7 +805,7 @@ export const AccountsManagement: React.FC = () => {
       'Mode of Payment',
       'FX Rate to INR',
       'Total Markup (INR)',
-      'Stripe Payment Intent',
+      'Payment Reference',
     ];
     const lines = [header.map(escape).join(',')];
     for (const r of ptFiltered) {
@@ -1751,17 +1730,9 @@ export const AccountsManagement: React.FC = () => {
                             </button>
                           </div>
                         ) : (r.status === 'accepted' || r.status === 'failed') ? (
-                          <button
-                            type="button"
-                            disabled={rfActionId === r.id || !r.paymentIntentId}
-                            onClick={() => void handlePayRefund(r)}
-                            title={!r.paymentIntentId ? 'Order has no Stripe payment intent' : undefined}
-                            className="inline-flex items-center gap-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1 disabled:opacity-50"
-                          >
-                            {rfActionId === r.id
-                              ? 'Processing...'
-                              : r.status === 'failed' ? 'Retry Pay' : 'Pay Refund'}
-                          </button>
+                          <span className="text-xs text-gray-500">
+                            {r.status === 'failed' ? 'Refund failed' : 'Approved'}
+                          </span>
                         ) : (
                           <span className="text-xs text-gray-400">
                             {r.paidAt
@@ -2237,14 +2208,6 @@ export const AccountsManagement: React.FC = () => {
                       <>
                         <button
                           type="button"
-                          onClick={() => void handleProcessPayoutSubmit('stripe')}
-                          disabled={spProcessing || !bucket}
-                          className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {spProcessing ? 'Processing…' : 'Pay via Stripe'}
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => { setSpError(null); setSpModalStep('online'); }}
                           disabled={spProcessing || !bucket}
                           className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -2264,7 +2227,7 @@ export const AccountsManagement: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleProcessPayoutSubmit('online')}
+                          onClick={() => void handleProcessPayoutSubmit()}
                           disabled={spProcessing || !bucket || !spTxnId.trim() || (spIsPartial && !spPartialAmount)}
                           className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >

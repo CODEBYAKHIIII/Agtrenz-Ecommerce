@@ -157,24 +157,10 @@ export const PrivacyPolicy: React.FC = () => {
               <ul className="list-disc list-inside space-y-1 text-gray-600">
                 <li>Enhance user experience</li>
                 <li>Track Platform performance and analytics</li>
-                <li>Deliver personalized content, offers, and ads</li>
+                <li>Display promotional content within the Platform</li>
               </ul>
               <p className="mt-2">
                 You may manage cookie preferences through your browser or device settings.
-              </p>
-              <h3 className="text-sm font-semibold text-gray-900 mt-4 mb-1">7.1 Third-Party Advertising (Google AdSense)</h3>
-              <p className="mb-2">
-                We use Google AdSense, a third-party advertising service provided by Google LLC, to display ads on certain parts of our Platform. Google and its partners use cookies (including the DoubleClick DART cookie) and similar technologies to serve ads based on your prior visits to our Platform and other sites on the internet.
-              </p>
-              <p className="mb-2">
-                Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to our Platform and/or other sites on the internet. You may opt out of personalized advertising by visiting{' '}
-                <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">Google Ads Settings</a>
-                {' '}or learn more about how Google uses data at{' '}
-                <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">policies.google.com/technologies/ads</a>.
-              </p>
-              <p>
-                For more information about cookies used by third-party advertising vendors, visit{' '}
-                <a href="https://www.aboutads.info/" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:underline">aboutads.info</a>.
               </p>
             </section>
 

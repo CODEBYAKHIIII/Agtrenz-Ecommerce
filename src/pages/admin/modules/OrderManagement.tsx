@@ -173,7 +173,7 @@ export const OrderManagement: React.FC = () => {
         });
 
         // Source of truth for what the buyer actually paid (and in which currency):
-        // payment_intents is written by the Stripe webhook with the captured amount
+        // payment_intents stores captured payment amounts and currency
         // (already converted to major units) and the exact currency the buyer was
         // charged. We display this instead of the server-recomputed orders.total_amount,
         // which can be wrong when the order-creation FX step misfires.
@@ -381,7 +381,7 @@ export const OrderManagement: React.FC = () => {
             || shippingAddress.expectedDeliveryDate
             || '';
 
-          // What the buyer actually paid (Stripe truth) overrides the recomputed
+          // Captured payment data overrides the recomputed
           // orders.total_amount. The buyer-side line items / subtotal stored on the
           // order are uniformly reconciled to this paid total via buyerDisplayScale,
           // so the admin breakdown always sums to the real captured amount. Seller-side

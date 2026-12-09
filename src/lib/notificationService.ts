@@ -320,80 +320,6 @@ async function sendStructuredEmail(_params: {
   return { success: false, error: 'Email is unavailable in this UI-only build.' };
 }
 
-async function extractFunctionErrorMessage(error: unknown, fallback: string): Promise<string> {
-  if (!error || typeof error !== 'object') return fallback;
-
-  const maybeError = error as { message?: string; context?: unknown };
-  const context = maybeError.context;
-  if (context instanceof Response) {
-    try {
-      const payload = await context.clone().json() as { error?: string; message?: string };
-      const payloadError = String(payload?.error || payload?.message || '').trim();
-      if (payloadError) return payloadError;
-    } catch {
-      try {
-        const textPayload = await context.clone().text();
-        if (textPayload.trim()) return textPayload.trim();
-      } catch {
-        // Ignore context parse errors.
-      }
-    }
-
-    return `${fallback} (HTTP ${context.status})`;
-  }
-
-  const message = String(maybeError.message || '').trim();
-  if (message) return message;
-  return fallback;
-}
-
-async function sendStructuredPush(params: {
-  /** Optional order id. When omitted, edge function treats as a non-order
-   *  push (admin-only, used for account/product/payout notifications). */
-  orderId?: string;
-  recipientUserIds: string[];
-  type: NotificationType;
-  title: string;
-  message: string;
-  metadata?: Record<string, unknown>;
-}): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { data: { session }, error: sessionError } = await backend.auth.getSession();
-    if (sessionError || !session?.access_token) {
-      return { success: false, error: 'Authentication required for push notification dispatch' };
-    }
-
-    const { data, error } = await backend.functions.invoke('send-push-notification', {
-      body: {
-        orderId: params.orderId || '',
-        recipientUserIds: params.recipientUserIds,
-        type: params.type,
-        title: params.title,
-        message: params.message,
-        metadata: params.metadata || {},
-      },
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
-    });
-
-    if (error) {
-      const detailedMessage = await extractFunctionErrorMessage(error, 'Push dispatch failed');
-      return { success: false, error: detailedMessage };
-    }
-
-    const payload = (data || {}) as { success?: boolean; error?: string };
-    if (payload.success === false) {
-      return { success: false, error: payload.error || 'Push dispatch failed' };
-    }
-
-    return { success: true };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Push dispatch failed';
-    return { success: false, error: message };
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /*  Helpers — look up emails / names + admin IDs                       */
 /* ------------------------------------------------------------------ */
@@ -505,41 +431,6 @@ export async function notifyOrderEvent(params: {
     );
   }
 
-  // Group recipients by their effective (type, title, message) so each role
-  // receives the right push copy. The edge function fans out one push per
-  // dispatch but accepts an array of recipients.
-  type PushGroup = { type: NotificationType; title: string; message: string; recipients: Set<string> };
-  const groups = new Map<string, PushGroup>();
-  const addPushRecipient = (uid: string, t: NotificationType, ttl: string, msg: string) => {
-    if (!uid) return;
-    const key = `${t}::${ttl}::${msg}`;
-    let g = groups.get(key);
-    if (!g) {
-      g = { type: t, title: ttl, message: msg, recipients: new Set() };
-      groups.set(key, g);
-    }
-    g.recipients.add(uid);
-  };
-  if (buyerId) addPushRecipient(buyerId, type, title, message);
-  for (const sid of sellerIds) addPushRecipient(sid, sellerType, sellerTitle, sellerMessage);
-  if (adminUsers) {
-    for (const aid of adminUsers.ids) addPushRecipient(aid, adminType, adminTitle, adminMessage);
-  }
-
-  for (const g of groups.values()) {
-    if (g.recipients.size === 0) continue;
-    sendStructuredPush({
-      orderId,
-      recipientUserIds: Array.from(g.recipients),
-      type: g.type,
-      title: g.title,
-      message: g.message,
-      metadata: baseMeta,
-    }).catch(err =>
-      console.error('[notifyOrderEvent] push failed:', err),
-    );
-  }
-
   // ── Email notifications (structured, with idempotency via edge function) ──
   if (emailData) {
     const recipients: Array<{ email: string | string[]; recipientType: RecipientType; recipientName: string; recipientUserId?: string }> = [];
@@ -598,12 +489,7 @@ export async function notifyOrderEvent(params: {
  * Notify one or more users about a non-order ("account") event such as
  * KYC approve/reject, product approve/reject, or payout success/failure.
  *
- * Caller MUST be an admin — the underlying `send-push-notification` edge
- * function rejects non-order push dispatches from non-admin senders.
- *
- * In-app notifications and (optional) email are always attempted; push
- * dispatch is wrapped in a `.catch` so a push failure never blocks the
- * primary admin action that triggered this call.
+ * In-app notifications and optional email are sent without browser push.
  */
 export async function notifyAccountEvent(params: {
   type: NotificationType;
@@ -611,7 +497,7 @@ export async function notifyAccountEvent(params: {
   title: string;
   message: string;
   metadata?: Record<string, unknown>;
-  /** Optional email dispatch. If omitted, only in-app + push are sent. */
+  /** Optional email dispatch. If omitted, only in-app notifications are sent. */
   email?: {
     eventType: string;
     data: OrderEmailData;
@@ -638,17 +524,6 @@ export async function notifyAccountEvent(params: {
   }));
   createNotifications(inputs).catch((err) =>
     console.error('[notifyAccountEvent] in-app failed:', err),
-  );
-
-  // Push dispatch (no orderId — edge function takes the admin/system path)
-  sendStructuredPush({
-    recipientUserIds: dedupedRecipients,
-    type,
-    title,
-    message,
-    metadata,
-  }).catch((err) =>
-    console.error('[notifyAccountEvent] push failed:', err),
   );
 
   // Optional structured email
@@ -679,10 +554,6 @@ export async function notifyAccountEvent(params: {
 /**
  * Fan out an admin-facing alert to every admin user. Used for "new KYC
  * submission" and "product pending review" events triggered by sellers.
- *
- * The seller's session JWT is used to invoke `send-push-notification`,
- * which permits non-admin senders for an explicit allowlist of types
- * (`identity_pending`, `product_pending`) when every recipient is an admin.
  *
  * Resolves admin IDs from `profiles.role = 'admin'` at call time so newly
  * added admins are included automatically. Never throws.

@@ -49,14 +49,6 @@ export interface Seller {
   total_orders?: number;
   rating?: number;
   country?: string;
-  
-  // Stripe Connect fields
-  stripe_account_id?: string;
-  stripe_onboarding_completed?: boolean;
-  payouts_enabled?: boolean;
-  charges_enabled?: boolean;
-  kyc_last_update?: string;
-  stripe_account_type?: 'express' | 'standard' | 'custom';
 }
 
 export interface Product {
@@ -595,18 +587,6 @@ export interface SellerKYC {
 // =====================================================
 // PAYMENT & ORDER TYPES
 // =====================================================
-
-export interface StripePaymentIntent {
-  id: string;
-  clientSecret: string;
-  status: 'requires_payment_method' | 'requires_confirmation' | 'requires_action' | 'processing' | 'requires_capture' | 'canceled' | 'succeeded';
-  amount: number;
-  currency: string;
-  customerId: string;
-  customerEmail: string;
-  metadata?: Record<string, string>;
-  created_at: string;
-}
 
 export interface OrderData {
   id: string;

@@ -469,9 +469,6 @@ export const CartPage: React.FC = () => {
                   Proceed to Checkout →
                 </button>
 
-                <p className="hidden text-center text-[12px] text-[#067d62] mt-2.5 md:block">
-                  🔒 Secure checkout powered by <strong>Stripe</strong>
-                </p>
 
                 <button
                   onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/')}

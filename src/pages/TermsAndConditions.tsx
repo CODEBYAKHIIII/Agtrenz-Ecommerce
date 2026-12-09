@@ -143,7 +143,6 @@ export const TermsAndConditions: React.FC = () => {
                 <li>All prices displayed on the Platform are in the selected currency and include applicable taxes unless otherwise stated.</li>
                 <li>Placing an order constitutes an offer to purchase the product(s) under the listed terms.</li>
                 <li>Payment must be completed using an authorized payment method available on the Platform.</li>
-                <li>All payments are processed securely through our payment partner (Stripe) with 256-bit SSL encryption.</li>
                 <li>AGTRENZ reserves the right to cancel or refuse orders in cases of suspected fraud, pricing errors, or stock unavailability.</li>
               </ul>
             </section>

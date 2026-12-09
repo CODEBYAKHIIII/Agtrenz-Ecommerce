@@ -59,7 +59,7 @@ export const AdminOverview: React.FC = () => {
         const returnsCancellations = orders.filter((o: any) => ['cancelled', 'refunded', 'returned'].includes(o.status)).length;
         const totalBookings = orders.length;
 
-        // Total Sales = what buyers actually paid (Stripe truth), normalized to INR.
+        // Total Sales = captured payment amounts, normalized to INR.
         // The account-summary RPC sums product_subtotal across mixed currencies as raw
         // numbers (INR+GBP+USD added together) and labels it INR, which is incorrect.
         // We anchor each paid order to its captured payment_intent amount/currency and

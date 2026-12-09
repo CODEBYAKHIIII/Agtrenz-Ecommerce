@@ -141,17 +141,6 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-base font-semibold text-gray-900 mb-2">Payment &amp; Shipping Partners</h2>
-              <p>To ensure reliable operations:</p>
-              <ul className="list-disc list-inside mt-2 space-y-1 text-gray-600">
-                <li>Stripe is used as our secure payment gateway for processing online payments.</li>
-              </ul>
-              <p className="mt-3">
-                These integrations help us deliver smooth and secure transaction experiences for our users.
-              </p>
-            </section>
-
-            <section>
               <h2 className="text-base font-semibold text-gray-900 mb-2">Data Protection &amp; Compliance</h2>
               <p>At AGTRENZ, we respect user privacy and data protection standards.</p>
               <ul className="list-disc list-inside mt-2 space-y-1 text-gray-600">

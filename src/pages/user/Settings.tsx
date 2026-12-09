@@ -7,7 +7,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { backend } from '../../lib/backendUnavailable';
 import { Settings as SettingsIcon, Lock, Mail, Bell, Eye, EyeOff, Loader2, Check } from 'lucide-react';
-import { PushNotificationSettings } from '../../components/settings/PushNotificationSettings';
 import { mergeNotificationPreferences } from '../../lib/notificationPreferences';
 
 interface UserSettings {
@@ -214,8 +213,7 @@ export const UserSettings: React.FC = () => {
       const userId = user?.id || currentAuthUser?.userId;
       if (!userId) throw new Error('User not authenticated');
 
-      // Read-merge-write: preserve any keys owned by other sections
-      // (e.g. the push notification toggles below) instead of clobbering them.
+      // Preserve legacy preference fields instead of overwriting them.
       const { data: existing, error: readError } = await backend
         .from('profiles')
         .select('notification_preferences')
@@ -530,19 +528,6 @@ export const UserSettings: React.FC = () => {
                     )}
                   </button>
 
-                  {/* Browser push notifications */}
-                  {(user?.id || currentAuthUser?.userId) && (
-                    <div className="mt-8 pt-6 border-t border-gray-200">
-                      <PushNotificationSettings
-                        userId={(user?.id || currentAuthUser?.userId) as string}
-                        onSaved={(msg) => {
-                          setSuccessMessage(msg);
-                          setTimeout(() => setSuccessMessage(''), 3000);
-                        }}
-                        onError={(msg) => setErrorMessage(msg)}
-                      />
-                    </div>
-                  )}
                 </div>
               )}
             </div>

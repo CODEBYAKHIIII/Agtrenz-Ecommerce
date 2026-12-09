@@ -1,9 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Volume2, VolumeX } from 'lucide-react';
 import { backend } from '../../lib/backendUnavailable';
-import { AdSenseSlot } from '../ads/AdSenseSlot';
-
-const ADSENSE_SLOT_HOME_FOOTER = (import.meta.env.VITE_ADSENSE_SLOT_HOME_FOOTER as string | undefined)?.trim() || '';
 
 interface VideoAd {
   id: string;
@@ -50,19 +47,6 @@ export const VideoAdsBanner: React.FC = () => {
   }, [current, videoAds]);
 
   if (dismissed || videoAds.length === 0) {
-    // Fallback: when there are no internal video ads (or user dismissed),
-    // show a Google AdSense slot in the same space — but only if the
-    // publisher + slot env vars are configured. Otherwise render nothing,
-    // matching the original behaviour.
-    if (!dismissed && ADSENSE_SLOT_HOME_FOOTER) {
-      return (
-        <section className="my-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AdSenseSlot slot={ADSENSE_SLOT_HOME_FOOTER} />
-          </div>
-        </section>
-      );
-    }
     return null;
   }
 

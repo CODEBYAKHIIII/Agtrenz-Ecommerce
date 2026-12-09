@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc -b && vite build",
-    "generate:bulk-template": "node scripts/generate-bulk-product-template.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "cloudflare:dev": "wrangler dev",
@@ -15,8 +14,6 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@stripe/react-stripe-js": "^5.6.0",
-    "@stripe/stripe-js": "^8.7.0",
     "@types/leaflet": "^1.9.21",
     "firebase": "^13.4.0",
     "jspdf": "^4.2.0",
@@ -26,7 +23,6 @@
     "react-dom": "^19.2.0",
     "react-icons": "^5.5.0",
     "react-leaflet": "^5.0.0",
-    "react-onesignal": "^3.2.3",
     "react-router-dom": "^7.18.1",
     "zod": "^4.3.6"
   },

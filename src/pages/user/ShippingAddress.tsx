@@ -875,9 +875,6 @@ const ShippingAddressPage: React.FC = () => {
               <span>{formatCurrency(pricing?.total || 0, pricing?.currency || 'INR')}</span>
             </div>
 
-            <div className="flex items-center justify-center gap-1.5 text-[11px] sm:text-[12px] text-[#067d62] mt-2 sm:mt-3">
-              🔒 Secure checkout powered by Stripe
-            </div>
           </div>
         </div>
         </div>{/* END GRID */}
