@@ -2,13 +2,11 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   applyActionCode,
   confirmPasswordReset as firebaseConfirmPasswordReset,
-  createUserWithEmailAndPassword,
   deleteUser,
   getAdditionalUserInfo,
   getIdTokenResult,
   onIdTokenChanged,
   RecaptchaVerifier,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
@@ -21,8 +19,14 @@ import type {
   User as FirebaseUser,
 } from 'firebase/auth';
 import type { User } from '../types';
-import { firebaseAuth } from '../lib/firebase';
+import { firebaseApp, firebaseAuth } from '../lib/firebase';
+import {
+  fetchDatabaseUserRole,
+  saveDatabaseUserProfile,
+  type SignupProfile,
+} from '../lib/userProfileService';
 import { buildAppRedirect } from '../utils/authEnv';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 export interface AuthUser {
   username: string;
@@ -46,10 +50,11 @@ interface AuthContextType {
   signUp: (email: string, password: string, role: 'user' | 'seller', fullName: string, currency?: string, phoneNumber?: string, countryId?: string, businessTypeId?: string) => Promise<AuthResult>;
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signOut: () => Promise<UserRole | null>;
+  saveSignupProfile: (profile: SignupProfile) => Promise<AuthResult>;
   resetPassword: (email: string, redirectPath?: string) => Promise<AuthResult>;
   confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<AuthResult>;
   verifyPasswordResetCode: (code: string) => Promise<{ success: boolean; email?: string; error?: { message: string; code?: string } }>;
-  confirmSignUp: (email: string, code: string) => Promise<AuthResult>;
+  confirmSignUp: (email: string, code: string, password: string, fullName: string, role: 'user' | 'seller') => Promise<AuthResult>;
   sendPhoneCode: (phoneNumber: string) => Promise<AuthResult>;
   verifyPhoneCode: (code: string, options?: { fullName?: string; allowCreate?: boolean }) => Promise<AuthResult>;
 }
@@ -57,6 +62,18 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 let phoneConfirmation: ConfirmationResult | null = null;
 let phoneVerifier: RecaptchaVerifier | null = null;
+const authFunctions = getFunctions(firebaseApp, 'us-central1');
+const requestEmailOtpCallable = httpsCallable<
+  { email: string; role: 'buyer' | 'seller' },
+  { success: boolean }
+>(
+  authFunctions,
+  'requestEmailOtp',
+);
+const verifyEmailOtpCallable = httpsCallable<
+  { email: string; code: string; password: string; fullName: string; role: 'buyer' | 'seller' },
+  { success: boolean }
+>(authFunctions, 'verifyEmailOtpAndCreateAccount');
 
 const getErrorMessage = (error: unknown): { message: string; code?: string } => {
   const firebaseError = error as { code?: string; message?: string };
@@ -90,8 +107,12 @@ const getErrorMessage = (error: unknown): { message: string; code?: string } => 
 
 const getUserRole = async (firebaseUser: FirebaseUser): Promise<UserRole> => {
   const token = await getIdTokenResult(firebaseUser);
-  const role = token.claims.role;
-  return role === 'seller' || role === 'admin' ? role : 'user';
+  const profileRole = await fetchDatabaseUserRole(firebaseUser);
+  if (profileRole === 'buyer') return 'user';
+  if (profileRole === 'seller' || profileRole === 'admin') return profileRole;
+
+  const claimRole = token.claims.role;
+  return claimRole === 'seller' || claimRole === 'admin' ? claimRole : 'user';
 };
 
 const toAppUser = async (firebaseUser: FirebaseUser): Promise<User> => {
@@ -126,6 +147,14 @@ const toAuthUser = (firebaseUser: FirebaseUser): AuthUser => ({
 
 const isVerifiedIdentity = (firebaseUser: FirebaseUser) =>
   !firebaseUser.email || firebaseUser.emailVerified || Boolean(firebaseUser.phoneNumber);
+
+const buildAuthRedirect = (path: string) => {
+  if (typeof window === 'undefined' || !window.location.origin) {
+    return buildAppRedirect(path);
+  }
+  const safePath = path.startsWith('/') ? path : `/${path}`;
+  return `${window.location.origin}${safePath}`;
+};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -163,23 +192,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }), [publishUser]);
 
   const signUp: AuthContextType['signUp'] = async (
-    email, password, role, fullName
+    email, _password, role
   ) => {
-    if (role === 'seller') {
-      return {
-        success: false,
-        error: { message: 'Seller accounts require trusted server-side provisioning. Contact support to apply.' },
-      };
-    }
-
     try {
-      const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
-      await updateProfile(credential.user, { displayName: fullName });
-      await sendEmailVerification(credential.user, {
-        url: buildAppRedirect('/login'),
-        handleCodeInApp: true,
+      await requestEmailOtpCallable({
+        email: email.trim().toLowerCase(),
+        role: role === 'seller' ? 'seller' : 'buyer',
       });
-      await firebaseSignOut(firebaseAuth);
       return { success: true };
     } catch (error) {
       return { success: false, error: getErrorMessage(error) };
@@ -190,14 +209,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
       if (!credential.user.emailVerified) {
-        await sendEmailVerification(credential.user, {
-          url: buildAppRedirect('/login'),
-          handleCodeInApp: true,
-        });
         await firebaseSignOut(firebaseAuth);
         return {
           success: false,
-          error: { message: 'Verify your email using the link we just sent before signing in.' },
+          error: { message: 'This email is not verified. Go to signup to request a 6-digit email code.' },
         };
       }
 
@@ -214,10 +229,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return previousRole;
   };
 
+  const saveSignupProfile: AuthContextType['saveSignupProfile'] = async (profile) => {
+    const firebaseUser = firebaseAuth.currentUser;
+    if (!firebaseUser) {
+      return { success: false, error: { message: 'Sign in again to finish creating your profile.' } };
+    }
+
+    try {
+      const profileRole = await saveDatabaseUserProfile(firebaseUser, profile);
+      await publishUser(firebaseUser);
+      return { success: true, role: profileRole === 'buyer' ? 'user' : profileRole };
+    } catch (error) {
+      return { success: false, error: getErrorMessage(error) };
+    }
+  };
+
   const resetPassword: AuthContextType['resetPassword'] = async (email, redirectPath = '/new-password') => {
     try {
       await sendPasswordResetEmail(firebaseAuth, email, {
-        url: buildAppRedirect(redirectPath),
+        url: buildAuthRedirect(redirectPath),
         handleCodeInApp: true,
       });
       return { success: true };
@@ -244,10 +274,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const confirmSignUp: AuthContextType['confirmSignUp'] = async () => ({
-    success: false,
-    error: { message: 'Email verification uses the secure link sent to your inbox, not a numeric code.' },
-  });
+  const confirmSignUp: AuthContextType['confirmSignUp'] = async (email, code, password, fullName, role) => {
+    try {
+      await verifyEmailOtpCallable({
+        email: email.trim().toLowerCase(),
+        code,
+        password,
+        fullName,
+        role: role === 'seller' ? 'seller' : 'buyer',
+      });
+      const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
+      await credential.user.getIdToken(true);
+      const resolvedRole = await getUserRole(credential.user);
+      await publishUser(credential.user);
+      return { success: true, role: resolvedRole };
+    } catch (error) {
+      return { success: false, error: getErrorMessage(error) };
+    }
+  };
 
   const sendPhoneCode: AuthContextType['sendPhoneCode'] = async (phoneNumber) => {
     try {
@@ -300,6 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signUp,
     signIn,
     signOut,
+    saveSignupProfile,
     resetPassword,
     confirmPasswordReset,
     verifyPasswordResetCode: checkPasswordResetCode,

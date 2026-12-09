@@ -294,6 +294,10 @@ where payment_intent_id = '<pi_xxx>';
 
 ## 7. Rules going forward (do not violate)
 
+`public."Country".fx_rate_usd` is refreshed by a scheduled Supabase Edge
+Function at 11:00 and 23:00 UTC. This reference-table refresh does not change
+the checkout `input.rates` source or recompute historical order FX snapshots.
+
 1. **Stripe is truth.** For any "was the buyer charged X" question, read
    `payment_intents.amount` / the webhook payload (minor units) before
    trusting `orders.total_amount`.

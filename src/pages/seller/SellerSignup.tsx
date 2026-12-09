@@ -16,36 +16,23 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { backend } from '../../lib/backendUnavailable';
 import { validateEmail, validatePassword, validateFullName, validatePhone, normalizeFullName } from '../../utils/validation';
 import { AuthCardHeader } from '../../components/auth/AuthCardHeader';
-
-interface DBCountry { id: string; country_name: string; short_code: string; currency_code: string; dialing_code: string; is_active?: boolean; }
-interface DBBusinessType { id: string; business_type_name: string; description?: string; is_active?: boolean; }
-
-// Map database types to component types
-interface Country {
-  id: string;
-  countryName: string;
-  shortCode: string;
-  currency: string;
-  dialCode?: string;
-}
-
-interface BusinessType {
-  id: string;
-  typeName: string;
-  description?: string;
-}
+import { fetchSignupBusinessTypes, fetchSignupCountries, type SignupBusinessType, type SignupCountry } from '../../lib/signupDataService';
 
 const SellerSignup: React.FC = () => {
   const existingEmailMessage = 'A user account already exists with this email address. Please use another email address.';
   const [isLoading, setIsLoading] = useState(false);
-  const [countries, setCountries] = useState<Country[]>([]);
-  const [businessTypes, setBusinessTypes] = useState<BusinessType[]>([]);
+  const [countries, setCountries] = useState<SignupCountry[]>([]);
+  const [businessTypes, setBusinessTypes] = useState<SignupBusinessType[]>([]);
+  const [dataError, setDataError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordErrors, setPasswordErrors] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [otpStep, setOtpStep] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [secondsRemaining, setSecondsRemaining] = useState(60);
+  const [identityVerified, setIdentityVerified] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -55,91 +42,41 @@ const SellerSignup: React.FC = () => {
     password: '',
   });
   const navigate = useNavigate();
-  const { signUp } = useAuth();
-  const otpPurpose = 'seller-signup';
+  const { signUp, confirmSignUp, saveSignupProfile } = useAuth();
 
-  const goToOtp = (
-    targetEmail: string,
-    opts?: { fullName?: string; phone?: string; countryId?: string; businessTypeId?: string }
-  ) => {
-    sessionStorage.setItem('sellerSignupEmail', targetEmail);
-    sessionStorage.setItem('otpContext', JSON.stringify({ email: targetEmail, purpose: otpPurpose, role: 'seller' }));
-    if (opts?.countryId) sessionStorage.setItem('signupCountryId', opts.countryId);
-    if (opts?.businessTypeId) sessionStorage.setItem('signupBusinessTypeId', opts.businessTypeId);
-    if (opts?.fullName) sessionStorage.setItem('signupFullName', opts.fullName);
-    if (opts?.phone) sessionStorage.setItem('signupPhone', opts.phone);
-
-    setIsLoading(false);
-    navigate('/seller/otp-verification', {
-      state: {
-        email: targetEmail,
-        purpose: otpPurpose,
-        role: 'seller',
-        notice: 'OTP sent successfully. Please check your inbox and spam folder.'
-      }
-    });
-  };
-
-  // Fetch countries and business types from Supabase
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       try {
-        const [countriesResp, businessTypesResp] = await Promise.all([
-          backend
-            .from('countries')
-            .select('id, country_name, short_code, currency_code, dialing_code')
-            .eq('is_active', true)
-            .order('country_name'),
-          backend
-            .from('business_types')
-            .select('id, type_name, description')
-            .eq('is_active', true)
-            .order('type_name'),
+        const [countryData, businessTypeData] = await Promise.all([
+          fetchSignupCountries(),
+          fetchSignupBusinessTypes(),
         ]);
-
-        const countriesData: DBCountry[] = countriesResp.data?.map((c: any) => ({
-          id: c.id,
-          country_name: c.country_name,
-          short_code: c.short_code,
-          currency_code: c.currency_code,
-          dialing_code: c.dialing_code,
-        })) || [];
-
-        const businessTypesData: DBBusinessType[] = businessTypesResp.data?.map((b: any) => ({
-          id: b.id,
-          business_type_name: b.type_name,
-          description: b.description,
-        })) || [];
-
-        const mappedCountries: Country[] = countriesData.map((c) => ({
-          id: c.id,
-          countryName: c.country_name,
-          shortCode: c.short_code,
-          currency: c.currency_code,
-          dialCode: c.dialing_code,
-        }));
-
-        const mappedBusinessTypes: BusinessType[] = businessTypesData.map((b) => ({
-          id: b.id,
-          typeName: b.business_type_name,
-          description: b.description,
-        }));
-
-        setCountries(mappedCountries);
-
-        setBusinessTypes(mappedBusinessTypes);
+        if (!active) return;
+        setCountries(countryData);
+        setBusinessTypes(businessTypeData);
+        if (countryData.length === 0 || businessTypeData.length === 0) {
+          setDataError('Required signup data is unavailable. Refresh the page and try again.');
+        }
       } catch (error) {
         logger.error(error as Error, { context: 'Error fetching data for signup' });
-        setError('Failed to load required data. Please refresh the page and try again.');
-        setCountries([]);
-        setBusinessTypes([]);
+        if (active) setDataError('Required signup data could not be loaded. Refresh the page and try again.');
       }
     };
 
-    fetchData();
+    void fetchData();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const selectedCountry = countries.find((c) => c.id === formData.countryId);
+  useEffect(() => {
+    if (!otpStep || secondsRemaining <= 0) return;
+    const timer = window.setTimeout(() => setSecondsRemaining((remaining) => remaining - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpStep, secondsRemaining]);
+
+  const selectedCountry = countries.find((country) => country.id === formData.countryId);
 
   const handlePasswordChange = (value: string) => {
     setFormData({ ...formData, password: value });
@@ -179,7 +116,7 @@ const SellerSignup: React.FC = () => {
       return;
     }
 
-    if (!formData.countryId || !formData.businessTypeId) {
+    if (!selectedCountry || !formData.businessTypeId) {
       setError('Please select a country and business type');
       return;
     }
@@ -191,52 +128,107 @@ const SellerSignup: React.FC = () => {
       return;
     }
 
+    if (dataError) {
+      setError(dataError);
+      return;
+    }
+
+    const phoneNumber = `${selectedCountry.phoneIsdCode}${sanitizedMobile}`;
     setIsLoading(true);
+    const result = await signUp(
+      normalizedEmail,
+      formData.password,
+      'seller',
+      normalizedFullName,
+      selectedCountry.currencyCode,
+      phoneNumber,
+      formData.countryId,
+      formData.businessTypeId,
+    );
+    setIsLoading(false);
 
-    let selectedCountry: Country | undefined;
-    let phoneNumber = sanitizedMobile;
+    if (!result.success) {
+      const message = result.error?.message || 'Failed to sign up';
+      const lowered = message.toLowerCase();
+      const looksLikeExisting = lowered.includes('already exists') || lowered.includes('already registered') || lowered.includes('already been registered') || lowered.includes('duplicate key');
+      setError(looksLikeExisting ? existingEmailMessage : message);
+      return;
+    }
 
-    try {
-      selectedCountry = countries.find((c) => c.id === formData.countryId);
-      phoneNumber = selectedCountry?.dialCode 
-        ? `${selectedCountry.dialCode}${sanitizedMobile}` 
-        : sanitizedMobile;
+    setIdentityVerified(false);
+    setOtpStep(true);
+    setSecondsRemaining(60);
+  };
 
-      const result = await signUp(
-        normalizedEmail, 
-        formData.password, 
-        'seller', 
-        normalizedFullName, 
-        selectedCountry?.currency,
-        phoneNumber, // Pass phone number for sellers
-        formData.countryId,
-        formData.businessTypeId
+  const handleOtpSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    if (!identityVerified && !/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit code sent to your email.');
+      return;
+    }
+
+    setIsLoading(true);
+    if (!identityVerified) {
+      const verification = await confirmSignUp(
+        formData.email.trim().toLowerCase(),
+        otp,
+        formData.password,
+        normalizeFullName(formData.fullName),
+        'seller',
       );
-
-      if (!result.success) {
-        const msg = result.error?.message || 'Failed to sign up';
-        const lowered = msg.toLowerCase();
-        const looksLikeExisting = lowered.includes('already exists') || lowered.includes('already registered') || lowered.includes('already been registered') || lowered.includes('duplicate key');
-        setError(looksLikeExisting ? existingEmailMessage : msg);
+      if (!verification.success) {
+        setError(verification.error?.message || 'Could not verify the code.');
         setIsLoading(false);
         return;
       }
+      setIdentityVerified(true);
+    }
 
-      if (result.success) {
-        goToOtp(normalizedEmail, {
-          fullName: normalizedFullName,
-          phone: phoneNumber,
-          countryId: formData.countryId,
-          businessTypeId: formData.businessTypeId,
-        });
-      }
-    } catch (err: any) {
-      const msg = err.message || '';
-      const lowered = msg.toLowerCase();
-      const looksLikeExisting = lowered.includes('already exists') || lowered.includes('already registered') || lowered.includes('already been registered') || lowered.includes('duplicate key');
-      setError(looksLikeExisting ? existingEmailMessage : (msg || 'An error occurred during signup'));
+    const country = countries.find((item) => item.id === formData.countryId);
+    const phone = country
+      ? `${country.phoneIsdCode}${formData.mobile.replace(/\D/g, '')}`
+      : undefined;
+    const profileResult = await saveSignupProfile({
+      fullName: normalizeFullName(formData.fullName),
+      countryId: formData.countryId,
+      businessTypeId: formData.businessTypeId,
+      phone,
+    });
+    if (profileResult.success) {
+      navigate('/seller/dashboard', { replace: true });
+    } else {
+      setError(`Your account is verified, but your profile could not be saved. ${profileResult.error?.message || 'Please retry.'}`);
       setIsLoading(false);
     }
+  };
+
+  const handleResendCode = async () => {
+    if (secondsRemaining > 0 || isLoading) return;
+    setError('');
+    setIsLoading(true);
+    const country = countries.find((item) => item.id === formData.countryId);
+    const phone = country
+      ? `${country.phoneIsdCode}${formData.mobile.replace(/\D/g, '')}`
+      : undefined;
+    const result = await signUp(
+      formData.email.trim().toLowerCase(),
+      formData.password,
+      'seller',
+      normalizeFullName(formData.fullName),
+      country?.currencyCode,
+      phone,
+      formData.countryId,
+      formData.businessTypeId,
+    );
+    if (result.success) {
+      setOtp('');
+      setIdentityVerified(false);
+      setSecondsRemaining(60);
+    } else {
+      setError(result.error?.message || 'Could not resend the code.');
+    }
+    setIsLoading(false);
   };
 
   return (
@@ -253,23 +245,86 @@ const SellerSignup: React.FC = () => {
         <AuthCardHeader title="Create My Store" />
 
             <div className="bg-transparent p-0">
-              <form onSubmit={handleDetailsSubmit} className="space-y-4">
+              <form onSubmit={otpStep ? handleOtpSubmit : handleDetailsSubmit} className="space-y-4">
                 {error && (
                   <div className="auth-alert auth-alert--error">
                     <AlertCircle size={16} className="shrink-0" />
                     <span>{error}</span>
                   </div>
                 )}
+                {dataError && !otpStep && (
+                  <div className="auth-alert auth-alert--error" role="alert">
+                    <AlertCircle size={16} className="shrink-0" />
+                    <span>{dataError}</span>
+                  </div>
+                )}
 
+                {otpStep ? (
+                  <div className="space-y-4">
+                    {identityVerified ? (
+                      <p className="text-sm text-green-700" role="status">
+                        Email verified. Save your seller profile to finish creating your account.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-sm text-slate-600" role="status">
+                          Enter the 6-digit verification code sent to <strong>{formData.email.trim().toLowerCase()}</strong>.
+                        </p>
+                        <div>
+                          <label htmlFor="seller-signup-email-otp" className="auth-label">Email verification code</label>
+                          <input
+                            id="seller-signup-email-otp"
+                            name="otp"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            required
+                            maxLength={6}
+                            value={otp}
+                            onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                            className="auth-input text-center text-xl tracking-[0.35em]"
+                            placeholder="000000"
+                          />
+                        </div>
+                      </>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={isLoading || (!identityVerified && otp.length !== 6)}
+                      className="auth-submit-btn-primary mt-2 flex items-center justify-center gap-2"
+                    >
+                      {isLoading
+                        ? <Loader2 className="animate-spin" size={20} />
+                        : identityVerified ? 'Retry profile save' : 'Verify code and create account'}
+                    </button>
+                    {!identityVerified && (
+                      <div className="flex items-center justify-between text-sm">
+                        <button type="button" className="auth-footer-link" onClick={() => setOtpStep(false)}>
+                          Change signup details
+                        </button>
+                        <button
+                          type="button"
+                          className="auth-footer-link disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={isLoading || secondsRemaining > 0}
+                          onClick={() => void handleResendCode()}
+                        >
+                          {secondsRemaining > 0 ? `Resend code in ${secondsRemaining}s` : 'Resend code'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
                 <div className="space-y-2">
                   <label className="auth-label">Business Country</label>
                   <div className="relative">
                     <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                     <select
+                      required
                       value={formData.countryId}
                       onChange={(e) => setFormData({ ...formData, countryId: e.target.value })}
                       className="auth-select"
-                      disabled={countries.length === 0}
+                      disabled={countries.length === 0 || Boolean(dataError)}
                     >
                       <option value="" disabled>Select your country</option>
                       {countries.map((c) => (
@@ -305,7 +360,8 @@ const SellerSignup: React.FC = () => {
                       value={formData.businessTypeId}
                       onChange={(e) => setFormData({ ...formData, businessTypeId: e.target.value })}
                       className="auth-select"
-                      disabled={businessTypes.length === 0}
+                      required
+                      disabled={businessTypes.length === 0 || Boolean(dataError)}
                     >
                       <option value="" disabled>Select business type</option>
                       {businessTypes.map((type) => (
@@ -337,7 +393,7 @@ const SellerSignup: React.FC = () => {
                   <label className="auth-label">Mobile Number</label>
                   <div className="flex gap-2">
                     <div className="w-24 shrink-0 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg px-3 h-9 text-sm font-semibold flex items-center justify-center select-none">
-                      {selectedCountry?.dialCode || '+0'}
+                      {selectedCountry?.phoneIsdCode || '+0'}
                     </div>
                     <div className="relative flex-1">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
@@ -396,7 +452,7 @@ const SellerSignup: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={isLoading || passwordErrors.length > 0}
+                  disabled={isLoading || passwordErrors.length > 0 || Boolean(dataError) || !formData.countryId || !formData.businessTypeId}
                   className="auth-submit-btn-primary mt-2 flex items-center justify-center gap-2"
                 >
                   {isLoading ? <Loader2 className="animate-spin" size={20} /> : 'Create account'}
@@ -410,6 +466,8 @@ const SellerSignup: React.FC = () => {
                     </Link>
                   </p>
                 </div>
+                  </>
+                )}
               </form>
             </div>
       </div>

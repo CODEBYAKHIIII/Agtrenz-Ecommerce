@@ -1,22 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { backend } from '../../lib/backendUnavailable';
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff, Globe, ChevronDown, ArrowLeft, Phone } from 'lucide-react';
 import { validateEmail, validatePassword, validateFullName, normalizeFullName } from '../../utils/validation';
 import { AuthCardHeader } from './AuthCardHeader';
 import { BuyerAuthLayout } from './BuyerAuthLayout';
+import { fetchSignupCountries, type SignupCountry } from '../../lib/signupDataService';
 
 interface SignupProps {
   role?: 'user' | 'seller';
-}
-
-interface Country {
-  id: string;
-  countryName: string;
-  shortCode: string;
-  currency: string;
-  dialCode?: string;
 }
 
 export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
@@ -25,41 +17,42 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [countryId, setCountryId] = useState('');
-  const [countries, setCountries] = useState<Country[]>([]);
+  const [countries, setCountries] = useState<SignupCountry[]>([]);
+  const [countryError, setCountryError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordErrors, setPasswordErrors] = useState<string[]>([]);
-  const { signUp } = useAuth();
+  const [otpStep, setOtpStep] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [secondsRemaining, setSecondsRemaining] = useState(60);
+  const [identityVerified, setIdentityVerified] = useState(false);
+  const { signUp, confirmSignUp, saveSignupProfile } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!otpStep || secondsRemaining <= 0) return;
+    const timer = window.setTimeout(() => setSecondsRemaining((remaining) => remaining - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpStep, secondsRemaining]);
+
+  useEffect(() => {
+    let active = true;
     const loadCountries = async () => {
       try {
-        const { data, error: fetchErr } = await backend
-          .from('countries')
-          .select('id, country_name, short_code, currency_code, dialing_code')
-          .eq('is_active', true)
-          .order('country_name');
-
-        if (fetchErr || !data || data.length === 0) {
-          console.error('Failed to load countries:', fetchErr?.message);
-          setCountries([]);
-        } else {
-          setCountries(data.map((country: any) => ({
-            id: country.id,
-            countryName: country.country_name,
-            shortCode: country.short_code,
-            currency: country.currency_code,
-            dialCode: country.dialing_code,
-          })));
-        }
+        const data = await fetchSignupCountries();
+        if (!active) return;
+        setCountries(data);
+        if (data.length === 0) setCountryError('No countries are currently available. Please try again later.');
       } catch (loadError) {
         console.error('Error loading countries:', loadError);
-        setCountries([]);
+        if (active) setCountryError('Countries could not be loaded. Refresh the page and try again.');
       }
     };
     void loadCountries();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const selectedCountry = countries.find((country) => country.id === countryId);
@@ -105,7 +98,7 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
       return;
     }
 
-    if (countries.length > 0 && !countryId) {
+    if (!selectedCountry) {
       setError('Please select your country');
       return;
     }
@@ -118,16 +111,15 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
         password,
         role,
         normalizedFullName,
-        selectedCountry?.currency,
+        selectedCountry.currencyCode,
         undefined,
-        countryId || undefined,
+        countryId,
       );
 
       if (result.success) {
-        navigate('/login', {
-          replace: true,
-          state: { message: 'Verification link sent. Check your inbox and verify your email before signing in.' },
-        });
+        setIdentityVerified(false);
+        setOtpStep(true);
+        setSecondsRemaining(60);
         setLoading(false);
       } else {
         const msg = result.error?.message || 'Failed to sign up';
@@ -143,6 +135,66 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
       setError(looksLikeExisting ? existingEmailMessage : (msg || 'An error occurred during signup'));
       setLoading(false);
     }
+  };
+
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!identityVerified && !/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit code sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    if (!identityVerified) {
+      const result = await confirmSignUp(
+        email.trim().toLowerCase(),
+        otp,
+        password,
+        normalizeFullName(fullName),
+        role,
+      );
+      if (!result.success) {
+        setError(result.error?.message || 'Could not verify the code.');
+        setLoading(false);
+        return;
+      }
+      setIdentityVerified(true);
+    }
+
+    const profileResult = await saveSignupProfile({
+      fullName: normalizeFullName(fullName),
+      countryId,
+    });
+    if (profileResult.success) {
+      navigate('/', { replace: true });
+    } else {
+      setError(`Your account is verified, but your profile could not be saved. ${profileResult.error?.message || 'Please retry.'}`);
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (secondsRemaining > 0 || loading) return;
+    setError('');
+    setLoading(true);
+    const result = await signUp(
+      email.trim().toLowerCase(),
+      password,
+      role,
+      normalizeFullName(fullName),
+      selectedCountry?.currencyCode,
+      undefined,
+      countryId || undefined,
+    );
+    if (result.success) {
+      setOtp('');
+      setIdentityVerified(false);
+      setSecondsRemaining(60);
+    } else {
+      setError(result.error?.message || 'Could not resend the code.');
+    }
+    setLoading(false);
   };
 
   const getLoginLink = () => {
@@ -164,13 +216,68 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
         </Link>
         <AuthCardHeader title="Create your account" />
 
-        <form className="space-y-4" onSubmit={handleDetailsSubmit}>
+        <form className="space-y-4" onSubmit={otpStep ? handleOtpSubmit : handleDetailsSubmit}>
             {error && (
               <div className="auth-alert auth-alert--error">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
+            {otpStep ? (
+              <div className="space-y-4">
+                <p className="text-sm text-slate-600" role="status">
+                  Enter the 6-digit verification code sent to <strong>{email.trim().toLowerCase()}</strong>.
+                </p>
+                <div>
+                  <label htmlFor="signup-email-otp" className="auth-label block mb-2">
+                    Email verification code
+                  </label>
+                  {identityVerified ? (
+                    <p className="text-sm text-green-700" role="status">
+                      Email verified. Save your profile to finish creating your account.
+                    </p>
+                  ) : (
+                    <input
+                      id="signup-email-otp"
+                      name="otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      required
+                      maxLength={6}
+                      value={otp}
+                      onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="auth-input text-center text-xl tracking-[0.35em]"
+                      placeholder="000000"
+                    />
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading || (!identityVerified && otp.length !== 6)}
+                  className="auth-submit-btn-primary disabled:opacity-50"
+                >
+                  {loading ? (identityVerified ? 'Saving profile...' : 'Verifying...') : (identityVerified ? 'Retry profile save' : 'Verify code and create account')}
+                </button>
+                <div className="flex items-center justify-between text-sm">
+                  {!identityVerified && (
+                    <>
+                      <button type="button" className="auth-footer-link" onClick={() => setOtpStep(false)}>
+                        Change signup details
+                      </button>
+                      <button
+                        type="button"
+                        className="auth-footer-link disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={loading || secondsRemaining > 0}
+                        onClick={() => void handleResendCode()}
+                      >
+                        {secondsRemaining > 0 ? `Resend code in ${secondsRemaining}s` : 'Resend code'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
             <div className="space-y-4">
               <div>
                 <label htmlFor="country" className="auth-label block mb-2">
@@ -195,9 +302,10 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
                 </div>
                 {selectedCountry && (
                   <p className="mt-1 text-xs text-gray-500">
-                    Currency: <span className="text-black font-semibold">{selectedCountry.currency}</span>
+                    Currency: <span className="text-black font-semibold">{selectedCountry.currencyCode}</span>
                   </p>
                 )}
+                {countryError && <p className="mt-1 text-xs text-red-600" role="alert">{countryError}</p>}
               </div>
 
               <div>
@@ -282,15 +390,14 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
                   </div>
                 )}
               </div>
-            </div>
 
             <div>
               <button
                 type="submit"
-                disabled={loading || passwordErrors.length > 0 || !fullName || !email || !password || (countries.length > 0 && !countryId)}
+                disabled={loading || passwordErrors.length > 0 || !fullName || !email || !password || !countryId || countries.length === 0}
                 className="auth-submit-btn-primary disabled:opacity-50"
               >
-                {loading ? 'Sending verification link...' : 'Create account'}
+                {loading ? 'Sending verification code...' : 'Create account'}
               </button>
             </div>
 
@@ -303,13 +410,17 @@ export const Signup: React.FC<SignupProps> = ({ role = 'user' }) => {
                 Sign up using Phone number
               </Link>
             )}
+            </div>
+            )}
 
+            {!otpStep && (
             <div className="text-center text-xs text-slate-600">
               Already have an account?{' '}
               <Link to={getLoginLink()} className="auth-footer-link">
                 Sign in
               </Link>
             </div>
+            )}
           </form>
       </div>
     </BuyerAuthLayout>
