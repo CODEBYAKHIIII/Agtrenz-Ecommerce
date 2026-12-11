@@ -4,7 +4,6 @@ import {
   Mail,
   User,
   Lock,
-  Globe,
   Briefcase,
   Phone,
   ChevronDown,
@@ -107,7 +106,7 @@ const SellerSignup: React.FC = () => {
     }
   }, [step, emailSecondsRemaining]);
 
-  const selectedCountry = countries.find((country) => country.id === formData.countryId);
+  const selectedCountry = countries.find((country) => country.id === formData.countryId) || countries[0];
 
   const handlePasswordChange = (value: string) => {
     setFormData({ ...formData, password: value });
@@ -145,11 +144,6 @@ const SellerSignup: React.FC = () => {
       return;
     }
 
-    if (!selectedCountry) {
-      setError('Please select your business country.');
-      return;
-    }
-
     const phoneError = validatePhone(sanitizedMobile);
     if (phoneError) {
       setError(phoneError);
@@ -161,7 +155,13 @@ const SellerSignup: React.FC = () => {
       return;
     }
 
-    const phoneNumber = `${selectedCountry.phoneIsdCode}${sanitizedMobile}`;
+    const countryToUse = selectedCountry || countries[0];
+    const countryIdToUse = countryToUse ? countryToUse.id : formData.countryId;
+    if (countryIdToUse && !formData.countryId) {
+      setFormData(prev => ({ ...prev, countryId: countryIdToUse }));
+    }
+
+    const phoneNumber = `${countryToUse?.phoneIsdCode || '+1'}${sanitizedMobile}`;
     setIsLoading(true);
     setLoadingLabel('Sending mobile verification code...');
 
@@ -206,14 +206,15 @@ const SellerSignup: React.FC = () => {
 
       // Now trigger email signup OTP
       setLoadingLabel('Sending email verification code...');
+      const countryToUse = selectedCountry || countries[0];
       const emailResult = await signUp(
         formData.email.trim().toLowerCase(),
         formData.password,
         'seller',
         normalizeFullName(formData.fullName),
-        selectedCountry?.currencyCode,
-        `${selectedCountry?.phoneIsdCode}${formData.mobile.replace(/\D/g, '')}`,
-        formData.countryId,
+        countryToUse?.currencyCode,
+        `${countryToUse?.phoneIsdCode || '+1'}${formData.mobile.replace(/\D/g, '')}`,
+        formData.countryId || countryToUse?.id,
         formData.businessTypeId,
       );
 
@@ -285,14 +286,14 @@ const SellerSignup: React.FC = () => {
     setIsLoading(true);
     setLoadingLabel('Setting up your seller store...');
 
-    const country = countries.find((item) => item.id === formData.countryId);
+    const country = selectedCountry || countries[0];
     const phone = country
       ? `${country.phoneIsdCode}${formData.mobile.replace(/\D/g, '')}`
       : undefined;
 
     const profileResult = await saveSignupProfile({
       fullName: normalizeFullName(formData.fullName),
-      countryId: formData.countryId,
+      countryId: formData.countryId || country?.id || '',
       businessTypeId: formData.businessTypeId,
       phone,
     });
@@ -311,8 +312,8 @@ const SellerSignup: React.FC = () => {
     setError('');
     setIsLoading(true);
     setLoadingLabel('Resending SMS code...');
-    const country = countries.find((item) => item.id === formData.countryId);
-    const phoneNumber = `${country?.phoneIsdCode || ''}${formData.mobile.replace(/\D/g, '')}`;
+    const country = selectedCountry || countries[0];
+    const phoneNumber = `${country?.phoneIsdCode || '+1'}${formData.mobile.replace(/\D/g, '')}`;
     const result = await sendPhoneCode(phoneNumber);
     setIsLoading(false);
     if (result.success) {
@@ -329,8 +330,8 @@ const SellerSignup: React.FC = () => {
     setError('');
     setIsLoading(true);
     setLoadingLabel('Resending email code...');
-    const country = countries.find((item) => item.id === formData.countryId);
-    const phoneNumber = `${country?.phoneIsdCode || ''}${formData.mobile.replace(/\D/g, '')}`;
+    const country = selectedCountry || countries[0];
+    const phoneNumber = `${country?.phoneIsdCode || '+1'}${formData.mobile.replace(/\D/g, '')}`;
     const result = await signUp(
       formData.email.trim().toLowerCase(),
       formData.password,
@@ -338,7 +339,7 @@ const SellerSignup: React.FC = () => {
       normalizeFullName(formData.fullName),
       country?.currencyCode,
       phoneNumber,
-      formData.countryId,
+      formData.countryId || country?.id,
       formData.businessTypeId,
     );
     setIsLoading(false);
@@ -356,21 +357,21 @@ const SellerSignup: React.FC = () => {
       {/* Hidden container required by Firebase phone auth reCAPTCHA */}
       <div id="firebase-phone-recaptcha" className="hidden"></div>
 
-      {/* Identical Header matching SellerLanding */}
-      <header className="sticky top-0 z-30 h-16 bg-[#F7F8F7]/95 backdrop-blur border-b border-neutral-200">
+      {/* Reduced Header Height and Smaller Logo Size */}
+      <header className="sticky top-0 z-30 h-12 bg-[#F7F8F7]/95 backdrop-blur border-b border-neutral-200">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <Link
             to="/"
             className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
           >
-            <BrandLogo className="h-10 w-32 object-contain" />
+            <BrandLogo className="h-7 w-24 object-contain" />
           </Link>
 
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium text-neutral-600 hidden sm:inline">Already selling with us?</span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-medium text-neutral-600 hidden sm:inline">Already selling with us?</span>
             <Link
               to="/seller/login"
-              className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#111814] text-white text-sm font-semibold hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
+              className="inline-flex items-center justify-center h-8 px-3 rounded-lg bg-[#111814] text-white text-xs font-semibold hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0"
             >
               Seller Sign In
             </Link>
@@ -378,11 +379,11 @@ const SellerSignup: React.FC = () => {
         </div>
       </header>
 
-      {/* Full screen split design with normal gap space below header */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12 gap-8 lg:gap-12 items-start">
-        {/* Left Side Section: Stats / Info */}
-        <div className="lg:col-span-6 flex flex-col justify-center space-y-8 pt-4">
-          <div className="space-y-4">
+      {/* Full screen split design with minimal gap space right below header */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 lg:py-6 gap-6 lg:gap-8 items-start">
+        {/* Left Side Section */}
+        <div className="lg:col-span-6 flex flex-col justify-center space-y-6 pt-2">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-600">
               <span>AGTRENZ Merchant Operations</span>
               <span aria-hidden="true">·</span>
@@ -391,32 +392,32 @@ const SellerSignup: React.FC = () => {
               <span>Direct Bank Payouts</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-neutral-950">
+            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-[1.1] text-neutral-950">
               Sell physical goods worldwide from one clear ledger.
             </h1>
 
-            <p className="text-base sm:text-lg text-neutral-600 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base text-neutral-600 leading-relaxed max-w-xl">
               List your catalog with zero upfront fees, generate integrated domestic and cross-border shipping labels, and keep 97% of every completed sale.
             </p>
           </div>
 
-          {/* KPI Ledger Strip with exact landing page styling */}
+          {/* KPI Ledger Strip */}
           <div className="grid grid-cols-3 border border-neutral-200 rounded-xl bg-white divide-x divide-neutral-200 shadow-sm">
-            <div className="p-4 sm:p-5">
-              <p className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 tabular-nums">0%</p>
-              <p className="text-xs sm:text-sm font-semibold text-neutral-900 mt-1">Listing Fees</p>
+            <div className="p-3.5 sm:p-4">
+              <p className="font-display text-xl sm:text-2xl font-bold text-neutral-950 tabular-nums">0%</p>
+              <p className="text-xs font-semibold text-neutral-900 mt-0.5">Listing Fees</p>
             </div>
-            <div className="p-4 sm:p-5">
-              <p className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 tabular-nums">190+</p>
-              <p className="text-xs sm:text-sm font-semibold text-neutral-900 mt-1">Destination Countries</p>
+            <div className="p-3.5 sm:p-4">
+              <p className="font-display text-xl sm:text-2xl font-bold text-neutral-950 tabular-nums">190+</p>
+              <p className="text-xs font-semibold text-neutral-900 mt-0.5">Destination Countries</p>
             </div>
-            <div className="p-4 sm:p-5">
-              <p className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 tabular-nums">24/7</p>
-              <p className="text-xs sm:text-sm font-semibold text-neutral-900 mt-1">Seller Support</p>
+            <div className="p-3.5 sm:p-4">
+              <p className="font-display text-xl sm:text-2xl font-bold text-neutral-950 tabular-nums">24/7</p>
+              <p className="text-xs font-semibold text-neutral-900 mt-0.5">Seller Support</p>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-neutral-600">
+          <div className="pt-2 border-t border-neutral-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-neutral-600">
             <span className="inline-flex items-center gap-1.5 font-medium text-neutral-800">
               <ShieldCheck className="w-4 h-4 text-[#2F631B]" /> KYC-verified merchant network
             </span>
@@ -427,29 +428,29 @@ const SellerSignup: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Side Section: Seller Signup Card & Steps */}
+        {/* Right Side Section: Auth Card moved up with no free gap space */}
         <div className="lg:col-span-6 w-full">
-          <div className="w-full max-w-lg mx-auto bg-white rounded-2xl shadow-xl border border-neutral-200 p-6 sm:p-10">
+          <div className="w-full max-w-lg mx-auto bg-white rounded-2xl shadow-xl border border-neutral-200 p-6 sm:p-8">
             
             {error && (
-              <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3 text-red-700 text-sm">
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3 text-red-700 text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {dataError && step === 'details' && (
-              <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-amber-800 text-sm">
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-amber-800 text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{dataError}</span>
               </div>
             )}
 
-            {/* STEP 1: INITIAL DETAILS FORM (Email, Full Name, Mobile Number, Password) */}
+            {/* STEP 1: INITIAL DETAILS FORM (Email, Full name, Mobile number with Country Code, Password) */}
             {step === 'details' && (
               <form onSubmit={handleDetailsSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-neutral-700">Email Address</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-neutral-700">Email</label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                     <input
@@ -458,53 +459,43 @@ const SellerSignup: React.FC = () => {
                       placeholder="you@example.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
+                      className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-neutral-700">Full Name</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-neutral-700">Full name</label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                     <input
                       type="text"
                       required
-                      placeholder="Enter legal full name"
+                      placeholder="Enter full name"
                       value={formData.fullName}
                       onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                      className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
+                      className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-neutral-700">Business Country (for currency &amp; ISD code)</label>
-                  <div className="relative">
-                    <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-                    <select
-                      required
-                      value={formData.countryId}
-                      onChange={(e) => setFormData({ ...formData, countryId: e.target.value })}
-                      className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-10 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
-                      disabled={countries.length === 0 || Boolean(dataError)}
-                    >
-                      <option value="" disabled>Select your country</option>
-                      {countries.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.countryName} ({c.currencyCode})
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" size={18} />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-neutral-700">Mobile Number</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-neutral-700">Mob number</label>
                   <div className="flex gap-2">
-                    <div className="w-28 shrink-0 bg-neutral-100 border border-neutral-300 text-neutral-800 rounded-xl px-3 text-xs font-bold flex items-center justify-center select-none shadow-sm">
-                      {selectedCountry?.phoneIsdCode || '+0'}
+                    <div className="relative w-32 shrink-0">
+                      <select
+                        value={formData.countryId}
+                        onChange={(e) => setFormData({ ...formData, countryId: e.target.value })}
+                        className="w-full h-[42px] rounded-xl border border-neutral-300 bg-neutral-50 px-3 text-xs font-bold text-neutral-800 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all appearance-none cursor-pointer"
+                        disabled={countries.length === 0}
+                      >
+                        {countries.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.countryCodeAlpha2} ({c.phoneIsdCode})
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" size={14} />
                     </div>
                     <div className="relative flex-1">
                       <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
@@ -514,23 +505,23 @@ const SellerSignup: React.FC = () => {
                         placeholder="Mobile number"
                         value={formData.mobile}
                         onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                        className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
+                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label className="text-xs font-semibold text-neutral-700">Password</label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
-                      placeholder="Create a strong password (8+ chars)"
+                      placeholder="Password (8+ chars)"
                       value={formData.password}
                       onChange={(e) => handlePasswordChange(e.target.value)}
-                      className={`w-full rounded-xl border bg-white py-3 pl-10 pr-12 text-sm text-neutral-900 outline-none transition-all ${
+                      className={`w-full rounded-xl border bg-white py-2.5 pl-10 pr-12 text-sm text-neutral-900 outline-none transition-all ${
                         passwordErrors.length > 0 ? 'border-red-300 focus:border-red-500 focus:ring-red-500/15' : 'border-neutral-300 focus:border-[#2F631B] focus:ring-[#2F631B]/15'
                       }`}
                     />
@@ -543,7 +534,7 @@ const SellerSignup: React.FC = () => {
                     </button>
                   </div>
                   {passwordErrors.length > 0 && (
-                    <div className="space-y-1 mt-1.5">
+                    <div className="space-y-1 mt-1">
                       {passwordErrors.map((errText, idx) => (
                         <p key={idx} className="text-xs text-red-600 flex items-center gap-1">
                           <AlertCircle size={12} /> {errText}
@@ -555,8 +546,8 @@ const SellerSignup: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={isLoading || passwordErrors.length > 0 || !formData.countryId}
-                  className="w-full mt-4 rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3.5 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
+                  disabled={isLoading || passwordErrors.length > 0}
+                  className="w-full mt-3 rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
                 >
                   Continue
                 </button>
@@ -565,34 +556,34 @@ const SellerSignup: React.FC = () => {
 
             {/* STEP 2: MOBILE OTP VERIFICATION */}
             {step === 'mobile_otp' && (
-              <form onSubmit={handleVerifyMobileOtp} className="space-y-6">
+              <form onSubmit={handleVerifyMobileOtp} className="space-y-5">
                 <div className="space-y-2">
                   <p className="text-sm text-neutral-600">
-                    We sent a 6-digit verification code via SMS to your mobile number ending with <strong>{formData.mobile.slice(-4)}</strong>.
+                    Enter the 6-digit code sent to your mobile number ending with <strong>{formData.mobile.slice(-4)}</strong>.
                   </p>
                   <OtpCodeBoxes
                     value={mobileOtp}
                     onChange={setMobileOtp}
                     length={6}
-                    label="Enter mobile OTP code"
+                    label="Mobile OTP verification"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading || mobileOtp.length !== 6}
-                  className="w-full rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3.5 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
+                  className="w-full rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
                 >
                   Verify Phone Button
                 </button>
 
-                <div className="flex items-center justify-between text-xs pt-2">
+                <div className="flex items-center justify-between text-xs pt-1">
                   <button
                     type="button"
                     onClick={() => setStep('details')}
                     className="text-neutral-500 hover:text-neutral-800 font-semibold flex items-center gap-1"
                   >
-                    <ArrowLeft size={14} /> Back to details
+                    <ArrowLeft size={14} /> Back
                   </button>
                   <button
                     type="button"
@@ -600,7 +591,7 @@ const SellerSignup: React.FC = () => {
                     onClick={() => void handleResendMobileCode()}
                     className="text-[#2F631B] hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {mobileSecondsRemaining > 0 ? `Resend code in ${mobileSecondsRemaining}s` : 'Resend code'}
+                    {mobileSecondsRemaining > 0 ? `Resend otp ${mobileSecondsRemaining}s` : 'Resend otp'}
                   </button>
                 </div>
               </form>
@@ -608,38 +599,38 @@ const SellerSignup: React.FC = () => {
 
             {/* STEP 3: EMAIL OTP VERIFICATION */}
             {step === 'email_otp' && (
-              <form onSubmit={handleVerifyEmailOtp} className="space-y-6">
+              <form onSubmit={handleVerifyEmailOtp} className="space-y-5">
                 <div className="space-y-2">
                   <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
                     <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
-                    <span>Mobile number successfully verified!</span>
+                    <span>Mobile number verified!</span>
                   </div>
-                  <p className="text-sm text-neutral-600 pt-2">
-                    We sent a 6-digit verification code to your email <strong>{formData.email.trim().toLowerCase()}</strong>.
+                  <p className="text-sm text-neutral-600 pt-1">
+                    Enter the 6-digit code sent to your email <strong>{formData.email.trim().toLowerCase()}</strong>.
                   </p>
                   <OtpCodeBoxes
                     value={emailOtp}
                     onChange={setEmailOtp}
                     length={6}
-                    label="Enter email verification code"
+                    label="Email OTP verification"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading || emailOtp.length !== 6}
-                  className="w-full rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3.5 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
+                  className="w-full rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
                 >
                   Verify Email button
                 </button>
 
-                <div className="flex items-center justify-between text-xs pt-2">
+                <div className="flex items-center justify-between text-xs pt-1">
                   <button
                     type="button"
                     onClick={() => setStep('mobile_otp')}
                     className="text-neutral-500 hover:text-neutral-800 font-semibold flex items-center gap-1"
                   >
-                    <ArrowLeft size={14} /> Back to phone verification
+                    <ArrowLeft size={14} /> Back
                   </button>
                   <button
                     type="button"
@@ -647,7 +638,7 @@ const SellerSignup: React.FC = () => {
                     onClick={() => void handleResendEmailCode()}
                     className="text-[#2F631B] hover:underline font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {emailSecondsRemaining > 0 ? `Resend code in ${emailSecondsRemaining}s` : 'Resend code'}
+                    {emailSecondsRemaining > 0 ? `Resend otp ${emailSecondsRemaining}s` : 'Resend otp'}
                   </button>
                 </div>
               </form>
@@ -655,20 +646,20 @@ const SellerSignup: React.FC = () => {
 
             {/* STEP 4: BUSINESS DETAILS */}
             {step === 'business_details' && (
-              <form onSubmit={handleBusinessDetailsSubmit} className="space-y-5">
+              <form onSubmit={handleBusinessDetailsSubmit} className="space-y-4">
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
                   <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
-                  <span>Email &amp; phone verified successfully! Now complete your store profile.</span>
+                  <span>Email &amp; phone verified! Complete business details.</span>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-neutral-700">Reg Type (Business Type)</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-neutral-700">Reg Type</label>
                   <div className="relative">
                     <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                     <select
                       value={formData.businessTypeId}
                       onChange={(e) => setFormData({ ...formData, businessTypeId: e.target.value })}
-                      className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-10 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
+                      className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-10 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
                       required
                       disabled={businessTypes.length === 0}
                     >
@@ -683,37 +674,37 @@ const SellerSignup: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-neutral-700">Business Name / Brand</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-neutral-700">Business name / brand</label>
                   <div className="relative">
                     <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Acme Global Trading LLC"
+                      placeholder="Business or brand name"
                       value={formData.businessName}
                       onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                      className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
+                      className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label className="text-xs font-semibold text-neutral-700">Business Email</label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                     <input
                       type="email"
                       required
-                      placeholder="support@yourbusiness.com"
+                      placeholder="business@example.com"
                       value={formData.businessEmail}
                       onChange={(e) => setFormData({ ...formData, businessEmail: e.target.value })}
-                      className="w-full rounded-xl border border-neutral-300 bg-white py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
+                      className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-900 outline-none focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/15 transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-1">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
@@ -731,14 +722,14 @@ const SellerSignup: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading || !formData.acceptedTerms || !formData.businessName.trim()}
-                  className="w-full mt-4 rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3.5 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
+                  className="w-full mt-3 rounded-xl bg-[#2F631B] hover:bg-[#244E14] disabled:opacity-50 text-white py-3 text-sm font-bold shadow-lg shadow-[#2F631B]/25 transition-all flex items-center justify-center gap-2"
                 >
                   CONTINUE BUTTON -- SELLER DASHBOARD
                 </button>
               </form>
             )}
 
-            <div className="text-center mt-6 pt-4 border-t border-neutral-100">
+            <div className="text-center mt-5 pt-3 border-t border-neutral-100">
               <p className="text-neutral-500 text-xs">
                 Already a seller?{' '}
                 <Link to="/seller/login" className="text-[#2F631B] font-bold hover:underline">
