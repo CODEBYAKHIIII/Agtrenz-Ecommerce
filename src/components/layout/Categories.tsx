@@ -35,11 +35,10 @@ export const Categories: React.FC = () => {
   return (
     <section aria-labelledby="homepage-categories-title" className="bg-white py-6 md:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between gap-4 mb-6">
-          <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">Explore the store</p><h2 id="homepage-categories-title" className="mt-1 text-xl md:text-2xl font-bold text-[#111315] whitespace-nowrap">Shop by Category</h2></div>
+        <div className="mb-2 flex justify-end">
           <LoadingLink to="/all-categories" navId="homepage-all-categories" showSpinner={false} className="flex items-center gap-1 text-sm font-semibold text-[#0F766E] hover:text-[#115E59] whitespace-nowrap">View all <ArrowRight className="h-4 w-4" /></LoadingLink>
         </div>
-        <div className="flex flex-nowrap justify-start gap-x-4 md:gap-x-5 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="flex flex-nowrap justify-start gap-x-4 md:gap-x-5 category-horizontal-swipe flex flex-nowrap justify-start gap-x-4 md:gap-x-5 overflow-x-auto overflow-y-hidden pb-1">
           {loading ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 animate-pulse"><div className="h-[56px] w-[56px] rounded-full bg-gray-100" /><div className="h-3 w-16 rounded bg-gray-100" /></div>) : categories.map((category, index) => {
             const Icon = getCategoryIcon(category.name);
             return <LoadingLink key={category.id} to={'/category/' + category.id} navId={'home-category-' + category.id} showSpinner={false} className="group flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center" title={category.name}>
