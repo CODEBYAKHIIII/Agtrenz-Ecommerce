@@ -210,17 +210,6 @@ export const CategoryProducts: React.FC = () => {
     return filtered;
   }, [products, filters]);
 
-  // Compute product counts per subcategory
-  const subcategoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const sub of subcategories) {
-      counts[sub.id] = products.filter(
-        (p) => p.category === sub.id || p.sub_category === sub.id || p.product_type === sub.id
-      ).length;
-    }
-    return counts;
-  }, [products, subcategories]);
-
   // Get unique brands from products for display
   const brands = useMemo(() => {
     const bSet = new Set<string>();
