@@ -7,8 +7,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Bricolage Grotesque"', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Oswald"', 'sans-serif'],
+        sans: ['"Oswald"', 'system-ui', 'sans-serif'],
       },
       colors: {
         primary: {
