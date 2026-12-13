@@ -10,19 +10,6 @@ import { LoadingLink } from '../common/LoadingLink';
 /*  Mobile  : full-screen slide panel                                 */
 /* ------------------------------------------------------------------ */
 
-const FALLBACK_CATEGORY_TREE: CategoryNode[] = [
-  { id: 'electronics', name: 'Electronics', slug: 'electronics', parent_id: null, level: 1, display_order: 1, is_active: true, children: [] },
-  { id: 'fashion', name: 'Fashion', slug: 'fashion', parent_id: null, level: 1, display_order: 2, is_active: true, children: [] },
-  { id: 'home-garden', name: 'Home & Garden', slug: 'home-garden', parent_id: null, level: 1, display_order: 3, is_active: true, children: [] },
-  { id: 'beauty-personal-care', name: 'Beauty & Personal Care', slug: 'beauty-personal-care', parent_id: null, level: 1, display_order: 4, is_active: true, children: [] },
-  { id: 'grocery-gourmet', name: 'Grocery & Gourmet', slug: 'grocery-gourmet', parent_id: null, level: 1, display_order: 5, is_active: true, children: [] },
-  { id: 'sports-outdoors', name: 'Sports & Outdoors', slug: 'sports-outdoors', parent_id: null, level: 1, display_order: 6, is_active: true, children: [] },
-  { id: 'jewellery-luxury', name: 'Jewellery & Luxury', slug: 'jewellery-luxury', parent_id: null, level: 1, display_order: 7, is_active: true, children: [] },
-  { id: 'home-appliances', name: 'Home Appliances', slug: 'home-appliances', parent_id: null, level: 1, display_order: 8, is_active: true, children: [] },
-  { id: 'books', name: 'Books', slug: 'books', parent_id: null, level: 1, display_order: 9, is_active: true, children: [] },
-  { id: 'toys-baby', name: 'Toys & Baby', slug: 'toys-baby', parent_id: null, level: 1, display_order: 10, is_active: true, children: [] },
-];
-
 export const MegaMenu: React.FC = () => {
   const [tree, setTree] = useState<CategoryNode[]>([]);
   const [activeMain, setActiveMain] = useState<string | null>(null);
@@ -58,7 +45,7 @@ export const MegaMenu: React.FC = () => {
           void loadTree(attempt + 1);
         }, 400);
       } else {
-        setTree(FALLBACK_CATEGORY_TREE);
+        setTree([]);
       }
     };
 
