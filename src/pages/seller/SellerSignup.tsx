@@ -1,18 +1,331 @@
-import React,{useEffect,useState} from 'react';
-import {useNavigate} from 'react-router-dom';
-import {AlertCircle,ArrowLeft} from 'lucide-react';
-import {useAuth} from '../../contexts/AuthContext';
-import {validateEmail,validatePassword,validateFullName,normalizeFullName,validatePhone} from '../../utils/validation';
-import {BrandLogo} from '../../components/common/BrandLogo';
-import {fetchSignupBusinessTypes,fetchSignupCountries,type SignupBusinessType,type SignupCountry} from '../../lib/signupDataService';
-import {FullScreenSkeletonOverlay} from '../../components/common/Skeleton';
-import {OtpCodeBoxes} from '../../components/auth/OtpCodeBoxes';
-import {Link} from 'react-router-dom';
-type Step='details'|'email_otp';
-const SellerSignup:React.FC=()=>{const navigate=useNavigate();const {signUp,confirmSignUp,saveSignupProfile}=useAuth();const [step,setStep]=useState<Step>('details');const [countries,setCountries]=useState<SignupCountry[]>([]);const [businessTypes,setBusinessTypes]=useState<SignupBusinessType[]>([]);const [loading,setLoading]=useState(false);const [error,setError]=useState('');const [otp,setOtp]=useState('');const [showPassword,setShowPassword]=useState(false);const [form,setForm]=useState({fullName:'',email:'',password:'',countryId:'',mobile:'',businessTypeId:'',businessName:'',businessEmail:'',acceptedTerms:false});
-useEffect(()=>{void Promise.all([fetchSignupCountries(),fetchSignupBusinessTypes()]).then(([c,b])=>{setCountries(c);setBusinessTypes(b);setForm(v=>({...v,countryId:v.countryId||c[0]?.id||'',businessTypeId:v.businessTypeId||b[0]?.id||''}));}).catch(()=>setError('Signup information could not be loaded. Refresh and try again.'));},[]);
-const set=<K extends keyof typeof form,>(key:K,value:(typeof form)[K])=>setForm(v=>({...v,[key]:value}));
-const requestOtp=async(e:React.FormEvent)=>{e.preventDefault();setError('');const name=normalizeFullName(form.fullName);const issue=validateFullName(name)||validateEmail(form.email)||validatePassword(form.password)[0]||validatePhone(form.mobile.replace(/\D/g,''));if(issue){setError(issue);return;}if(!form.countryId||!form.businessTypeId||!form.businessName.trim()||!form.acceptedTerms){setError('Complete all business details and accept the terms.');return;}setLoading(true);const r=await signUp(form.email,form.password,'seller',name,undefined,form.mobile,form.countryId,form.businessTypeId);setLoading(false);if(!r.success){setError(r.error?.message||'Unable to send email verification code.');return;}sessionStorage.setItem('agtrenz_seller_signup',JSON.stringify({...form,fullName:name,email:form.email.trim().toLowerCase()}));setStep('email_otp');};
-const verify=async(e:React.FormEvent)=>{e.preventDefault();if(!/^\d{6}$/.test(otp)){setError('Enter the 6-digit code sent to your email.');return;}setLoading(true);const v=await confirmSignUp(form.email,otp,form.password,normalizeFullName(form.fullName),'seller');if(!v.success){setLoading(false);setError(v.error?.message||'Email verification failed.');return;}const country=countries.find(c=>c.id===form.countryId);const phone=country?country.phoneIsdCode+form.mobile.replace(/\D/g,''):undefined;const p=await saveSignupProfile({fullName:normalizeFullName(form.fullName),countryId:form.countryId,businessTypeId:form.businessTypeId,phone,businessName:form.businessName,businessEmail:form.businessEmail,role:'seller'});setLoading(false);if(!p.success){setError(p.error?.message||'Your email is verified, but the seller profile could not be saved.');return;}sessionStorage.removeItem('agtrenz_seller_signup');navigate('/seller/dashboard',{replace:true});};
-return <div className="min-h-screen bg-[#F7F8F7] text-neutral-900 flex flex-col items-center px-4 py-8">{loading&&<FullScreenSkeletonOverlay variant="auth" label={step==='details'?'Sending email OTP':'Verifying email'}/>}<div className="w-full max-w-xl rounded-2xl bg-white border border-neutral-200 shadow-sm p-6 sm:p-8"><div className="mb-6 flex items-center justify-between"><Link to="/seller" className="text-sm text-blue-700"> <ArrowLeft className="inline h-4 w-4"/> Back</Link><BrandLogo/></div><h1 className="text-2xl font-bold mb-2">{step==='details'?'Create seller account':'Verify your email'}</h1><p className="text-sm text-neutral-600 mb-6">{step==='details'?'Enter your account and business details.':'Enter the 6-digit code sent to '+form.email+'.'}</p>{error&&<div className="mb-4 rounded-lg bg-red-50 text-red-700 p-3 text-sm flex gap-2"><AlertCircle className="h-4 w-4 shrink-0"/>{error}</div>}{step==='details'?<form className="space-y-4" onSubmit={requestOtp}><div><label className="text-sm font-medium">Full name</label><input className="auth-input" required value={form.fullName} onChange={e=>set('fullName',e.target.value)}/></div><div><label className="text-sm font-medium">Email address</label><input className="auth-input" type="email" required value={form.email} onChange={e=>set('email',e.target.value)}/></div><div><label className="text-sm font-medium">Password</label><input className="auth-input" type={showPassword?'text':'password'} required value={form.password} onChange={e=>set('password',e.target.value)}/><button type="button" className="text-xs text-blue-700 mt-1" onClick={()=>setShowPassword(v=>!v)}>{showPassword?'Hide':'Show'} password</button></div><div><label className="text-sm font-medium">Country</label><select className="auth-input" value={form.countryId} onChange={e=>set('countryId',e.target.value)} required>{countries.map(c=><option key={c.id} value={c.id}>{c.countryName}</option>)}</select></div><div><label className="text-sm font-medium">Mobile number (contact only)</label><input className="auth-input" type="tel" value={form.mobile} onChange={e=>set('mobile',e.target.value)} required/></div><div><label className="text-sm font-medium">Business type</label><select className="auth-input" value={form.businessTypeId} onChange={e=>set('businessTypeId',e.target.value)} required>{businessTypes.map(b=><option key={b.id} value={b.id}>{b.typeName}</option>)}</select></div><div><label className="text-sm font-medium">Business / shop name</label><input className="auth-input" required value={form.businessName} onChange={e=>set('businessName',e.target.value)}/></div><div><label className="text-sm font-medium">Business email (optional)</label><input className="auth-input" type="email" value={form.businessEmail} onChange={e=>set('businessEmail',e.target.value)}/></div><label className="flex gap-2 text-xs text-neutral-600"><input type="checkbox" checked={form.acceptedTerms} onChange={e=>set('acceptedTerms',e.target.checked)}/> I accept the terms and policies and confirm I am above 18.</label><button className="auth-submit-btn-blue w-full" disabled={loading} type="submit">Send email verification code</button></form>:<form className="space-y-5" onSubmit={verify}><OtpCodeBoxes value={otp} onChange={setOtp} length={6} label="Email verification code"/><button className="auth-submit-btn-blue w-full" disabled={loading||otp.length!==6} type="submit">Verify email &amp; create seller account</button><button className="text-sm text-blue-700 w-full" type="button" disabled={loading} onClick={()=>setStep('details')}>Back to details</button></form>}<p className="mt-6 text-center text-sm">Already registered? <Link to="/seller/login" className="text-blue-700 font-medium">Sign in</Link></p></div></div>};
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Globe2, LockKeyhole,
+  Mail, Phone, ShieldCheck, Store, UserRound, AlertCircle,
+} from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  validateEmail, validatePassword, validateFullName, normalizeFullName, validatePhone,
+} from '../../utils/validation';
+import { BrandLogo } from '../../components/common/BrandLogo';
+import {
+  fetchSignupBusinessTypes, fetchSignupCountries,
+  type SignupBusinessType, type SignupCountry,
+} from '../../lib/signupDataService';
+import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
+import { OtpCodeBoxes } from '../../components/auth/OtpCodeBoxes';
+
+type SignupStep = 'account' | 'otp' | 'business';
+
+const fieldClass = 'w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/10';
+const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700';
+
+const SellerSignup: React.FC = () => {
+  const navigate = useNavigate();
+  const { signUp, confirmSignUp, saveSignupProfile } = useAuth();
+  const [step, setStep] = useState<SignupStep>('account');
+  const [countries, setCountries] = useState<SignupCountry[]>([]);
+  const [businessTypes, setBusinessTypes] = useState<SignupBusinessType[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [businessLoading, setBusinessLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [otp, setOtp] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [form, setForm] = useState({
+    fullName: '', email: '', password: '', countryId: '', mobile: '',
+    businessTypeId: '', businessName: '', businessEmail: '', acceptedTerms: false,
+  });
+
+  const selectedCountry = useMemo(
+    () => countries.find((country) => country.id === form.countryId),
+    [countries, form.countryId],
+  );
+
+  useEffect(() => {
+    fetchSignupCountries()
+      .then((rows) => {
+        setCountries(rows);
+        setForm((current) => ({
+          ...current,
+          countryId: current.countryId || rows.find((country) => country.countryCodeAlpha2 === 'IN')?.id || rows[0]?.id || '',
+        }));
+      })
+      .catch(() => setError('Country information could not be loaded. Please refresh and try again.'));
+  }, []);
+
+  useEffect(() => {
+    if (step !== 'business' || !form.countryId) return;
+    let active = true;
+    setBusinessLoading(true);
+    setBusinessTypes([]);
+    setForm((current) => ({ ...current, businessTypeId: '' }));
+    fetchSignupBusinessTypes(form.countryId)
+      .then((rows) => { if (active) setBusinessTypes(rows); })
+      .catch(() => { if (active) setError('Business types for this country could not be loaded.'); })
+      .finally(() => { if (active) setBusinessLoading(false); });
+    return () => { active = false; };
+  }, [step, form.countryId]);
+
+  const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const handleContinue = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    const name = normalizeFullName(form.fullName);
+    const issue = validateFullName(name)
+      || validateEmail(form.email)
+      || validatePassword(form.password)[0]
+      || validatePhone(form.mobile.replace(/\D/g, ''));
+    if (issue) { setError(issue); return; }
+    if (!form.countryId) { setError('Select your country.'); return; }
+
+    setLoading(true);
+    const result = await signUp(form.email, form.password, 'seller', name);
+    setLoading(false);
+    if (!result.success) {
+      setError(result.error?.message || 'Unable to send the verification code.');
+      return;
+    }
+    sessionStorage.setItem('agtrenz_seller_signup', JSON.stringify({
+      ...form, fullName: name, email: form.email.trim().toLowerCase(),
+    }));
+    setStep('otp');
+  };
+
+  const handleVerify = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    if (!/^\d{6}$/.test(otp)) { setError('Enter the 6-digit code sent to your email.'); return; }
+    setLoading(true);
+    const result = await confirmSignUp(
+      form.email, otp, form.password, normalizeFullName(form.fullName), 'seller',
+    );
+    setLoading(false);
+    if (!result.success) {
+      setError(result.error?.message || 'Email verification failed. Check the code and try again.');
+      return;
+    }
+    setStep('business');
+  };
+
+  const handleComplete = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    if (!form.businessTypeId) { setError('Select the business type registered in your country.'); return; }
+    if (!form.businessName.trim()) { setError('Enter your business or shop name.'); return; }
+    if (!form.acceptedTerms) { setError('Please accept the terms and policies to continue.'); return; }
+    if (form.businessEmail && validateEmail(form.businessEmail)) {
+      setError('Enter a valid business email address.');
+      return;
+    }
+
+    setLoading(true);
+    const phone = selectedCountry
+      ? selectedCountry.phoneIsdCode + form.mobile.replace(/\D/g, '')
+      : form.mobile.replace(/\D/g, '');
+    const result = await saveSignupProfile({
+      fullName: normalizeFullName(form.fullName),
+      countryId: form.countryId,
+      businessTypeId: form.businessTypeId,
+      phone,
+      businessName: form.businessName.trim(),
+      businessEmail: form.businessEmail.trim() || undefined,
+      role: 'seller',
+    });
+    setLoading(false);
+    if (!result.success) {
+      setError(result.error?.message || 'Your profile could not be completed. Please try again.');
+      return;
+    }
+    sessionStorage.removeItem('agtrenz_seller_signup');
+    navigate('/seller/dashboard', { replace: true });
+  };
+
+  const title = step === 'account'
+    ? 'Create your seller account'
+    : step === 'otp' ? 'Verify your email' : 'Tell us about your business';
+  const subtitle = step === 'account'
+    ? 'Start selling with AGTRENZ. It only takes a moment.'
+    : step === 'otp'
+      ? `We sent a 6-digit verification code to ${form.email}.`
+      : 'Add your business details to finish setting up your seller account.';
+
+  return (
+    <div className="min-h-screen bg-[#F7F8F7] text-slate-900">
+      {loading && <FullScreenSkeletonOverlay variant="auth" label={step === 'account' ? 'Creating your account' : step === 'otp' ? 'Verifying email' : 'Saving seller profile'} />}
+      <header className="h-[68px] border-b border-[#e5e9e3] bg-white/95">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-5 sm:px-8">
+          <Link to="/seller" aria-label="Back to seller portal" className="rounded-sm">
+            <BrandLogo className="h-10 w-auto max-w-[150px] object-contain" alt="AGTRENZ" />
+          </Link>
+          <Link to="/seller/login" className="text-sm font-semibold text-[#2F631B] hover:text-[#244E14]">
+            Sign in <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto grid min-h-[calc(100vh-68px)] max-w-7xl items-center gap-12 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+        <aside className="hidden lg:block">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#eaf2e6] px-3.5 py-2 text-xs font-semibold text-[#2F631B]">
+            <Globe2 size={15} /> SELL WITH AGTRENZ
+          </div>
+          <h1 className="max-w-lg text-4xl font-bold leading-[1.15] tracking-tight text-slate-950 xl:text-[46px]">
+            Take your business <span className="text-[#2F631B]">further.</span>
+          </h1>
+          <p className="mt-5 max-w-md text-base leading-7 text-slate-600">
+            Reach more customers, manage your store, and grow your business from one place.
+          </p>
+          <div className="mt-9 space-y-5">
+            {[
+              { icon: Store, title: 'Your store, your control', text: 'Manage products, orders and your business profile.' },
+              { icon: Globe2, title: 'Reach more customers', text: 'Make your products available to a wider audience.' },
+              { icon: ShieldCheck, title: 'A trusted marketplace', text: 'A clear seller onboarding and verification process.' },
+            ].map(({ icon: Icon, title: itemTitle, text }) => (
+              <div key={itemTitle} className="flex items-start gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf2e6] text-[#2F631B]">
+                  <Icon size={19} />
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">{itemTitle}</h2>
+                  <p className="mt-1 text-sm text-slate-500">{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+
+        <section className="mx-auto w-full max-w-[560px] rounded-2xl border border-[#e4e9e1] bg-white p-5 shadow-[0_14px_45px_rgba(31,54,25,0.07)] sm:p-8">
+          <div className="mb-7">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#eaf2e6] text-[#2F631B]">
+              {step === 'account' ? <UserRound size={21} /> : step === 'otp' ? <Mail size={21} /> : <Store size={21} />}
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-950">{title}</h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-500">{subtitle}</p>
+          </div>
+
+          {error && (
+            <div role="alert" className="mb-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
+              <AlertCircle size={17} className="mt-0.5 shrink-0" /> <span>{error}</span>
+            </div>
+          )}
+
+          {step === 'account' && (
+            <form onSubmit={handleContinue} className="space-y-4">
+              <div>
+                <label htmlFor="seller-country" className={labelClass}>Country</label>
+                <select id="seller-country" className={fieldClass} value={form.countryId} onChange={(e) => update('countryId', e.target.value)} required>
+                  <option value="">Select your country</option>
+                  {countries.map((country) => <option key={country.id} value={country.id}>{country.countryName}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="seller-full-name" className={labelClass}>Full name</label>
+                <div className="relative">
+                  <UserRound size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input id="seller-full-name" autoComplete="name" className={fieldClass + ' pl-10'} placeholder="Enter your full name" value={form.fullName} onChange={(e) => update('fullName', e.target.value)} required />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="seller-mobile" className={labelClass}>Mobile number</label>
+                <div className="flex">
+                  <span className="inline-flex h-11 min-w-[76px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-700">
+                    <Phone size={15} className="mr-1.5 text-slate-400" />{selectedCountry?.phoneIsdCode || '+--'}
+                  </span>
+                  <input id="seller-mobile" autoComplete="tel-national" type="tel" className={fieldClass + ' rounded-l-none'} placeholder="Mobile number" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="seller-email" className={labelClass}>Email address</label>
+                <div className="relative">
+                  <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input id="seller-email" autoComplete="email" type="email" className={fieldClass + ' pl-10'} placeholder="you@example.com" value={form.email} onChange={(e) => update('email', e.target.value)} required />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="seller-password" className={labelClass}>Password</label>
+                <div className="relative">
+                  <LockKeyhole size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input id="seller-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} className={fieldClass + ' pl-10 pr-11'} placeholder="Create a password" value={form.password} onChange={(e) => update('password', e.target.value)} required />
+                  <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </div>
+              <div className="flex justify-end pt-1">
+                <button type="submit" className="inline-flex h-11 min-w-[142px] items-center justify-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white transition hover:bg-[#244E14] disabled:opacity-60">
+                  Continue <ArrowRight size={16} />
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === 'otp' && (
+            <form onSubmit={handleVerify} className="space-y-6">
+              <OtpCodeBoxes value={otp} onChange={setOtp} length={6} label="Email verification code" />
+              <div className="flex items-center justify-between gap-3">
+                <button type="button" onClick={() => { setError(''); setStep('account'); }} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                  <ArrowLeft size={16} /> Back
+                </button>
+                <button type="submit" disabled={otp.length !== 6} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white hover:bg-[#244E14] disabled:cursor-not-allowed disabled:opacity-50">
+                  Verify email <ArrowRight size={16} />
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === 'business' && (
+            <form onSubmit={handleComplete} className="space-y-4">
+              <div className="rounded-lg border border-[#e4e9e1] bg-[#f7faf5] px-3.5 py-3 text-sm text-slate-700">
+                <span className="font-semibold">Country:</span> {selectedCountry?.countryName || '—'}
+                <span className="ml-2 text-xs text-slate-500">· selected during account setup</span>
+              </div>
+              <div>
+                <label htmlFor="seller-business-type" className={labelClass}>Business type</label>
+                <select id="seller-business-type" className={fieldClass} value={form.businessTypeId} onChange={(e) => update('businessTypeId', e.target.value)} disabled={businessLoading || businessTypes.length === 0} required>
+                  <option value="">{businessLoading ? 'Loading business types…' : businessTypes.length ? 'Select your business type' : 'No business types available for this country'}</option>
+                  {businessTypes.map((type) => <option key={type.id} value={type.id}>{type.typeName}</option>)}
+                </select>
+                {!businessLoading && businessTypes.length === 0 && <p className="mt-1.5 text-xs text-amber-700">Business structures are not configured for this country yet. Please contact support.</p>}
+              </div>
+              <div>
+                <label htmlFor="seller-business-name" className={labelClass}>Business / shop name</label>
+                <div className="relative">
+                  <Store size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input id="seller-business-name" className={fieldClass + ' pl-10'} placeholder="Enter your business or shop name" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} required />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="seller-business-email" className={labelClass}>Business email <span className="font-normal text-slate-400">(optional)</span></label>
+                <div className="relative">
+                  <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input id="seller-business-email" type="email" className={fieldClass + ' pl-10'} placeholder="Business contact email" value={form.businessEmail} onChange={(e) => update('businessEmail', e.target.value)} />
+                </div>
+              </div>
+              <label className="flex items-start gap-2.5 pt-1 text-xs leading-5 text-slate-600">
+                <input type="checkbox" className="mt-0.5 accent-[#2F631B]" checked={form.acceptedTerms} onChange={(e) => update('acceptedTerms', e.target.checked)} />
+                <span>I agree to the Terms of Service, Seller Policy and Privacy Policy.</span>
+              </label>
+              <div className="flex justify-between gap-3 pt-1">
+                <button type="button" onClick={() => { setError(''); setStep('otp'); }} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                  <ArrowLeft size={16} /> Back
+                </button>
+                <button type="submit" disabled={businessLoading || businessTypes.length === 0} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white hover:bg-[#244E14] disabled:cursor-not-allowed disabled:opacity-50">
+                  Complete registration <CheckCircle2 size={16} />
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-7 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
+            Already have a seller account? <Link to="/seller/login" className="font-semibold text-[#2F631B] hover:underline">Sign in</Link>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+};
+
 export default SellerSignup;
