@@ -39,6 +39,7 @@ export const CategoryProducts: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<CategoryInfo | null>(null);
   const [subcategories, setSubcategories] = useState<CategoryInfo[]>([]);
+  const [parentById, setParentById] = useState<Record<string, string | null>>({});
   const [products, setProducts] = useState<any[]>([]);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [publicPriceMap, setPublicPriceMap] = useState<Record<string, number>>({});
@@ -74,6 +75,7 @@ export const CategoryProducts: React.FC = () => {
         if (ctx.category) {
           setCategory(ctx.category);
           setSubcategories(ctx.children);
+          setParentById(ctx.parentById || {});
 
           const { data: prods } = await fetchProducts({
             categoryIds: ctx.allCategoryIds,
@@ -92,12 +94,14 @@ export const CategoryProducts: React.FC = () => {
           setProducts(enriched);
         } else {
           setCategory(null);
+          setParentById({});
           setProducts([]);
         }
       } catch (err) {
         console.error('Error loading category:', err);
         setFetchError('Failed to load products. Please try again.');
         setCategory(null);
+        setParentById({});
         setProducts([]);
       }
 
