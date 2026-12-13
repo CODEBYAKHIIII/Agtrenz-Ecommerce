@@ -505,14 +505,14 @@ export const Search: React.FC<{ compact?: boolean }> = ({ compact = false }) => 
                 ))}
               </div>
             )}
+            <button
+              type="submit"
+              disabled={navigatingId === 'search-submit'}
+              className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center justify-center bg-[#0F766E] text-white font-semibold px-3 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm rounded-md hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap disabled:opacity-80"
+            >
+              Go
+            </button>
           </div>
-          <button
-            type="submit"
-            disabled={navigatingId === 'search-submit'}
-            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center justify-center bg-[#0F766E] text-white font-semibold px-3 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm rounded-md hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap disabled:opacity-80"
-          >
-            Go
-          </button>
         </form>
       </div>
     </div>
