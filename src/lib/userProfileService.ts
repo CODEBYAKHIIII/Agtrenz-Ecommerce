@@ -1,77 +1,12 @@
-import type { User as FirebaseUser } from 'firebase/auth';
-import { publicSupabaseHeaders, supabaseUrl } from './supabasePublic';
-
-export interface SignupProfile {
-  fullName: string;
-  countryId: string;
-  phone?: string;
-  businessTypeId?: string;
-}
-
+import { supabase } from './supabaseClient';
+export interface SignupProfile { fullName: string; countryId: string; phone?: string; businessTypeId?: string; businessName?: string; businessEmail?: string; role?: 'buyer' | 'seller'; }
 export type DatabaseUserRole = 'buyer' | 'seller' | 'admin';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const invokeUserProfile = async (
-  firebaseUser: FirebaseUser,
-  method: 'GET' | 'POST',
-  profile?: SignupProfile,
-): Promise<unknown> => {
-  const idToken = await firebaseUser.getIdToken(true);
-  const response = await fetch(`${supabaseUrl}/functions/v1/user-profile`, {
-    method,
-    headers: {
-      ...publicSupabaseHeaders,
-      authorization: `Bearer ${idToken}`,
-      ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
-    },
-    ...(profile ? {
-      body: JSON.stringify({
-        fullName: profile.fullName,
-        countryId: profile.countryId,
-        phone: profile.phone,
-        businessTypeId: profile.businessTypeId,
-      }),
-    } : {}),
-  });
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new Error(`User profile service returned an invalid response (HTTP ${response.status}).`);
-  }
-  if (!response.ok) {
-    const message = isRecord(payload) && typeof payload.error === 'string'
-      ? payload.error
-      : `User profile service failed (HTTP ${response.status}).`;
-    throw new Error(message);
-  }
-  return payload;
+export const fetchDatabaseUserRole = async (_authUserId: string): Promise<DatabaseUserRole | null> => {
+ const { data, error } = await supabase.rpc('get_my_app_role'); if (error) throw error;
+ if (data === null) return null; if (data === 'buyer' || data === 'seller' || data === 'admin') return data;
+ throw new Error('The account has an unsupported role.');
 };
-
-export const fetchDatabaseUserRole = async (
-  firebaseUser: FirebaseUser,
-): Promise<DatabaseUserRole | null> => {
-  const payload = await invokeUserProfile(firebaseUser, 'GET');
-  if (!isRecord(payload) || !('role' in payload)) {
-    throw new Error('User profile service returned an invalid role response.');
-  }
-
-  const role = payload.role;
-  if (role === null) return null;
-  if (role === 'buyer' || role === 'seller' || role === 'admin') return role;
-  throw new Error('User profile service returned an unsupported role.');
-};
-
-export const saveDatabaseUserProfile = async (
-  firebaseUser: FirebaseUser,
-  profile: SignupProfile,
-): Promise<DatabaseUserRole> => {
-  const payload = await invokeUserProfile(firebaseUser, 'POST', profile);
-  if (!isRecord(payload) || (payload.role !== 'buyer' && payload.role !== 'seller')) {
-    throw new Error('User profile service did not confirm profile creation.');
-  }
-  return payload.role;
+export const saveDatabaseUserProfile = async (_authUserId: string, profile: SignupProfile): Promise<DatabaseUserRole> => {
+ const { data, error } = await supabase.rpc('save_my_signup_profile', { p_role: profile.role || 'buyer', p_full_name: profile.fullName, p_country_id: profile.countryId || null, p_business_type_id: profile.businessTypeId || null, p_phone: profile.phone || null, p_business_name: profile.businessName || null, p_business_email: profile.businessEmail || null });
+ if (error) throw error; if (data !== 'buyer' && data !== 'seller') throw new Error('Profile creation was not confirmed.'); return data;
 };

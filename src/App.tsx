@@ -10,6 +10,7 @@ import { GlobalActionConfirmation } from './components/common/GlobalActionConfir
 import ErrorBoundary from './components/ErrorBoundary';
 import { OfflineScreen, useOnlineStatus } from './components/OfflineScreen';
 import { BzeadHomePage } from './pages/BzeadHomePage';
+import { ForgotPassword, NewPassword } from './pages/AuthPasswordReset';
 import { FloatingCartShortcut } from './components/layout/FloatingCartShortcut';
 import { buyerAppUrl, isSellerPortalHost, sellerAppUrl } from './utils/sellerAppUrl';
 
@@ -314,21 +315,6 @@ const ExternalRedirect: React.FC<{ href: string }> = ({ href }) => {
   return <PageLoader />;
 };
 
-const SellerPasswordNotice: React.FC = () => (
-  <div className="seller-auth-shell">
-    <div className="auth-card text-center">
-      <h1 className="mb-3 text-xl font-semibold">Password assistance</h1>
-      <p className="mb-6 text-sm text-gray-600">
-        Seller and administrator password changes must be handled through the authorized backend process.
-        Contact your system administrator for assistance.
-      </p>
-      <a href="/login" className="auth-submit-btn-blue inline-flex items-center justify-center">
-        Back to sign in
-      </a>
-    </div>
-  </div>
-);
-
 // ═══════════════════════════════════════════════════════════════════════
 // RouteGuard — strict role-based access control
 //
@@ -360,9 +346,7 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     if (effectiveLoading) return;
 
-    const authFlowPages = isSellerPortalHost()
-      ? ['/new-password', '/seller/new-password', '/forgot-password', '/seller/forgot-password']
-      : [];
+    const authFlowPages = ['/new-password', '/seller/new-password', '/forgot-password', '/seller/forgot-password'];
     if (authFlowPages.includes(path)) return;
 
     // ── Route categories ──
@@ -607,10 +591,14 @@ function App() {
                   />
                   {isSellerPortalHost() && (
                     <>
-                      <Route path="/new-password" element={<SellerPasswordNotice />} />
-                      <Route path="/forgot-password" element={<SellerPasswordNotice />} />
+                      <Route path="/new-password" element={<NewPassword />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
                     </>
                   )}
+                  {!isSellerPortalHost() && <>
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/new-password" element={<NewPassword />} />
+                  </>}
                   <Route path="/orders" element={<MyOrders />} />
                   <Route path="/orders/:orderId" element={<OrderDetails />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
