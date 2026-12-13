@@ -560,31 +560,41 @@ export interface CategoryNode {
  * Frontend builds the tree from parent_id relationships.
  */
 export async function fetchCategoriesFlat(activeOnly = true) {
-  // PostgREST caps a single response at 1000 rows. The category tree has more
-  // than that, so page through with .range() until we've pulled every row —
-  // otherwise sub-categories/product types past row 1000 silently disappear.
-  const pageSize = 1000;
-  const all: any[] = [];
-  let from = 0;
-  // eslint-disable-next-line no-constant-condition
-  while (true) {
-    let query = backend
-      .from('categories')
-      .select('id, name, slug, parent_id, level, display_order, is_active')
-      .order('level')
-      .order('display_order')
-      .range(from, from + pageSize - 1);
-    if (activeOnly) query = query.eq('is_active', true);
-    const { data, error } = await query;
-    if (error) return { data: all, error: error.message };
-    const batch = data || [];
-    all.push(...batch);
-    if (batch.length < pageSize) break;
-    from += pageSize;
-  }
-  return { data: all, error: null };
-}
+  // The live database uses three normalized tables. Convert them into the
+  // existing parent_id/level shape so all storefront category consumers share
+  // one consistent tree without querying legacy columns on public.categories.
+  const activeFilter = (query: any) => activeOnly ? query.eq('is_active', true) : query;
 
+  const [categoryResult, subCategoryResult, productTypeResult] = await Promise.all([
+    activeFilter(backend.from('categories')
+      .select('id, name, slug, is_active, sort_order')
+      .order('sort_order', { ascending: true }).order('name', { ascending: true })),
+    activeFilter(backend.from('sub_categories')
+      .select('id, category_id, name, slug, is_active, sort_order')
+      .order('sort_order', { ascending: true }).order('name', { ascending: true })),
+    activeFilter(backend.from('product_types')
+      .select('id, sub_category_id, name, slug, is_active, sort_order')
+      .order('sort_order', { ascending: true }).order('name', { ascending: true })),
+  ]);
+
+  const error = categoryResult.error || subCategoryResult.error || productTypeResult.error;
+  if (error) return { data: [], error: error.message };
+
+  const categories = (categoryResult.data || []).map((row: any) => ({
+    id: row.id, name: row.name, slug: row.slug, parent_id: null,
+    level: 1, display_order: row.sort_order ?? 0, is_active: row.is_active,
+  }));
+  const subCategories = (subCategoryResult.data || []).map((row: any) => ({
+    id: row.id, name: row.name, slug: row.slug, parent_id: row.category_id,
+    level: 2, display_order: row.sort_order ?? 0, is_active: row.is_active,
+  }));
+  const productTypes = (productTypeResult.data || []).map((row: any) => ({
+    id: row.id, name: row.name, slug: row.slug, parent_id: row.sub_category_id,
+    level: 3, display_order: row.sort_order ?? 0, is_active: row.is_active,
+  }));
+
+  return { data: [...categories, ...subCategories, ...productTypes] as CategoryNode[], error: null };
+}
 /**
  * Build a 3-level tree from a flat list of categories.
  */
