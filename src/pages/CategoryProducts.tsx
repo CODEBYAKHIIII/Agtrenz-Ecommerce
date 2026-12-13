@@ -8,7 +8,7 @@ import {
   Grid3X3, LayoutList, ChevronDown, AlertCircle
 } from 'lucide-react';
 import { PageSkeleton } from '../components/common/Skeleton';
-import { fetchCategoryContext, fetchProducts } from '../lib/productService';
+import { fetchCategoryContext, fetchProducts, resolveProductDisplayImage } from '../lib/productService';
 import { fetchPublicProductPrices } from '../lib/pricingService';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -348,45 +348,44 @@ export const CategoryProducts: React.FC = () => {
 
 
 
-      {/* ── Subcategory Navigation (Amazon-style chips) ── */}
+      {/* ── Image-based subcategory rail ── */}
       {subcategories.length > 0 && (
-        <div className="bg-white border-b border-gray-200">
+        <section className="w-full bg-white border-b border-gray-100">
           <div className="w-full px-4 sm:px-6 py-2">
-            <div className="category-horizontal-swipe flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap">
-              <button
-                onClick={() => setFilters(prev => ({ ...prev, selectedSubcategory: null }))}
-                className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium border transition ${
-                  !filters.selectedSubcategory
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-300 hover:border-gray-900'
-                }`}
-              >
-                All
-              </button>
-              {subcategories.map((sub) => (
-                <button
-                  key={sub.id}
-                  onClick={() =>
-                    setFilters((prev) => ({
+            <div className="category-horizontal-swipe flex items-start gap-2.5 overflow-x-auto overflow-y-hidden">
+              {subcategories.map((sub) => {
+                const imageProduct = products.find((product) =>
+                  belongsToSubcategorySection(product, sub.id) &&
+                  Boolean(resolveProductDisplayImage(product))
+                );
+                const imageUrl = imageProduct ? resolveProductDisplayImage(imageProduct) : '';
+                const isSelected = filters.selectedSubcategory === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setFilters((prev) => ({
                       ...prev,
                       selectedSubcategory: prev.selectedSubcategory === sub.id ? null : sub.id,
-                    }))
-                  }
-                  className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium border transition ${
-                    filters.selectedSubcategory === sub.id
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-white text-gray-700 border-gray-300 hover:border-gray-900'
-                  }`}
-                >
-                  {sub.name}
-                  {subcategoryCounts[sub.id] > 0 && (
-                    <span className="ml-1.5 text-xs opacity-60">({subcategoryCounts[sub.id]})</span>
-                  )}
-                </button>
-              ))}
+                    }))}
+                    title={sub.name}
+                    aria-pressed={isSelected}
+                    className={`relative h-[92px] w-[108px] sm:h-[104px] sm:w-[120px] shrink-0 overflow-hidden rounded-lg bg-gray-100 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${isSelected ? 'ring-2 ring-[#0F766E] ring-offset-1' : ''}`}
+                  >
+                    {imageUrl ? (
+                      <img src={imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                    ) : (
+                      <div className="absolute inset-0 bg-gradient-to-br from-gray-100 via-gray-200 to-gray-300" />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-r from-black/70 to-black/55 px-1.5 py-1 text-center text-[11px] sm:text-xs font-semibold leading-tight text-white">
+                      {sub.name}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* ── Sort Bar + Mobile Filter Toggle ── */}
