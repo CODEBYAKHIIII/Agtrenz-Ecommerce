@@ -18,7 +18,7 @@ import { OtpCodeBoxes } from '../../components/auth/OtpCodeBoxes';
 
 type SignupStep = 'account' | 'otp' | 'business';
 
-const fieldClass = 'w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/10';
+const fieldClass = 'w-full h-10 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/10';
 const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700';
 
 const SellerSignup: React.FC = () => {
@@ -156,10 +156,10 @@ const SellerSignup: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F7F8F7] text-slate-900">
       {loading && <FullScreenSkeletonOverlay variant="auth" label={step === 'account' ? 'Creating your account' : step === 'otp' ? 'Verifying email' : 'Saving seller profile'} />}
-      <header className="h-[68px] border-b border-[#e5e9e3] bg-white/95">
+      <header className="h-14 border-b border-[#e5e9e3] bg-white/95">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link to="/seller" aria-label="Back to seller portal" className="rounded-sm">
-            <BrandLogo className="h-10 w-auto max-w-[150px] object-contain" alt="AGTRENZ" />
+            <BrandLogo className="h-9 w-auto max-w-[138px] object-contain" alt="AGTRENZ" />
           </Link>
           <Link to="/seller/login" className="text-sm font-semibold text-[#2F631B] hover:text-[#244E14]">
             Sign in <span aria-hidden="true">→</span>
@@ -167,25 +167,25 @@ const SellerSignup: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto grid min-h-[calc(100vh-68px)] max-w-7xl items-center gap-12 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+      <main className="mx-auto grid min-h-[calc(100vh-68px)] max-w-6xl items-center gap-8 px-5 py-3 lg:min-h-[calc(100svh-56px)] lg:grid-cols-[0.92fr_1.08fr] lg:px-8">
         <aside className="hidden lg:block">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#eaf2e6] px-3.5 py-2 text-xs font-semibold text-[#2F631B]">
             <Globe2 size={15} /> SELL WITH AGTRENZ
           </div>
-          <h1 className="max-w-lg text-4xl font-bold leading-[1.15] tracking-tight text-slate-950 xl:text-[46px]">
+          <h1 className="max-w-lg text-3xl font-bold leading-[1.12] tracking-tight text-slate-950 xl:text-[40px]">
             Take your business <span className="text-[#2F631B]">further.</span>
           </h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-slate-600">
+          <p className="mt-3 max-w-md text-sm leading-6 text-slate-600">
             Reach more customers, manage your store, and grow your business from one place.
           </p>
-          <div className="mt-9 space-y-5">
+          <div className="mt-6 space-y-3">
             {[
               { icon: Store, title: 'Your store, your control', text: 'Manage products, orders and your business profile.' },
               { icon: Globe2, title: 'Reach more customers', text: 'Make your products available to a wider audience.' },
               { icon: ShieldCheck, title: 'A trusted marketplace', text: 'A clear seller onboarding and verification process.' },
             ].map(({ icon: Icon, title: itemTitle, text }) => (
               <div key={itemTitle} className="flex items-start gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf2e6] text-[#2F631B]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#eaf2e6] text-[#2F631B]">
                   <Icon size={19} />
                 </span>
                 <div>
@@ -197,13 +197,13 @@ const SellerSignup: React.FC = () => {
           </div>
         </aside>
 
-        <section className="mx-auto w-full max-w-[560px] rounded-2xl border border-[#e4e9e1] bg-white p-5 shadow-[0_14px_45px_rgba(31,54,25,0.07)] sm:p-8">
-          <div className="mb-7">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#eaf2e6] text-[#2F631B]">
+        <section className="mx-auto w-full max-w-[520px] rounded-xl border border-[#e4e9e1] bg-white p-4 shadow-[0_10px_30px_rgba(31,54,25,0.06)] sm:p-5">
+          <div className="mb-4">
+            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf2e6] text-[#2F631B]">
               {step === 'account' ? <UserRound size={21} /> : step === 'otp' ? <Mail size={21} /> : <Store size={21} />}
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-950">{title}</h2>
-            <p className="mt-1.5 text-sm leading-6 text-slate-500">{subtitle}</p>
+            <h2 className="text-xl font-bold tracking-tight text-slate-950">{title}</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
           </div>
 
           {error && (
@@ -213,7 +213,7 @@ const SellerSignup: React.FC = () => {
           )}
 
           {step === 'account' && (
-            <form onSubmit={handleContinue} className="space-y-4">
+            <form onSubmit={handleContinue} className="space-y-3">
               <div>
                 <label htmlFor="seller-country" className={labelClass}>Country</label>
                 <select id="seller-country" className={fieldClass} value={form.countryId} onChange={(e) => update('countryId', e.target.value)} required>
@@ -255,7 +255,7 @@ const SellerSignup: React.FC = () => {
                 </div>
               </div>
               <div className="flex justify-end pt-1">
-                <button type="submit" className="inline-flex h-11 min-w-[142px] items-center justify-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white transition hover:bg-[#244E14] disabled:opacity-60">
+                <button type="submit" className="inline-flex h-10 min-w-[132px] items-center justify-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white transition hover:bg-[#244E14] disabled:opacity-60">
                   Continue <ArrowRight size={16} />
                 </button>
               </div>
@@ -319,7 +319,7 @@ const SellerSignup: React.FC = () => {
             </form>
           )}
 
-          <div className="mt-7 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
+          <div className="mt-4 border-t border-slate-100 pt-3 text-center text-sm text-slate-500">
             Already have a seller account? <Link to="/seller/login" className="font-semibold text-[#2F631B] hover:underline">Sign in</Link>
           </div>
         </section>
