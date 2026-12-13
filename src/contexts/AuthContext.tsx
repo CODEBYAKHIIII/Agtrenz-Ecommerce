@@ -13,7 +13,7 @@ interface AuthContextType {
  resetPassword:(email:string,redirectPath?:string)=>Promise<AuthResult>; confirmPasswordReset:(email:string,code:string,newPassword:string)=>Promise<AuthResult>;
  verifyPasswordResetCode:(code:string)=>Promise<{success:boolean;email?:string;error?:{message:string;code?:string}}>;
  confirmSignUp:(email:string,code:string,password:string,fullName:string,role:'user'|'seller')=>Promise<AuthResult>;
- sendPhoneCode:(phoneNumber:string)=>Promise<AuthResult>; verifyPhoneCode:(code:string,options?:{fullName?:string;allowCreate?:boolean})=>Promise<AuthResult>;
+
 }
 const AuthContext=createContext<AuthContextType|undefined>(undefined);
 const errorResult=(error:unknown)=>{const e=error as {message?:string;code?:string};return {success:false,error:{message:e?.message||'Authentication failed. Please try again.',code:e?.code}} as AuthResult;};
@@ -31,9 +31,7 @@ export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
  const confirmPasswordReset:AuthContextType['confirmPasswordReset']=async(email,code,newPassword)=>{try{const {error}=await supabase.auth.verifyOtp({email:email.trim().toLowerCase(),token:code,type:'recovery'});if(error)throw error;const {error:updateError}=await supabase.auth.updateUser({password:newPassword});if(updateError)throw updateError;return {success:true};}catch(e){return errorResult(e);}};
  const verifyPasswordResetCode:AuthContextType['verifyPasswordResetCode']=async()=>{const {data,error}=await supabase.auth.getUser();if(error)return errorResult(error);return data.user?.email?{success:true,email:data.user.email}:{success:false,error:{message:'Enter the email address used for password recovery.'}};};
  const confirmSignUp:AuthContextType['confirmSignUp']=async(email,code,_password,fullName,role)=>{try{const {data,error}=await supabase.auth.verifyOtp({email:email.trim().toLowerCase(),token:code,type:'signup'});if(error)throw error;if(!data.user)throw new Error('Email verified, but no session was created. Please sign in.');sessionStorage.setItem('agtrenz_pending_signup',JSON.stringify({email:email.trim().toLowerCase(),fullName,role}));return {success:true,role:role==='seller'?'seller':'user'};}catch(e){return errorResult(e);}};
- const sendPhoneCode:AuthContextType['sendPhoneCode']=async()=>({success:false,error:{message:'Mobile OTP authentication has been removed. Use email verification.'}});
- const verifyPhoneCode:AuthContextType['verifyPhoneCode']=async()=>({success:false,error:{message:'Mobile OTP authentication has been removed. Use email verification.'}});
- const value:AuthContextType={user,currentAuthUser,authRole,loading,signUp,signIn,signOut,saveSignupProfile,resetPassword,confirmPasswordReset,verifyPasswordResetCode,confirmSignUp,sendPhoneCode,verifyPhoneCode};
+ const value:AuthContextType={user,currentAuthUser,authRole,loading,signUp,signIn,signOut,saveSignupProfile,resetPassword,confirmPasswordReset,verifyPasswordResetCode,confirmSignUp};
  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 export const completeEmailVerification=async(tokenHash:string)=>{const {data,error}=await supabase.auth.verifyOtp({token_hash:tokenHash,type:'email'});if(error)throw error;return data;};
