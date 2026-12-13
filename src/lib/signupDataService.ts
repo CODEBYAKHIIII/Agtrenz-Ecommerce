@@ -25,7 +25,6 @@ const fetchRows = async (path: string): Promise<unknown[]> => {
   if (!response.ok) {
     throw new Error(`Signup data could not be loaded (HTTP ${response.status}).`);
   }
-
   const payload: unknown = await response.json();
   if (!Array.isArray(payload)) {
     throw new Error('Signup data service returned an invalid response.');
@@ -49,7 +48,6 @@ export const fetchSignupCountries = async (): Promise<SignupCountry[]> => {
     ) {
       throw new Error('Country data service returned an invalid row.');
     }
-
     return {
       id: row.id,
       countryName: row.country_name,
@@ -61,9 +59,10 @@ export const fetchSignupCountries = async (): Promise<SignupCountry[]> => {
   });
 };
 
-export const fetchSignupBusinessTypes = async (): Promise<SignupBusinessType[]> => {
+export const fetchSignupBusinessTypes = async (countryId: string): Promise<SignupBusinessType[]> => {
+  if (!countryId) return [];
   const rows = await fetchRows(
-    'business_types?select=id,type_name,description&is_active=eq.true&order=type_name.asc',
+    `business_types?select=id,type_name,description&is_active=eq.true&country_id=eq.${encodeURIComponent(countryId)}&order=type_name.asc`,
   );
   return rows.map((row) => {
     if (
@@ -74,7 +73,6 @@ export const fetchSignupBusinessTypes = async (): Promise<SignupBusinessType[]> 
     ) {
       throw new Error('Business type data service returned an invalid row.');
     }
-
     return {
       id: row.id,
       typeName: row.type_name,
