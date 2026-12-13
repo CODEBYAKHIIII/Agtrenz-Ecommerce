@@ -1,5 +1,4 @@
--- Add Supabase Auth identity mapping while retaining legacy Firebase identifiers for migration.
-alter table public.users alter column firebase_uid drop not null;
+-- Add Supabase Auth identity mapping. firebase_uid remains the existing primary key during the compatibility period; new rows store the Supabase UUID in it.
 alter table public.users add column if not exists auth_user_id uuid references auth.users(id) on delete cascade;
 create unique index if not exists users_auth_user_id_unique on public.users(auth_user_id) where auth_user_id is not null;
 create unique index if not exists users_email_lowercase_unique on public.users(email) where email is not null;
@@ -33,8 +32,8 @@ begin
   select role into v_existing_role from public.users where auth_user_id = v_uid;
   if v_existing_role = 'admin' then raise exception 'Admin profiles cannot be changed through signup.'; end if;
   v_role := coalesce(v_existing_role, p_role);
-  insert into public.users(auth_user_id, role, full_name, email, phone, country_id, business_type_id, email_verified, phone_verified)
-  values(v_uid, v_role, btrim(p_full_name), v_email, p_phone, p_country_id, p_business_type_id, true, false)
+  insert into public.users(firebase_uid, auth_user_id, role, full_name, email, phone, country_id, business_type_id, email_verified, phone_verified)
+  values(v_uid::text, v_uid, v_role, btrim(p_full_name), v_email, p_phone, p_country_id, p_business_type_id, true, false)
   on conflict(auth_user_id) do update set
     full_name=excluded.full_name, email=excluded.email, phone=coalesce(excluded.phone, users.phone),
     country_id=coalesce(excluded.country_id, users.country_id),
@@ -45,4 +44,4 @@ begin
 end; $$;
 revoke all on function public.save_my_signup_profile(text,text,uuid,uuid,text) from public, anon;
 grant execute on function public.save_my_signup_profile(text,text,uuid,uuid,text) to authenticated;
-comment on column public.users.auth_user_id is 'Supabase Auth user UUID; Firebase UID is retained for legacy migration only.';
+comment on column public.users.auth_user_id is 'Supabase Auth user UUID; legacy Firebase UID values are retained; new rows use the Supabase UUID in this compatibility key.';
