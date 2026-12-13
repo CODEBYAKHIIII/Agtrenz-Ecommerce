@@ -2,7 +2,7 @@ import type { RealtimeChannel } from './backendUnavailable';
 import type { Product } from '../types';
 import { backend } from './backendUnavailable';
 
-export type SponsoredSection = 'featured' | 'trending' | 'hot-deals';
+export type SponsoredSection = 'featured' | 'trending' | 'hot-deals' | 'genz';
 
 export interface SponsoredSectionConfig {
   id: string;
@@ -137,6 +137,7 @@ export const getActiveSponsoredProductsBySection = async (
     featured: [],
     trending: [],
     'hot-deals': [],
+    genz: [],
   };
 
   (data || []).forEach((row: any) => {
