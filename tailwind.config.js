@@ -8,7 +8,7 @@ export default {
     extend: {
       fontFamily: {
         display: ['"Oswald"', 'sans-serif'],
-        sans: ['"Oswald"', 'system-ui', 'sans-serif'],
+        sans: ['"Roboto Condensed"', 'system-ui', 'sans-serif'],
       },
       colors: {
         primary: {
