@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { StorefrontHeader } from '../components/layout/StorefrontHeader';
 import { Footer } from '../components/layout/Footer';
 import { ProductCard } from '../components/products/ProductCard';
 import {
-  ChevronRight, SlidersHorizontal, X, Star,
+  SlidersHorizontal, X, Star,
   Grid3X3, LayoutList, ChevronDown, AlertCircle
 } from 'lucide-react';
 import { PageSkeleton } from '../components/common/Skeleton';
@@ -32,15 +32,12 @@ interface FilterOptions {
 
 export const CategoryProducts: React.FC = () => {
   const { categoryId } = useParams<{ categoryId: string }>();
-  const navigate = useNavigate();
   const { formatPrice } = useCurrency();
   const { user, currentAuthUser } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<CategoryInfo | null>(null);
-  const [parentCategory, setParentCategory] = useState<CategoryInfo | null>(null);
   const [subcategories, setSubcategories] = useState<CategoryInfo[]>([]);
-  const [parentById, setParentById] = useState<Record<string, string | null>>({});
   const [products, setProducts] = useState<any[]>([]);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [publicPriceMap, setPublicPriceMap] = useState<Record<string, number>>({});
@@ -75,9 +72,7 @@ export const CategoryProducts: React.FC = () => {
 
         if (ctx.category) {
           setCategory(ctx.category);
-          setParentCategory(ctx.parent);
           setSubcategories(ctx.children);
-          setParentById(ctx.parentById || {});
 
           const { data: prods } = await fetchProducts({
             categoryIds: ctx.allCategoryIds,
@@ -96,14 +91,12 @@ export const CategoryProducts: React.FC = () => {
           setProducts(enriched);
         } else {
           setCategory(null);
-          setParentById({});
           setProducts([]);
         }
       } catch (err) {
         console.error('Error loading category:', err);
         setFetchError('Failed to load products. Please try again.');
         setCategory(null);
-        setParentById({});
         setProducts([]);
       }
 
@@ -348,43 +341,13 @@ export const CategoryProducts: React.FC = () => {
     <div className="min-h-screen bg-gray-50 pb-16 md:pb-0 overflow-x-hidden">
       <StorefrontHeader />
 
-      {/* ── Breadcrumb ── */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
-          <nav className="flex items-center gap-1.5 text-xs text-gray-500 overflow-x-auto no-scrollbar whitespace-nowrap">
-            <Link to="/" className="hover:text-amber-600 transition">Home</Link>
-            {parentCategory && (
-              <>
-                <ChevronRight size={12} className="shrink-0 text-gray-400" />
-                <Link
-                  to={`/category/${parentCategory.slug}`}
-                  className="hover:text-amber-600 transition"
-                >
-                  {parentCategory.name}
-                </Link>
-              </>
-            )}
-            <ChevronRight size={12} className="shrink-0 text-gray-400" />
-            <span className="text-gray-900 font-medium">{category.name}</span>
-          </nav>
-        </div>
-      </div>
 
-      {/* ── Category Header ── */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <h1 className="text-xl md:text-2xl font-bold text-gray-900">{category.name}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {filteredProducts.length} result{filteredProducts.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-      </div>
 
       {/* ── Subcategory Navigation (Amazon-style chips) ── */}
       {subcategories.length > 0 && (
         <div className="bg-white border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="w-full px-4 sm:px-6 py-2">
+            <div className="category-horizontal-swipe flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap">
               <button
                 onClick={() => setFilters(prev => ({ ...prev, selectedSubcategory: null }))}
                 className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium border transition ${
@@ -426,7 +389,7 @@ export const CategoryProducts: React.FC = () => {
         className="bg-white border-b border-gray-200 sticky z-[60]"
         style={{ top: 'var(--bz-header-offset)' }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 py-2 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {/* Mobile filter button */}
             <button
@@ -478,153 +441,8 @@ export const CategoryProducts: React.FC = () => {
       </div>
 
       {/* ── Main Content: Sidebar + Products ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex gap-6">
-
-          {/* ── Desktop Sidebar Filters ── */}
-          <aside className="hidden md:block w-56 shrink-0">
-            <div
-              className="sticky space-y-5"
-              style={{ top: 'calc(var(--bz-header-offset) + 3.5rem)' }}
-            >
-
-              {/* Subcategory filter (left rail) */}
-              {subcategories.length > 0 && (
-                <div>
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Department</h3>
-                  <ul className="space-y-1">
-                    <li>
-                      <button
-                        onClick={() => setFilters(prev => ({ ...prev, selectedSubcategory: null }))}
-                        className={`text-sm w-full text-left py-0.5 transition ${
-                          !filters.selectedSubcategory ? 'text-amber-600 font-semibold' : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                      >
-                        All {category.name}
-                      </button>
-                    </li>
-                    {subcategories.map((sub) => (
-                      <li key={sub.id} className="flex items-center justify-between">
-                        <button
-                          onClick={() =>
-                            setFilters((prev) => ({
-                              ...prev,
-                              selectedSubcategory: prev.selectedSubcategory === sub.id ? null : sub.id,
-                            }))
-                          }
-                          className={`text-sm py-0.5 transition text-left ${
-                            filters.selectedSubcategory === sub.id
-                              ? 'text-amber-600 font-semibold'
-                              : 'text-gray-600 hover:text-gray-900'
-                          }`}
-                        >
-                          {sub.name}
-                        </button>
-                        <span className="text-xs text-gray-400">{subcategoryCounts[sub.id] || 0}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Price Range */}
-              <div className="border-t border-gray-200 pt-4">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-3">Price</h3>
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs text-gray-500 mb-1 block">
-                      Min: {formatPrice(filters.priceRange[0])}
-                    </label>
-                    <input
-                      type="range"
-                      min="0"
-                      max={dynamicPriceMax}
-                      step="500"
-                      value={filters.priceRange[0]}
-                      onChange={(e) => handlePriceChange('min', Number(e.target.value))}
-                      className="w-full h-1.5 bg-gray-200 rounded-full appearance-none cursor-pointer accent-amber-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-500 mb-1 block">
-                      Max: {formatPrice(filters.priceRange[1])}
-                    </label>
-                    <input
-                      type="range"
-                      min="0"
-                      max={dynamicPriceMax}
-                      step="500"
-                      value={filters.priceRange[1]}
-                      onChange={(e) => handlePriceChange('max', Number(e.target.value))}
-                      className="w-full h-1.5 bg-gray-200 rounded-full appearance-none cursor-pointer accent-amber-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Rating Filter */}
-              <div className="border-t border-gray-200 pt-4">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Customer Review</h3>
-                <div className="space-y-1.5">
-                  {[4, 3, 2, 1].map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setFilters((prev) => ({ ...prev, rating: prev.rating === r ? null : r }))}
-                      className={`flex items-center gap-1.5 text-sm transition w-full ${
-                        filters.rating === r ? 'text-amber-600 font-medium' : 'text-gray-600 hover:text-gray-900'
-                      }`}
-                    >
-                      <div className="flex">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            size={12}
-                            className={i < r ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}
-                          />
-                        ))}
-                      </div>
-                      <span>& Up</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* In Stock */}
-              <div className="border-t border-gray-200 pt-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.inStock}
-                    onChange={() => setFilters((prev) => ({ ...prev, inStock: !prev.inStock }))}
-                    className="accent-amber-500 w-3.5 h-3.5"
-                  />
-                  <span className="text-sm text-gray-700">In Stock Only</span>
-                </label>
-              </div>
-
-              {/* Brands list */}
-              {brands.length > 0 && (
-                <div className="border-t border-gray-200 pt-4">
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Brand</h3>
-                  <ul className="space-y-1 max-h-40 overflow-y-auto">
-                    {brands.slice(0, 15).map((b) => (
-                      <li key={b} className="text-sm text-gray-600">{b}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Reset */}
-              {activeFilterCount > 0 && (
-                <button
-                  onClick={resetFilters}
-                  className="text-sm text-amber-600 hover:text-amber-700 font-medium transition"
-                >
-                  Clear all filters
-                </button>
-              )}
-            </div>
-          </aside>
+      <div className="w-full px-4 sm:px-6 py-3">
+        <div className="flex w-full min-w-0 gap-4">
 
           {/* ── Products Grid ── */}
           <div className="flex-1 min-w-0">
@@ -750,40 +568,6 @@ export const CategoryProducts: React.FC = () => {
             </div>
 
             <div className="p-4 space-y-6">
-              {/* Subcategory */}
-              {subcategories.length > 0 && (
-                <div>
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Department</h3>
-                  <ul className="space-y-2">
-                    <li>
-                      <button
-                        onClick={() => setFilters(prev => ({ ...prev, selectedSubcategory: null }))}
-                        className={`text-sm ${!filters.selectedSubcategory ? 'text-amber-600 font-semibold' : 'text-gray-600'}`}
-                      >
-                        All {category.name}
-                      </button>
-                    </li>
-                    {subcategories.map((sub) => (
-                      <li key={sub.id}>
-                        <button
-                          onClick={() =>
-                            setFilters((prev) => ({
-                              ...prev,
-                              selectedSubcategory: prev.selectedSubcategory === sub.id ? null : sub.id,
-                            }))
-                          }
-                          className={`text-sm ${
-                            filters.selectedSubcategory === sub.id ? 'text-amber-600 font-semibold' : 'text-gray-600'
-                          }`}
-                        >
-                          {sub.name} ({subcategoryCounts[sub.id] || 0})
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
               {/* Price */}
               <div className="border-t border-gray-200 pt-4">
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-3">Price</h3>
