@@ -392,10 +392,10 @@ export const Search: React.FC<{ compact?: boolean }> = ({ compact = false }) => 
 
   return (
     <div
-      className="bg-[#0c3976] border-t border-white/15 border-b border-white/20"
+      className="bg-transparent"
     >
-      <div className={compact ? "w-full" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5"}>
-        <form onSubmit={handleSearch} className="flex items-center space-x-2" ref={containerRef}>
+      <div className={compact ? "w-full" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1 sm:py-1.5"}>
+        <form onSubmit={handleSearch} className="flex items-center" ref={containerRef}>
           <div className="flex-1 relative">
             <SearchIcon className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 sm:h-5 w-4 sm:w-5 text-[#4B5563]" />
             <input
@@ -409,7 +409,7 @@ export const Search: React.FC<{ compact?: boolean }> = ({ compact = false }) => 
               }}
               onKeyDown={handleInputKeyDown}
               placeholder="Search for products, brands..."
-              className="w-full pl-9 sm:pl-12 pr-3 sm:pr-4 py-2 sm:py-2.5 text-sm sm:text-base bg-white border border-[#D4D8D6] text-[#111315] placeholder:text-gray-400 rounded-lg focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-colors"
+              className="w-full pl-9 sm:pl-12 pr-16 sm:pr-20 py-1 sm:py-1.5 text-sm sm:text-base bg-white border border-[#D4D8D6] text-[#111315] placeholder:text-gray-400 rounded-lg focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-colors"
               autoComplete="off"
             />
 
@@ -509,7 +509,7 @@ export const Search: React.FC<{ compact?: boolean }> = ({ compact = false }) => 
           <button
             type="submit"
             disabled={navigatingId === 'search-submit'}
-            className="inline-flex items-center justify-center gap-1.5 bg-[#0F766E] text-white font-semibold px-4 sm:px-7 py-2 sm:py-2.5 text-sm sm:text-base rounded-lg hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap disabled:opacity-80"
+            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center justify-center bg-[#0F766E] text-white font-semibold px-3 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm rounded-md hover:bg-[#115E59] transition-colors duration-200 shadow-sm whitespace-nowrap disabled:opacity-80"
           >
             Go
           </button>
