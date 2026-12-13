@@ -445,6 +445,49 @@ export const CategoryProducts: React.FC = () => {
       <div className="w-full px-4 sm:px-6 py-3">
         <div className="flex w-full min-w-0 gap-4">
 
+          {/* ── Desktop filters (subcategory list intentionally omitted; chips above are the single category navigation) ── */}
+          <aside className="hidden md:block w-56 shrink-0">
+            <div className="sticky space-y-5" style={{ top: 'calc(var(--bz-header-offset) + 3.5rem)' }}>
+              <div>
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-3">Price</h3>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-gray-500 mb-1 block">Min: {formatPrice(filters.priceRange[0])}</label>
+                    <input type="range" min="0" max={dynamicPriceMax} step="500" value={filters.priceRange[0]} onChange={(e) => handlePriceChange('min', Number(e.target.value))} className="w-full h-1.5 bg-gray-200 rounded-full appearance-none cursor-pointer accent-amber-500" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 mb-1 block">Max: {formatPrice(filters.priceRange[1])}</label>
+                    <input type="range" min="0" max={dynamicPriceMax} step="500" value={filters.priceRange[1]} onChange={(e) => handlePriceChange('max', Number(e.target.value))} className="w-full h-1.5 bg-gray-200 rounded-full appearance-none cursor-pointer accent-amber-500" />
+                  </div>
+                </div>
+              </div>
+              <div className="border-t border-gray-200 pt-4">
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Customer Review</h3>
+                <div className="space-y-1.5">
+                  {[4, 3, 2, 1].map((r) => (
+                    <button key={r} onClick={() => setFilters((prev) => ({ ...prev, rating: prev.rating === r ? null : r }))} className={`flex items-center gap-1.5 text-sm transition w-full ${filters.rating === r ? 'text-amber-600 font-medium' : 'text-gray-600 hover:text-gray-900'}`}>
+                      <span className="flex">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={12} className={i < r ? 'fill-amber-400 text-amber-400' : 'text-gray-300'} />)}</span>
+                      <span>& Up</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="border-t border-gray-200 pt-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={filters.inStock} onChange={() => setFilters((prev) => ({ ...prev, inStock: !prev.inStock }))} className="accent-amber-500 w-3.5 h-3.5" />
+                  <span className="text-sm text-gray-700">In Stock Only</span>
+                </label>
+              </div>
+              {brands.length > 0 && (
+                <div className="border-t border-gray-200 pt-4">
+                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-2">Brand</h3>
+                  <ul className="space-y-1 max-h-40 overflow-y-auto">{brands.slice(0, 15).map((brand) => <li key={brand} className="text-sm text-gray-600">{brand}</li>)}</ul>
+                </div>
+              )}
+              {activeFilterCount > 0 && <button onClick={resetFilters} className="text-sm text-amber-600 hover:text-amber-700 font-medium transition">Clear all filters</button>}
+            </div>
+          </aside>
+
           {/* ── Products Grid ── */}
           <div className="flex-1 min-w-0">
             {filteredProducts.length === 0 ? (
