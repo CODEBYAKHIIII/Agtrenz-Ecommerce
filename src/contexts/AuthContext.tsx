@@ -3,7 +3,7 @@ import type { User as SupabaseAuthUser } from '@supabase/supabase-js';
 import type { User } from '../types';
 import { supabase } from '../lib/supabaseClient';
 import { fetchDatabaseUserRole, saveDatabaseUserProfile, type SignupProfile } from '../lib/userProfileService';
-export interface AuthUser { username: string; userId: string; email?: string; attributes?: Record<string, unknown>; signInDetails?: { loginId?: string; authFlowType?: string }; }
+export interface AuthUser { username: string; userId: string; email?: string; attributes?: Record<string, any>; signInDetails?: { loginId?: string; authFlowType?: string }; }
 type UserRole = User['role'];
 type AuthResult = { success: boolean; role?: UserRole; error?: { message: string; code?: string } };
 interface AuthContextType {
