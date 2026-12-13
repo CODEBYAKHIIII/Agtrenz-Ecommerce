@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Baby, Dumbbell, Gem, Gift, Home, Layers3, Shirt, ShoppingBag, Smartphone, Sparkles, Watch } from 'lucide-react';
 import { LoadingLink } from '../common/LoadingLink';
-import { fetchCategoryTree, type CategoryNode } from '../../lib/productService';
+import { backend } from '../../lib/backendUnavailable';
+import type { CategoryNode } from '../../lib/productService';
 
 const getCategoryIcon = (name: string) => {
   const value = name.toLowerCase();
@@ -23,14 +24,37 @@ export const Categories: React.FC = () => {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let cancelled = false;
-    fetchCategoryTree().then(({ data, error }) => {
-      if (cancelled) return;
-      if (!error) setCategories(data);
-      setLoading(false);
-    }).catch(() => { if (!cancelled) setLoading(false); });
+    // Fetch only top-level categories for this homepage shortcut rail.
+    // Subcategory/product-type failures must not hide the main category icons.
+    backend.from('categories')
+      .select('id, name, slug, is_active, sort_order')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          console.error('[Homepage Categories] Failed to load categories:', error.message);
+        } else {
+          setCategories((data || []).map((row: any) => ({
+            id: row.id,
+            name: row.name,
+            slug: row.slug,
+            parent_id: null,
+            level: 1,
+            display_order: row.sort_order ?? 0,
+            is_active: row.is_active,
+          })));
+        }
+        setLoading(false);
+      }).catch((error) => {
+        if (!cancelled) {
+          console.error('[Homepage Categories] Unexpected load error:', error);
+          setLoading(false);
+        }
+      });
     return () => { cancelled = true; };
   }, []);
-  if (!loading && categories.length === 0) return null;
   const tones = ['bg-emerald-50 text-emerald-700','bg-rose-50 text-rose-700','bg-sky-50 text-sky-700','bg-amber-50 text-amber-700','bg-violet-50 text-violet-700'];
   return (
     <section aria-labelledby="homepage-categories-title" className="bg-white py-6 md:py-8">
@@ -38,7 +62,7 @@ export const Categories: React.FC = () => {
         <div className="mb-2 flex justify-end">
           <LoadingLink to="/all-categories" navId="homepage-all-categories" showSpinner={false} className="flex items-center gap-1 text-sm font-semibold text-[#0F766E] hover:text-[#115E59] whitespace-nowrap">View all <ArrowRight className="h-4 w-4" /></LoadingLink>
         </div>
-        <div className="flex flex-nowrap justify-start gap-x-4 md:gap-x-5 category-horizontal-swipe flex flex-nowrap justify-start gap-x-4 md:gap-x-5 overflow-x-auto overflow-y-hidden pb-1">
+        <div className="category-horizontal-swipe flex flex-nowrap justify-start gap-x-4 md:gap-x-5 overflow-x-auto overflow-y-hidden pb-1">
           {loading ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 animate-pulse"><div className="h-[56px] w-[56px] rounded-full bg-gray-100" /><div className="h-3 w-16 rounded bg-gray-100" /></div>) : categories.map((category, index) => {
             const Icon = getCategoryIcon(category.name);
             return <LoadingLink key={category.id} to={'/category/' + category.id} navId={'home-category-' + category.id} showSpinner={false} className="group flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center" title={category.name}>
