@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { StorefrontHeader } from '../components/layout/StorefrontHeader';
 import { Footer } from '../components/layout/Footer';
 import { ProductCard } from '../components/products/ProductCard';
@@ -32,6 +32,7 @@ interface FilterOptions {
 
 export const CategoryProducts: React.FC = () => {
   const { categoryId } = useParams<{ categoryId: string }>();
+  const navigate = useNavigate();
   const { formatPrice } = useCurrency();
   const { user, currentAuthUser } = useAuth();
 
@@ -338,7 +339,7 @@ export const CategoryProducts: React.FC = () => {
   ].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-16 md:pb-0 overflow-x-hidden">
+    <div className="min-h-screen w-full max-w-full bg-gray-50 pb-16 md:pb-0 overflow-x-hidden">
       <StorefrontHeader />
 
 
