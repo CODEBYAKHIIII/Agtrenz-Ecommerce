@@ -17,9 +17,10 @@ import { formatFrontend12DigitId } from '../../../utils/idFormatter';
 type SellerOption = { id: string; name: string };
 
 const sectionOptions: Array<{ value: SponsoredSection; label: string }> = [
-  { value: 'featured', label: 'Featured Products' },
-  { value: 'trending', label: 'Trending Now' },
-  { value: 'hot-deals', label: 'Hot Deals' },
+  { value: 'featured', label: 'Shades of Luxury' },
+  { value: 'trending', label: 'Daily Wear Dresses' },
+  { value: 'hot-deals', label: 'HOT DEALS IN LINGERIE' },
+  { value: 'genz', label: 'GENZ ZONE' },
 ];
 
 
