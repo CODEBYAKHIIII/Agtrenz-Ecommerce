@@ -19,8 +19,19 @@ begin
   if p_role = 'seller' and (p_business_type_id is null or length(btrim(coalesce(p_business_name,''))) < 2) then raise exception 'Seller business type and business name are required.'; end if;
   if p_business_email is not null and p_business_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then raise exception 'Enter a valid business email.'; end if;
   select role into v_existing_role from public.users where auth_user_id = v_uid;
-  if v_existing_role = 'admin' then raise exception 'Admin profiles cannot be changed through signup.'; end if;
+  if v_existing_role is null then
+    select role into v_existing_role from public.users where email = v_email and auth_user_id is null for update;
+  end if;
+  if v_existing_role = 'admin' then raise exception 'Admin profiles must be linked manually by an administrator.'; end if;
   v_role := coalesce(v_existing_role, p_role);
+  update public.users set auth_user_id = v_uid, role = v_role, full_name = btrim(p_full_name),
+    phone = coalesce(p_phone, phone), country_id = coalesce(p_country_id, country_id),
+    business_type_id = coalesce(p_business_type_id, business_type_id),
+    business_name = coalesce(nullif(btrim(p_business_name),''), business_name),
+    business_email = coalesce(nullif(lower(btrim(p_business_email)),''), business_email),
+    email_verified = true, updated_at = now()
+  where email = v_email and auth_user_id is null and role <> 'admin';
+  if found then return v_role; end if;
   insert into public.users(firebase_uid, auth_user_id, role, full_name, email, phone, country_id, business_type_id, business_name, business_email, email_verified, phone_verified)
   values(v_uid::text, v_uid, v_role, btrim(p_full_name), v_email, p_phone, p_country_id, p_business_type_id, nullif(btrim(p_business_name),''), nullif(lower(btrim(p_business_email)),''), true, false)
   on conflict(auth_user_id) do update set
