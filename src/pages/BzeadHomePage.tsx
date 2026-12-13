@@ -94,7 +94,7 @@ const ProductSectionRow: React.FC<{
   <section className="py-7">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between border-b border-[#E2E6E4] pb-3 mb-5">
-        <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#111315]">{title}</h2>
+        <h2 className="font-sans text-xl md:text-2xl font-bold tracking-tight text-[#111315]">{title}</h2>
         <div className="flex items-center gap-3">
           {isSponsored && (
             <span className="text-[11px] leading-none font-semibold uppercase tracking-wider text-gray-500">
@@ -144,6 +144,7 @@ export const BzeadHomePage: React.FC = () => {
   const [featured, setFeatured] = useState<Product[]>([]);
   const [deals, setDeals] = useState<Product[]>([]);
   const [trending, setTrending] = useState<Product[]>([]);
+  const [genz, setGenz] = useState<Product[]>([]);
   const [publicPriceMap, setPublicPriceMap] = useState<Record<string, number>>({});
   const [publicMrpMap, setPublicMrpMap] = useState<Record<string, number>>({});
   const [publicPriceLoading, setPublicPriceLoading] = useState(false);
@@ -178,7 +179,8 @@ export const BzeadHomePage: React.FC = () => {
       const noSponsoredData =
         active.featured.length === 0 &&
         active['hot-deals'].length === 0 &&
-        active.trending.length === 0;
+        active.trending.length === 0 &&
+        active.genz.length === 0;
 
       if (noSponsoredData) {
         const [featuredFallback, dealsFallback, trendingFallback] = await Promise.all([
@@ -191,6 +193,7 @@ export const BzeadHomePage: React.FC = () => {
           setFeatured((featuredFallback.data || []) as Product[]);
           setDeals((dealsFallback.data || []) as Product[]);
           setTrending((trendingFallback.data || []) as Product[]);
+          setGenz(active.genz);
           setHasSponsored(false);
           setLoading(false);
         }
@@ -201,6 +204,7 @@ export const BzeadHomePage: React.FC = () => {
         setFeatured(active.featured);
         setDeals(active['hot-deals']);
         setTrending(active.trending);
+        setGenz(active.genz);
         setHasSponsored(true);
         setLoading(false);
       }
@@ -253,6 +257,7 @@ export const BzeadHomePage: React.FC = () => {
         ...featured.map((product) => product.id),
         ...deals.map((product) => product.id),
         ...trending.map((product) => product.id),
+        ...genz.map((product) => product.id),
       ]));
 
       if (productIds.length === 0) {
@@ -278,7 +283,7 @@ export const BzeadHomePage: React.FC = () => {
     };
 
     void loadPublicPrices();
-  }, [featured, deals, trending, selectedCountry]);
+  }, [featured, deals, trending, genz, selectedCountry]);
 
   const featuredMax = Math.min(featured.length, HOMEPAGE_SECTION_MAX);
   const dealsMax = Math.min(deals.length, HOMEPAGE_SECTION_MAX);
@@ -300,9 +305,9 @@ export const BzeadHomePage: React.FC = () => {
       {/* Complete Category → Subcategory → Product Type browser */}
       <Categories />
 
-      {/* Featured Products */}
+      {/* Shades of Luxury */}
       <ProductSectionRow
-        title="Featured Products"
+        title="Shades of Luxury"
         products={featured}
         seeMoreLink="/products/featured"
         publicPriceMap={publicPriceMap}
@@ -316,9 +321,9 @@ export const BzeadHomePage: React.FC = () => {
       {/* Ad Banner Slot 1 */}
       <AdBannerCarousel banners={adSlot1} />
 
-      {/* Hot Deals */}
+      {/* HOT DEALS IN LINGERIE */}
       <ProductSectionRow
-        title="Hot Deals"
+        title="HOT DEALS IN LINGERIE"
         products={deals}
         seeMoreLink="/products/hot-deals"
         publicPriceMap={publicPriceMap}
@@ -332,9 +337,9 @@ export const BzeadHomePage: React.FC = () => {
       {/* Ad Banner Slot 2 */}
       <AdBannerCarousel banners={adSlot2} />
 
-      {/* Trending Deals */}
+      {/* Daily Wear Dresses */}
       <ProductSectionRow
-        title="Trending Now"
+        title="Daily Wear Dresses"
         products={trending}
         seeMoreLink="/products/section/trending"
         publicPriceMap={publicPriceMap}
@@ -342,6 +347,19 @@ export const BzeadHomePage: React.FC = () => {
         publicPriceLoading={publicPriceLoading}
         loading={loading}
         maxVisible={trendingMax}
+        isSponsored={hasSponsored}
+      />
+
+      {/* GENZ ZONE */}
+      <ProductSectionRow
+        title="GENZ ZONE"
+        products={genz}
+        seeMoreLink="/products/section/genz-zone"
+        publicPriceMap={publicPriceMap}
+        publicMrpMap={publicMrpMap}
+        publicPriceLoading={publicPriceLoading}
+        loading={loading}
+        maxVisible={Math.min(genz.length, HOMEPAGE_SECTION_MAX)}
         isSponsored={hasSponsored}
       />
 
