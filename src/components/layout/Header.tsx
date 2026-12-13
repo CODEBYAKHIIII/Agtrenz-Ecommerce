@@ -299,7 +299,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-[80] bg-[#0c3976] border-b border-white/20 shadow-sm relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-[45px]">
+        <div className="flex items-center justify-between min-h-[62px] gap-3">
           {/* Logo */}
           <LoadingLink
             to="/"
@@ -310,6 +310,11 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <BrandLogo className="h-[34px] w-[143px] object-contain" />
           </LoadingLink>
+
+          {/* Search sits in the main header row on desktop. */}
+          <div className="hidden lg:block flex-1 max-w-[520px] mx-6 min-w-[180px]">
+            <Search compact />
+          </div>
 
           {/* Desktop Right Side Actions */}
           <div className="hidden md:flex items-center space-x-4">
@@ -561,7 +566,9 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      <Search />
+      <div className="lg:hidden">
+        <Search />
+      </div>
 
       {/* Mobile Menu Panel */}
       {showMobileMenu && (
