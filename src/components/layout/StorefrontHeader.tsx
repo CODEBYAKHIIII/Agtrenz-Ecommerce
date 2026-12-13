@@ -1,6 +1,5 @@
 import React from 'react';
 import { Header, type HeaderDetectedLocation } from './Header';
-import { Search } from './Search';
 
 interface StorefrontHeaderProps {
   enableLocationAutoDetect?: boolean;
@@ -21,7 +20,6 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = ({
         enableLocationAutoDetect={enableLocationAutoDetect}
         onLocationDetected={onLocationDetected}
       />
-      <Search />
     </>
   );
 };
