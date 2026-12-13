@@ -4,6 +4,12 @@ alter table public.users add column if not exists auth_user_id uuid references a
 create unique index if not exists users_auth_user_id_unique on public.users(auth_user_id) where auth_user_id is not null;
 create unique index if not exists users_email_lowercase_unique on public.users(email) where email is not null;
 
+-- Link any pre-existing Supabase Auth users to matching legacy profiles by verified email.
+update public.users u set auth_user_id = a.id
+from auth.users a
+where u.auth_user_id is null and u.email = lower(a.email) and a.email_confirmed_at is not null
+  and not exists (select 1 from public.users x where x.auth_user_id = a.id);
+
 create or replace function public.get_my_app_role()
 returns text language sql stable security definer set search_path = public, auth, pg_temp
 as $$ select role from public.users where auth_user_id = auth.uid() limit 1; $$;
