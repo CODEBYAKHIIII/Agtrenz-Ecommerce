@@ -62,7 +62,7 @@ function buildQuery(tableName: string) {
   return chain;
 }
 
-vi.mock('../lib/backend', () => ({
+vi.mock('../lib/backendUnavailable', () => ({
   backend: {
     from: (tableName: string) => buildQuery(tableName),
     rpc: async (functionName: string) => ({
@@ -156,6 +156,7 @@ import { calculateDestinationCheckoutPricing } from '../lib/checkoutPricingServi
 
 describe('checkout pricing simulation: legacy + shiprocket', () => {
   beforeEach(() => {
+    hoisted.mockTables = {};
     hoisted.mockFetchCalls = [];
     hoisted.mockFetchOk = true;
     hoisted.mockFetchRate = 120;
