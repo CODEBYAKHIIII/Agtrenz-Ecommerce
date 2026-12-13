@@ -359,7 +359,7 @@ export const CategoryProducts: React.FC = () => {
                     }))}
                     title={sub.name}
                     aria-pressed={isSelected}
-                    className={`relative h-[92px] w-[108px] sm:h-[104px] sm:w-[120px] shrink-0 overflow-hidden rounded-lg bg-gray-100 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${isSelected ? 'ring-2 ring-[#0F766E] ring-offset-1' : ''}`}
+                    className={`relative aspect-[3/4] w-[108px] sm:w-[120px] shrink-0 overflow-hidden rounded-lg bg-gray-100 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${isSelected ? 'ring-2 ring-[#0F766E] ring-offset-1' : ''}`}
                   >
                     {imageUrl ? (
                       <img src={imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
