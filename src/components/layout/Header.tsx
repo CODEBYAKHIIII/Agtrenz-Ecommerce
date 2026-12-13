@@ -14,6 +14,7 @@ import { BrandLogo } from '../common/BrandLogo';
 import { LoadingLink } from '../common/LoadingLink';
 import { FullScreenSkeletonOverlay, Skeleton } from '../common/Skeleton';
 import { sellerAppUrl } from '../../utils/sellerAppUrl';
+import { Search } from './Search';
 
 export interface HeaderDetectedLocation {
   city: ResolvedLocation['city'];
@@ -559,6 +560,8 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
       </div>
+
+      <Search />
 
       {/* Mobile Menu Panel */}
       {showMobileMenu && (
