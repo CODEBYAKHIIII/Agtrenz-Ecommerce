@@ -820,3 +820,17 @@ a:active,
     scale: 1;
   }
 }
+
+
+/* Homepage category rail: native horizontal touch/trackpad swipe, no visible scrollbar */
+.category-horizontal-swipe {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.category-horizontal-swipe::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
