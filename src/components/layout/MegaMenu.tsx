@@ -130,7 +130,7 @@ export const MegaMenu: React.FC = () => {
             {tree.map((main) => (
               <LoadingLink
                 key={main.id}
-                to={`/category/${main.slug}`}
+                to={`/category/${main.id}`}
                 navId={`mega-main-${main.id}`}
                 showSpinner={false}
                 onMouseEnter={() => handleMainEnter(main.id)}
@@ -156,7 +156,7 @@ export const MegaMenu: React.FC = () => {
             <div className="max-w-7xl mx-auto px-6 py-6">
               {/* Category heading */}
               <LoadingLink
-                to={`/category/${activeCat.slug}`}
+                to={`/category/${activeCat.id}`}
                 navId={`mega-cat-head-${activeCat.id}`}
                 loadingText="Loading..."
                 className="inline-block text-lg font-bold text-[#111315] hover:text-[#0F766E] transition mb-4"
@@ -177,7 +177,7 @@ export const MegaMenu: React.FC = () => {
                 {activeCat.children.map((dept) => (
                   <div key={dept.id}>
                     <LoadingLink
-                      to={`/category/${dept.slug}`}
+                      to={`/category/${dept.id}`}
                       navId={`mega-dept-${dept.id}`}
                       loadingText="Loading..."
                       className="block text-sm font-bold text-[#111315] hover:text-[#0F766E] transition mb-2 pb-1 border-b border-gray-100"
@@ -189,7 +189,7 @@ export const MegaMenu: React.FC = () => {
                         {dept.children.map((sub) => (
                           <li key={sub.id}>
                             <LoadingLink
-                              to={`/category/${sub.slug}`}
+                              to={`/category/${sub.id}`}
                               navId={`mega-sub-${sub.id}`}
                               loadingText="Loading..."
                               className="block text-sm text-gray-600 hover:text-[#0F766E] transition py-0.5"
@@ -278,7 +278,7 @@ export const MegaMenu: React.FC = () => {
             {mobileDrill && (
               <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
                 <LoadingLink
-                  to={`/category/${mobileDept?.slug || mobileDrill.slug}`}
+                  to={`/category/${mobileDept?.id || mobileDrill.id}`}
                   navId={`mega-mobile-head-${mobileDept?.id || mobileDrill.id}`}
                   loadingText="Loading..."
                   className="text-base font-bold text-[#111315] hover:text-[#0F766E]"
@@ -315,7 +315,7 @@ export const MegaMenu: React.FC = () => {
                   {/* "See all" link */}
                   <li>
                     <LoadingLink
-                      to={`/category/${mobileDrill.slug}`}
+                      to={`/category/${mobileDrill.id}`}
                       navId={`mega-mobile-all-${mobileDrill.id}`}
                       loadingText="Loading..."
                       className="block px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-emerald-50"
@@ -335,7 +335,7 @@ export const MegaMenu: React.FC = () => {
                         </button>
                       ) : (
                         <LoadingLink
-                          to={`/category/${dept.slug}`}
+                          to={`/category/${dept.id}`}
                           navId={`mega-mobile-dept-${dept.id}`}
                           loadingText="Loading..."
                           className="block px-4 py-3 text-sm text-gray-800 hover:bg-gray-50"
@@ -353,7 +353,7 @@ export const MegaMenu: React.FC = () => {
                 <>
                   <li>
                     <LoadingLink
-                      to={`/category/${mobileDept.slug}`}
+                      to={`/category/${mobileDept.id}`}
                       navId={`mega-mobile-dept-all-${mobileDept.id}`}
                       loadingText="Loading..."
                       className="block px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-emerald-50"
@@ -364,7 +364,7 @@ export const MegaMenu: React.FC = () => {
                   {mobileDept.children?.map((sub) => (
                     <li key={sub.id}>
                       <LoadingLink
-                        to={`/category/${sub.slug}`}
+                        to={`/category/${sub.id}`}
                         navId={`mega-mobile-sub-${sub.id}`}
                         loadingText="Loading..."
                         className="block px-4 py-3 text-sm text-gray-800 hover:bg-gray-50"
