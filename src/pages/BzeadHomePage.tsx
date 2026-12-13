@@ -299,11 +299,11 @@ export const BzeadHomePage: React.FC = () => {
       {/* Categories Mega Menu */}
       <MegaMenu />
 
+      {/* Round category shortcuts directly below the storefront header. */}
+      <Categories />
+
       {/* Hero Carousel */}
       <HeroCarousel />
-
-      {/* Complete Category → Subcategory → Product Type browser */}
-      <Categories />
 
       {/* Shades of Luxury */}
       <ProductSectionRow
