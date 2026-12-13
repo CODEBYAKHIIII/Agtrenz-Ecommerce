@@ -323,7 +323,7 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* HOT DEALS IN LINGERIE */}
       <ProductSectionRow
-        title="HOT DEALS IN LINGERIE"
+        title="Hot Deals in Lingerie"
         products={deals}
         seeMoreLink="/products/hot-deals"
         publicPriceMap={publicPriceMap}
@@ -352,7 +352,7 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* GENZ ZONE */}
       <ProductSectionRow
-        title="GENZ ZONE"
+        title="Gen Z Zone"
         products={genz}
         seeMoreLink="/products/section/genz-zone"
         publicPriceMap={publicPriceMap}
