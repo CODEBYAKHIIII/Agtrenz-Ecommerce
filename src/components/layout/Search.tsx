@@ -392,8 +392,7 @@ export const Search: React.FC = () => {
 
   return (
     <div
-      className="bg-[#EFEFED] border-b border-[#DCDFE0] sticky z-[70]"
-      style={{ top: 'var(--bz-header-offset)' }}
+      className="bg-[#EFEFED] border-t border-white/15 border-b border-[#DCDFE0]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
         <form onSubmit={handleSearch} className="flex items-center space-x-2" ref={containerRef}>
