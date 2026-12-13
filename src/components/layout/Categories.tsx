@@ -47,11 +47,6 @@ export const Categories: React.FC = () => {
           })));
         }
         setLoading(false);
-      }).catch((error) => {
-        if (!cancelled) {
-          console.error('[Homepage Categories] Unexpected load error:', error);
-          setLoading(false);
-        }
       });
     return () => { cancelled = true; };
   }, []);
