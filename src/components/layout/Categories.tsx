@@ -36,15 +36,15 @@ export const Categories: React.FC = () => {
     <section aria-labelledby="homepage-categories-title" className="bg-white py-6 md:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4 mb-6">
-          <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">Explore the store</p><h2 id="homepage-categories-title" className="mt-1 text-xl md:text-2xl font-bold text-[#111315]">Shop by Category</h2></div>
+          <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">Explore the store</p><h2 id="homepage-categories-title" className="mt-1 text-xl md:text-2xl font-bold text-[#111315] whitespace-nowrap">Shop by Category</h2></div>
           <LoadingLink to="/all-categories" navId="homepage-all-categories" showSpinner={false} className="flex items-center gap-1 text-sm font-semibold text-[#0F766E] hover:text-[#115E59] whitespace-nowrap">View all <ArrowRight className="h-4 w-4" /></LoadingLink>
         </div>
-        <div className="flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-6 md:gap-x-8">
-          {loading ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="flex w-[88px] flex-col items-center gap-2 animate-pulse"><div className="h-[76px] w-[76px] rounded-full bg-gray-100" /><div className="h-3 w-16 rounded bg-gray-100" /></div>) : categories.map((category, index) => {
+        <div className="flex flex-nowrap justify-start gap-x-4 md:gap-x-5 overflow-x-auto pb-2 scrollbar-hide">
+          {loading ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 animate-pulse"><div className="h-[56px] w-[56px] rounded-full bg-gray-100" /><div className="h-3 w-16 rounded bg-gray-100" /></div>) : categories.map((category, index) => {
             const Icon = getCategoryIcon(category.name);
-            return <LoadingLink key={category.id} to={'/category/' + category.id} navId={'home-category-' + category.id} showSpinner={false} className="group flex w-[88px] flex-col items-center gap-2 text-center" title={category.name}>
-              <span className={'flex h-[76px] w-[76px] items-center justify-center rounded-full border border-transparent shadow-sm transition-all duration-200 group-hover:-translate-y-1 group-hover:border-[#99C8C0] group-hover:shadow-md ' + tones[index % tones.length]}><Icon className="h-8 w-8 stroke-[1.6]" /></span>
-              <span className="w-full text-xs md:text-sm font-semibold leading-tight text-[#26332F] group-hover:text-[#0F766E] line-clamp-2">{category.name}</span>
+            return <LoadingLink key={category.id} to={'/category/' + category.id} navId={'home-category-' + category.id} showSpinner={false} className="group flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center" title={category.name}>
+              <span className={'flex h-[56px] w-[56px] items-center justify-center rounded-full border border-transparent shadow-sm transition-all duration-200 group-hover:-translate-y-1 group-hover:border-[#99C8C0] group-hover:shadow-md ' + tones[index % tones.length]}><Icon className="h-6 w-6 stroke-[1.6]" /></span>
+              <span className="w-full overflow-hidden text-ellipsis whitespace-nowrap text-[11px] md:text-xs font-semibold leading-tight text-[#26332F] group-hover:text-[#0F766E]">{category.name}</span>
             </LoadingLink>;
           })}
         </div>
