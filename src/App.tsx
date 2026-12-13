@@ -315,21 +315,6 @@ const ExternalRedirect: React.FC<{ href: string }> = ({ href }) => {
   return <PageLoader />;
 };
 
-const SellerPasswordNotice: React.FC = () => (
-  <div className="seller-auth-shell">
-    <div className="auth-card text-center">
-      <h1 className="mb-3 text-xl font-semibold">Password assistance</h1>
-      <p className="mb-6 text-sm text-gray-600">
-        Seller and administrator password changes must be handled through the authorized backend process.
-        Contact your system administrator for assistance.
-      </p>
-      <a href="/login" className="auth-submit-btn-blue inline-flex items-center justify-center">
-        Back to sign in
-      </a>
-    </div>
-  </div>
-);
-
 // ═══════════════════════════════════════════════════════════════════════
 // RouteGuard — strict role-based access control
 //
