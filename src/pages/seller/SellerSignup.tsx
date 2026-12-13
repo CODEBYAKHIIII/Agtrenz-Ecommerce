@@ -18,8 +18,8 @@ import { OtpCodeBoxes } from '../../components/auth/OtpCodeBoxes';
 
 type SignupStep = 'account' | 'otp' | 'business';
 
-const fieldClass = 'w-full h-10 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/10';
-const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700';
+const fieldClass = 'w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#2F631B] focus:ring-2 focus:ring-[#2F631B]/10';
+const labelClass = 'mb-1 block text-[11px] font-semibold text-slate-700';
 
 const SellerSignup: React.FC = () => {
   const navigate = useNavigate();
@@ -167,43 +167,43 @@ const SellerSignup: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto grid min-h-[calc(100vh-68px)] max-w-6xl items-center gap-8 px-5 py-3 lg:min-h-[calc(100svh-56px)] lg:grid-cols-[0.92fr_1.08fr] lg:px-8">
+      <main className="mx-auto grid min-h-[calc(100vh-68px)] max-w-5xl items-center gap-6 px-4 py-2 lg:min-h-[calc(100svh-56px)] lg:grid-cols-[0.9fr_1.1fr] lg:px-6">
         <aside className="hidden lg:block">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#eaf2e6] px-3.5 py-2 text-xs font-semibold text-[#2F631B]">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#eaf2e6] px-3 py-1.5 text-[11px] font-semibold text-[#2F631B]">
             <Globe2 size={15} /> SELL WITH AGTRENZ
           </div>
-          <h1 className="max-w-lg text-3xl font-bold leading-[1.12] tracking-tight text-slate-950 xl:text-[40px]">
+          <h1 className="max-w-lg text-[28px] font-bold leading-[1.08] tracking-tight text-slate-950 xl:text-[34px]">
             Take your business <span className="text-[#2F631B]">further.</span>
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-slate-600">
+          <p className="mt-2 max-w-md text-[13px] leading-5 text-slate-600">
             Reach more customers, manage your store, and grow your business from one place.
           </p>
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 space-y-2.5">
             {[
               { icon: Store, title: 'Your store, your control', text: 'Manage products, orders and your business profile.' },
               { icon: Globe2, title: 'Reach more customers', text: 'Make your products available to a wider audience.' },
               { icon: ShieldCheck, title: 'A trusted marketplace', text: 'A clear seller onboarding and verification process.' },
             ].map(({ icon: Icon, title: itemTitle, text }) => (
-              <div key={itemTitle} className="flex items-start gap-3.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#eaf2e6] text-[#2F631B]">
-                  <Icon size={19} />
+              <div key={itemTitle} className="flex items-start gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#eaf2e6] text-[#2F631B]">
+                  <Icon size={16} />
                 </span>
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">{itemTitle}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{text}</p>
+                  <h2 className="text-[13px] font-semibold text-slate-900">{itemTitle}</h2>
+                  <p className="mt-0.5 text-xs leading-4 text-slate-500">{text}</p>
                 </div>
               </div>
             ))}
           </div>
         </aside>
 
-        <section className="mx-auto w-full max-w-[520px] rounded-xl border border-[#e4e9e1] bg-white p-4 shadow-[0_10px_30px_rgba(31,54,25,0.06)] sm:p-5">
-          <div className="mb-4">
-            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf2e6] text-[#2F631B]">
-              {step === 'account' ? <UserRound size={21} /> : step === 'otp' ? <Mail size={21} /> : <Store size={21} />}
+        <section className="mx-auto w-full max-w-[440px] rounded-xl border border-[#e4e9e1] bg-white p-3.5 shadow-[0_8px_24px_rgba(31,54,25,0.05)] sm:p-4">
+          <div className="mb-3">
+            <div className="mb-1.5 flex h-8 w-8 items-center justify-center rounded-md bg-[#eaf2e6] text-[#2F631B]">
+              {step === 'account' ? <UserRound size={18} /> : step === 'otp' ? <Mail size={18} /> : <Store size={18} />}
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-950">{title}</h2>
-            <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
+            <h2 className="text-lg font-bold tracking-tight text-slate-950">{title}</h2>
+            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{subtitle}</p>
           </div>
 
           {error && (
@@ -213,7 +213,7 @@ const SellerSignup: React.FC = () => {
           )}
 
           {step === 'account' && (
-            <form onSubmit={handleContinue} className="space-y-3">
+            <form onSubmit={handleContinue} className="space-y-2">
               <div>
                 <label htmlFor="seller-country" className={labelClass}>Country</label>
                 <select id="seller-country" className={fieldClass} value={form.countryId} onChange={(e) => update('countryId', e.target.value)} required>
@@ -224,15 +224,15 @@ const SellerSignup: React.FC = () => {
               <div>
                 <label htmlFor="seller-full-name" className={labelClass}>Full name</label>
                 <div className="relative">
-                  <UserRound size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <UserRound size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input id="seller-full-name" autoComplete="name" className={fieldClass + ' pl-10'} placeholder="Enter your full name" value={form.fullName} onChange={(e) => update('fullName', e.target.value)} required />
                 </div>
               </div>
               <div>
                 <label htmlFor="seller-mobile" className={labelClass}>Mobile number</label>
                 <div className="flex">
-                  <span className="inline-flex h-11 min-w-[76px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-700">
-                    <Phone size={15} className="mr-1.5 text-slate-400" />{selectedCountry?.phoneIsdCode || '+--'}
+                  <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700">
+                    <Phone size={13} className="mr-1 text-slate-400" />{selectedCountry?.phoneIsdCode || '+--'}
                   </span>
                   <input id="seller-mobile" autoComplete="tel-national" type="tel" className={fieldClass + ' rounded-l-none'} placeholder="Mobile number" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
                 </div>
@@ -240,14 +240,14 @@ const SellerSignup: React.FC = () => {
               <div>
                 <label htmlFor="seller-email" className={labelClass}>Email address</label>
                 <div className="relative">
-                  <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input id="seller-email" autoComplete="email" type="email" className={fieldClass + ' pl-10'} placeholder="you@example.com" value={form.email} onChange={(e) => update('email', e.target.value)} required />
                 </div>
               </div>
               <div>
                 <label htmlFor="seller-password" className={labelClass}>Password</label>
                 <div className="relative">
-                  <LockKeyhole size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <LockKeyhole size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input id="seller-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} className={fieldClass + ' pl-10 pr-11'} placeholder="Create a password" value={form.password} onChange={(e) => update('password', e.target.value)} required />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -255,7 +255,7 @@ const SellerSignup: React.FC = () => {
                 </div>
               </div>
               <div className="flex justify-end pt-1">
-                <button type="submit" className="inline-flex h-10 min-w-[132px] items-center justify-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white transition hover:bg-[#244E14] disabled:opacity-60">
+                <button type="submit" className="inline-flex h-9 min-w-[116px] items-center justify-center gap-2 rounded-lg bg-[#2F631B] px-4 text-xs font-semibold text-white transition hover:bg-[#244E14] disabled:opacity-60">
                   Continue <ArrowRight size={16} />
                 </button>
               </div>
@@ -319,7 +319,7 @@ const SellerSignup: React.FC = () => {
             </form>
           )}
 
-          <div className="mt-4 border-t border-slate-100 pt-3 text-center text-sm text-slate-500">
+          <div className="mt-3 border-t border-slate-100 pt-2.5 text-center text-xs text-slate-500">
             Already have a seller account? <Link to="/seller/login" className="font-semibold text-[#2F631B] hover:underline">Sign in</Link>
           </div>
         </section>
