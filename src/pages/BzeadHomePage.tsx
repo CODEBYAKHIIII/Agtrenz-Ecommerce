@@ -6,6 +6,7 @@ import { FullScreenSkeletonOverlay, ProductGridSkeleton } from '../components/co
 import { LoadingLink } from '../components/common/LoadingLink';
 import { StorefrontHeader } from '../components/layout/StorefrontHeader';
 import { MegaMenu } from '../components/layout/MegaMenu';
+import { Categories } from '../components/layout/Categories';
 import { HeroCarousel } from '../components/layout/HeroCarousel';
 import { Footer } from '../components/layout/Footer';
 import { VideoAdsBanner } from '../components/layout/VideoAdsBanner';
@@ -295,6 +296,9 @@ export const BzeadHomePage: React.FC = () => {
 
       {/* Hero Carousel */}
       <HeroCarousel />
+
+      {/* Complete Category → Subcategory → Product Type browser */}
+      <Categories />
 
       {/* Featured Products */}
       <ProductSectionRow
