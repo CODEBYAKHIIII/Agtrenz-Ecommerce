@@ -575,28 +575,6 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            <div className="mobile-menu-currency-row">
-              <span className="mobile-menu-currency-label">Currency</span>
-              <div className="relative flex-1">
-                {currencyLoading || switchingCurrency ? (
-                  <Skeleton rounded="sm" className="h-8 w-full bg-white/25" />
-                ) : (
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="mobile-menu-currency-select"
-                    disabled={!canUseManualCurrencySelector}
-                  >
-                    {SUPPORTED_CURRENCIES.map((curr) => (
-                      <option key={curr.code} value={curr.code}>
-                        {curr.symbol} {curr.code}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-            </div>
-
             {isLoggedIn ? (
               <>
                 <div className="mobile-menu-user-name">{getDisplayName()}</div>
