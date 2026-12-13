@@ -457,9 +457,6 @@
   "functions": {
     "update-country-fx": {
       "verify_jwt": false
-    },
-    "user-profile": {
-      "verify_jwt": false
     }
   },
 
