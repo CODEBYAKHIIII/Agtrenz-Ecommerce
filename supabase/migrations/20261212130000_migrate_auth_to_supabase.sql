@@ -27,7 +27,7 @@ begin
   if v_email is null then raise exception 'Verified email is required.'; end if;
   if p_role not in ('buyer','seller') then raise exception 'Invalid signup role.'; end if;
   if length(btrim(coalesce(p_full_name,''))) < 2 or length(btrim(p_full_name)) > 100 then raise exception 'Enter your full name.'; end if;
-  if p_phone is not null and p_phone !~ '^\\+[1-9][0-9]{7,14}$' then raise exception 'Enter a valid phone number.'; end if;
+  if p_phone is not null and p_phone !~ '^\+[1-9][0-9]{7,14}$' then raise exception 'Enter a valid phone number.'; end if;
   if p_role = 'seller' and p_business_type_id is null then raise exception 'Seller business type is required.'; end if;
   select role into v_existing_role from public.users where auth_user_id = v_uid;
   if v_existing_role = 'admin' then raise exception 'Admin profiles cannot be changed through signup.'; end if;
