@@ -134,7 +134,7 @@ async function resolveCategoryNames(
 const _suggestionCache = new Map<string, SearchSuggestion[]>();
 
 // ── Component ──────────────────────────────────────────────────────────────
-export const Search: React.FC = () => {
+export const Search: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -394,7 +394,7 @@ export const Search: React.FC = () => {
     <div
       className="bg-[#0c3976] border-t border-white/15 border-b border-white/20"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5">
+      <div className={compact ? "w-full" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5"}>
         <form onSubmit={handleSearch} className="flex items-center space-x-2" ref={containerRef}>
           <div className="flex-1 relative">
             <SearchIcon className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 sm:h-5 w-4 sm:w-5 text-[#4B5563]" />
