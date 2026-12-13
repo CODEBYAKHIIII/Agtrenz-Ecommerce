@@ -5,7 +5,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { FullScreenSkeletonOverlay, ProductGridSkeleton } from '../components/common/Skeleton';
 import { LoadingLink } from '../components/common/LoadingLink';
 import { StorefrontHeader } from '../components/layout/StorefrontHeader';
-import { MegaMenu } from '../components/layout/MegaMenu';
 import { Categories } from '../components/layout/Categories';
 import { HeroCarousel } from '../components/layout/HeroCarousel';
 import { Footer } from '../components/layout/Footer';
@@ -295,9 +294,6 @@ export const BzeadHomePage: React.FC = () => {
     <div className="bzead-home-canvas min-h-screen pb-16 md:pb-0 overflow-x-clip">
       {loading && <FullScreenSkeletonOverlay variant="home" label="Loading marketplace" />}
       <StorefrontHeader enableLocationAutoDetect onLocationDetected={handleLocationDetected} />
-
-      {/* Categories Mega Menu */}
-      <MegaMenu />
 
       {/* Round category shortcuts directly below the storefront header. */}
       <Categories />
