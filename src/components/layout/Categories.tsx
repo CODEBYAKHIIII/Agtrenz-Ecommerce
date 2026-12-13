@@ -1,75 +1,53 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, Layers3 } from 'lucide-react';
+import { ArrowRight, Baby, Dumbbell, Gem, Gift, Home, Layers3, Shirt, ShoppingBag, Smartphone, Sparkles, Watch } from 'lucide-react';
 import { LoadingLink } from '../common/LoadingLink';
 import { fetchCategoryTree, type CategoryNode } from '../../lib/productService';
 
-/** Homepage category browser backed by the same active 3-level category tree as the storefront mega menu. */
+const getCategoryIcon = (name: string) => {
+  const value = name.toLowerCase();
+  if (/fashion|cloth|dress|apparel|wear|lingerie|shirt/.test(value)) return Shirt;
+  if (/beauty|skin|makeup|cosmetic|care/.test(value)) return Sparkles;
+  if (/jewel|luxury|accessor/.test(value)) return Gem;
+  if (/watch|clock/.test(value)) return Watch;
+  if (/electronic|mobile|phone|computer|tech/.test(value)) return Smartphone;
+  if (/home|living|kitchen|furniture/.test(value)) return Home;
+  if (/baby|kid|child|toy/.test(value)) return Baby;
+  if (/sport|fitness|gym/.test(value)) return Dumbbell;
+  if (/gift/.test(value)) return Gift;
+  if (/bag|shop|store/.test(value)) return ShoppingBag;
+  return Layers3;
+};
+
 export const Categories: React.FC = () => {
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     let cancelled = false;
     fetchCategoryTree().then(({ data, error }) => {
       if (cancelled) return;
       if (!error) setCategories(data);
       setLoading(false);
-    }).catch(() => {
-      if (!cancelled) setLoading(false);
-    });
+    }).catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
-
   if (!loading && categories.length === 0) return null;
-
+  const tones = ['bg-emerald-50 text-emerald-700','bg-rose-50 text-rose-700','bg-sky-50 text-sky-700','bg-amber-50 text-amber-700','bg-violet-50 text-violet-700'];
   return (
-    <section aria-labelledby="homepage-categories-title" className="bg-white py-8 md:py-10">
+    <section aria-labelledby="homepage-categories-title" className="bg-white py-6 md:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between gap-4 border-b border-[#E2E6E4] pb-3 mb-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">Explore the store</p>
-            <h2 id="homepage-categories-title" className="mt-1 text-xl md:text-2xl font-bold text-[#111315]">Shop by Category</h2>
-          </div>
-          <LoadingLink to="/all-categories" navId="homepage-all-categories" showSpinner={false} className="text-sm font-semibold text-[#0F766E] hover:text-[#115E59] whitespace-nowrap">
-            View all categories
-          </LoadingLink>
+        <div className="flex items-end justify-between gap-4 mb-6">
+          <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">Explore the store</p><h2 id="homepage-categories-title" className="mt-1 text-xl md:text-2xl font-bold text-[#111315]">Shop by Category</h2></div>
+          <LoadingLink to="/all-categories" navId="homepage-all-categories" showSpinner={false} className="flex items-center gap-1 text-sm font-semibold text-[#0F766E] hover:text-[#115E59] whitespace-nowrap">View all <ArrowRight className="h-4 w-4" /></LoadingLink>
         </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-36 rounded-xl bg-gray-100 animate-pulse" />)}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            {categories.map((category) => (
-              <article key={category.id} className="rounded-xl border border-[#E2E6E4] bg-white p-4 hover:border-[#99C8C0] transition-colors">
-                <LoadingLink to={`/category/${category.id}`} navId={`home-category-${category.id}`} showSpinner={false} className="flex items-center justify-between gap-3 text-base font-bold text-[#111315] hover:text-[#0F766E]">
-                  <span>{category.name}</span><ChevronRight className="h-4 w-4 shrink-0" />
-                </LoadingLink>
-                {!!category.children?.length && (
-                  <div className="mt-3 space-y-3">
-                    {category.children.map((sub) => (
-                      <div key={sub.id}>
-                        <LoadingLink to={`/category/${sub.id}`} navId={`home-subcategory-${sub.id}`} showSpinner={false} className="flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-[#0F766E]">
-                          <Layers3 className="h-3.5 w-3.5 text-gray-400 shrink-0" />{sub.name}
-                        </LoadingLink>
-                        {!!sub.children?.length && (
-                          <div className="mt-1.5 ml-5 flex flex-wrap gap-x-3 gap-y-1">
-                            {sub.children.map((type) => (
-                              <LoadingLink key={type.id} to={`/category/${type.id}`} navId={`home-product-type-${type.id}`} showSpinner={false} className="text-xs text-gray-500 hover:text-[#0F766E]">
-                                {type.name}
-                              </LoadingLink>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-6 md:gap-x-8">
+          {loading ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="flex w-[88px] flex-col items-center gap-2 animate-pulse"><div className="h-[76px] w-[76px] rounded-full bg-gray-100" /><div className="h-3 w-16 rounded bg-gray-100" /></div>) : categories.map((category, index) => {
+            const Icon = getCategoryIcon(category.name);
+            return <LoadingLink key={category.id} to={'/category/' + category.id} navId={'home-category-' + category.id} showSpinner={false} className="group flex w-[88px] flex-col items-center gap-2 text-center" title={category.name}>
+              <span className={'flex h-[76px] w-[76px] items-center justify-center rounded-full border border-transparent shadow-sm transition-all duration-200 group-hover:-translate-y-1 group-hover:border-[#99C8C0] group-hover:shadow-md ' + tones[index % tones.length]}><Icon className="h-8 w-8 stroke-[1.6]" /></span>
+              <span className="w-full text-xs md:text-sm font-semibold leading-tight text-[#26332F] group-hover:text-[#0F766E] line-clamp-2">{category.name}</span>
+            </LoadingLink>;
+          })}
+        </div>
       </div>
     </section>
   );
