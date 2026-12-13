@@ -640,21 +640,13 @@ export async function fetchCategories(activeOnly = true) {
 }
 
 export async function fetchCategoryById(id: string) {
-  const { data, error } = await backend
-    .from('categories')
-    .select('id, name, slug, parent_id, level, display_order, is_active')
-    .eq('id', id)
-    .single();
-  return { data, error: error?.message || null };
+  const { data, error } = await fetchCategoriesFlat(false);
+  return { data: data.find((category) => category.id === id) || null, error };
 }
 
 export async function fetchCategoryBySlug(slug: string) {
-  const { data, error } = await backend
-    .from('categories')
-    .select('id, name, slug, parent_id, level, display_order, is_active')
-    .eq('slug', slug)
-    .single();
-  return { data, error: error?.message || null };
+  const { data, error } = await fetchCategoriesFlat(false);
+  return { data: data.find((category) => category.slug === slug) || null, error };
 }
 
 /**
