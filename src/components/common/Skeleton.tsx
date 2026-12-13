@@ -31,7 +31,7 @@ export function Skeleton({ className = '', style, rounded = 'md' }: SkeletonProp
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse bg-gray-200 ${ROUNDED[rounded]} ${className}`}
+      className={`animate-pulse bg-[#E9EEEC] ${ROUNDED[rounded]} ${className}`}
       style={style}
     />
   );
@@ -314,32 +314,29 @@ export function inferSkeletonVariant(path?: string | null): PageSkeletonVariant 
 
 function StorefrontHeaderSkeleton() {
   return (
-    <>
-      <div className="bg-[#0c3976] border-b border-white/20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[45px] flex items-center justify-between gap-4">
-          <div className="h-6 w-28 rounded bg-white/20 animate-pulse" />
-          <div className="hidden md:flex items-center gap-3">
-            <div className="h-4 w-32 rounded bg-white/15 animate-pulse" />
-            <div className="h-6 w-16 rounded-lg bg-white/20 animate-pulse" />
-            <div className="h-4 w-24 rounded bg-white/15 animate-pulse" />
-            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
-            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
-            <div className="h-7 w-20 rounded-lg bg-white/25 animate-pulse" />
-          </div>
-          <div className="flex md:hidden items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
-            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
-            <div className="h-7 w-7 rounded-lg bg-white/20 animate-pulse" />
-          </div>
+    <header className="sticky top-0 z-[80] bg-white border-b border-gray-200 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[46px] flex items-center justify-between gap-3">
+        <Skeleton rounded="sm" className="h-[26px] w-[125px] bg-[#E3E9E7]" />
+        <div className="hidden lg:flex flex-1 max-w-[520px] mx-6 min-w-[180px]">
+          <Skeleton rounded="lg" className="h-9 w-full bg-[#F0F3F2] border border-[#DDE3E1]" />
+        </div>
+        <div className="hidden md:flex items-center gap-4">
+          <Skeleton rounded="sm" className="h-3 w-28" />
+          <Skeleton rounded="sm" className="h-3 w-24" />
+          <Skeleton rounded="full" className="h-6 w-6" />
+          <Skeleton rounded="full" className="h-6 w-6" />
+          <Skeleton rounded="lg" className="h-7 w-20 bg-[#0F766E]/20" />
+        </div>
+        <div className="flex md:hidden items-center gap-2">
+          <Skeleton rounded="full" className="h-7 w-7" />
+          <Skeleton rounded="full" className="h-7 w-7" />
+          <Skeleton rounded="full" className="h-7 w-7" />
         </div>
       </div>
-      <div className="bg-[#EFEFED] border-b border-[#DCDFE0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center gap-2">
-          <Skeleton rounded="lg" className="h-10 flex-1 bg-white border border-[#D4D8D6]" />
-          <Skeleton rounded="lg" className="h-10 w-16 sm:w-24 bg-[#0F766E]/25" />
-        </div>
+      <div className="lg:hidden bg-white border-t border-gray-100 px-4 py-2">
+        <Skeleton rounded="lg" className="h-9 w-full bg-[#F0F3F2] border border-[#DDE3E1]" />
       </div>
-    </>
+    </header>
   );
 }
 
@@ -441,12 +438,31 @@ export function PageSkeleton({
               </div>
             </div>
           ) : variant === 'grid' ? (
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <Skeleton rounded="md" className="h-7 w-52" />
-                <Skeleton rounded="lg" className="h-9 w-32" />
+            <div className="space-y-3">
+              <div className="flex items-start gap-2 overflow-hidden border-b border-gray-100 bg-white py-2">
+                {Array.from({ length: 7 }).map((_, i) => (
+                  <Skeleton key={i} rounded="lg" className="aspect-[3/4] w-[88px] sm:w-[108px] shrink-0" />
+                ))}
               </div>
-              <ProductGridSkeleton count={8} />
+              <div className="flex items-center justify-between border-b border-gray-200 bg-white py-2">
+                <Skeleton rounded="lg" className="h-8 w-24" />
+                <Skeleton rounded="lg" className="h-8 w-32" />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4">
+                <aside className="hidden md:block rounded-lg border border-gray-200 bg-white p-4 space-y-5">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="space-y-3 border-b border-gray-100 pb-4 last:border-0">
+                      <Skeleton rounded="sm" className="h-4 w-20 bg-[#DDE5E2]" />
+                      <Skeleton rounded="sm" className="h-3 w-full" />
+                      <Skeleton rounded="sm" className="h-8 w-full bg-[#F1F4F3]" />
+                      <Skeleton rounded="sm" className="h-3 w-4/5" />
+                    </div>
+                  ))}
+                </aside>
+                <div className="min-w-0">
+                  <ProductGridSkeleton count={8} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4" />
+                </div>
+              </div>
             </div>
           ) : variant === 'detail' ? (
             <div className="space-y-8">
