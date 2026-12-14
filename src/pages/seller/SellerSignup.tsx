@@ -155,7 +155,7 @@ const SellerSignup: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F7F8F7] text-slate-900">
-      {loading && <FullScreenSkeletonOverlay variant="auth" label={step === 'account' ? 'Creating your account' : step === 'otp' ? 'Verifying email' : 'Saving seller profile'} />}
+      {loading && <FullScreenSkeletonOverlay variant="seller-auth" label={step === 'account' ? 'Creating your account' : step === 'otp' ? 'Verifying email' : 'Saving seller profile'} />}
       <header className="h-14 border-b border-[#e5e9e3] bg-white/95">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link to="/seller" aria-label="Back to seller portal" className="rounded-sm">
