@@ -26,16 +26,16 @@ interface SellerLayoutProps {
   children: React.ReactNode;
   /** Extra className on <main> wrapper (e.g. "bg-gray-50") */
   mainClassName?: string;
+  isVerified?: boolean;
 }
 
 /* ─── component ─── */
 
-const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName }) => {
+const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, isVerified = false }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { signOut, user, currentAuthUser } = useAuth();
 
-  const sellerId = user?.id || currentAuthUser?.userId || '';
   const sellerEmail = user?.email || currentAuthUser?.email || currentAuthUser?.attributes?.email || '';
   const sellerFullName = user?.full_name || currentAuthUser?.attributes?.name || 'Seller';
 
