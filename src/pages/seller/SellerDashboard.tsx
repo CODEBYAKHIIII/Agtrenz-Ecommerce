@@ -877,7 +877,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
   return (
     <>
-        {activeSection === 'overview' && renderOverview(verificationStatus, onNavigate, () => handleRouteNavigation('seller-verify'), stats, loading, error, fetchOrders, formatSellerAmount, handleRouteNavigation, orders)}
+        {activeSection === 'overview' && <SellerBusinessOverview status={verificationStatus} onVerificationClick={() => handleRouteNavigation('seller-verify')} stats={stats} loading={loading} error={error} onRetry={fetchOrders} formatPrice={formatSellerAmount} handleRouteNavigation={handleRouteNavigation} allOrders={orders} />}
         
         {activeSection === 'profile' && (() => {
           const displayName = profileData.name || sellerFullName;
@@ -1274,358 +1274,162 @@ const resolveSellerDashboardOrderTotal = (order: any): number => {
   return sumSellerOrderTotal((order?.order_items || order?.items || []) as Array<Record<string, any>>);
 };
 
-const renderOverview = (
-  status: 'unverified' | 'pending' | 'verified',
-  _onNavigate: (v: any) => void,
-  onVerificationClick?: () => void,
-  stats?: any,
-  loading?: boolean,
-  error?: string | null,
-  onRetry?: () => void,
-  formatPrice?: (value: number, currencyCode?: string) => string,
-  handleRouteNavigation?: (view: string) => void,
-  allOrders?: any[]
-) => (
-  <div className="space-y-3">
-    {/* Verification banners — compact */}
-    {status === 'unverified' && (
-      <div className="rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/60 border border-amber-200 px-3 py-2.5 flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
-          <AlertTriangle size={15} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[12px] font-semibold text-gray-900 leading-tight">Verification Required</p>
-          <p className="text-[10px] text-gray-600 leading-snug">Complete KYC to start selling.</p>
-        </div>
-        <button
-          onClick={onVerificationClick}
-          className="px-3 py-1.5 bg-gray-900 text-white rounded-lg text-[11px] font-semibold hover:bg-gray-800 transition-colors shrink-0"
-        >
-          Verify
-        </button>
-      </div>
-    )}
+interface SellerBusinessOverviewProps {
+  status: 'unverified' | 'pending' | 'verified';
+  onVerificationClick?: () => void;
+  stats?: any;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  formatPrice?: (value: number, currencyCode?: string) => string;
+  handleRouteNavigation?: (view: string) => void;
+  allOrders?: any[];
+}
 
-    {status === 'pending' && (
-      <div className="rounded-xl bg-gradient-to-r from-blue-50 to-indigo-100/60 border border-blue-200 px-3 py-2.5 flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-blue-500 text-white flex items-center justify-center shrink-0">
-          <Clock size={15} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[12px] font-semibold text-gray-900 leading-tight">Review In Progress</p>
-          <p className="text-[10px] text-gray-600 leading-snug">Documents under review (48–72h).</p>
-        </div>
-        <span className="px-2 py-1 bg-blue-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide shrink-0">Pending</span>
-      </div>
-    )}
+const SellerBusinessOverview: React.FC<SellerBusinessOverviewProps> = ({
+  status, onVerificationClick, stats, loading, error, onRetry, formatPrice, handleRouteNavigation, allOrders = [],
+}) => {
+  const [range, setRange] = useState('Last 7 Days');
+  const [chartMode, setChartMode] = useState<'Orders' | 'Sales'>('Orders');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
 
-    {status === 'verified' && (
-      <div className="rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 px-3 py-1.5 flex items-center gap-2">
-        <ShieldCheck size={13} className="text-emerald-600" />
-        <span className="text-[11px] font-semibold text-emerald-700">KYC Verified · Account Active</span>
-      </div>
-    )}
+  const now = new Date();
+  const startDate = new Date(now);
+  if (range === 'Yesterday') startDate.setDate(now.getDate() - 1);
+  else if (range === 'Last 30 Days') startDate.setDate(now.getDate() - 29);
+  else if (range === 'Last 7 Days') startDate.setDate(now.getDate() - 6);
+  else if (range === 'Custom Date' && customFrom) startDate.setTime(new Date(customFrom).getTime());
+  startDate.setHours(0, 0, 0, 0);
+  const endDate = range === 'Custom Date' && customTo ? new Date(customTo) : new Date(now);
+  endDate.setHours(23, 59, 59, 999);
+  const filteredOrders = allOrders.filter((order) => {
+    const created = new Date(order.created_at);
+    return !Number.isNaN(created.getTime()) && created >= startDate && created <= endDate;
+  });
+  const periodLabel = range === 'Yesterday'
+    ? startDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })
+    : range === 'Custom Date' && customFrom && customTo
+      ? `${new Date(customFrom).toLocaleDateString()} – ${new Date(customTo).toLocaleDateString()}`
+      : `${startDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })} – ${now.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })}`;
+  const salesTotal = filteredOrders.reduce((sum, order) => sum + resolveSellerDashboardOrderTotal(order), 0);
+  const returnedCount = filteredOrders.filter((order) => ['returned', 'refunded'].includes(String(order.status || '').toLowerCase())).length;
+  const returnPercent = filteredOrders.length ? ((returnedCount / filteredOrders.length) * 100).toFixed(1) : '0';
+  const metricCards = [
+    { label: 'Total Views', value: '0', info: true },
+    { label: 'Total Clicks', value: '0', info: true },
+    { label: 'Total Orders', value: String(status === 'verified' ? filteredOrders.length : 0) },
+    { label: 'Conversion Rate', value: `${status === 'verified' ? stats?.conversionRate || 0 : 0}%`, info: true },
+    { label: 'Total Sales', value: formatPrice?.(status === 'verified' ? salesTotal : 0, 'INR') || '0' },
+    { label: 'Return Percentage', value: `${status === 'verified' ? returnPercent : '0'}%` },
+  ];
 
-    {error && status === 'verified' && (
-      <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 flex items-center justify-between">
-        <span className="text-[11px] text-red-600 font-medium">{error}</span>
-        <button onClick={onRetry} className="text-[11px] text-red-700 font-bold underline">Retry</button>
+  return (
+    <div className="min-h-[calc(100vh-7rem)] bg-[#f7f7f9] -mx-2 -my-2 sm:-mx-4 sm:-my-4 md:-mx-6">
+      <div className="bg-white border-b border-[#dedee4] px-4 sm:px-6 py-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-[#35354a]">Business Dashboard</h1>
       </div>
-    )}
 
-    {/* Seller onboarding workspace — Meesho Supplier Hub inspired */}
-    <section className="rounded-2xl border border-[#e8e0ef] bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(50,25,70,0.05)]">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#76508f]">Seller onboarding</p>
-          <h2 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#241b2b]">Let’s get your store ready to sell</h2>
-          <p className="mt-1 text-sm text-slate-500">Complete these steps to start receiving orders on AGTRENZ.</p>
-        </div>
-        <span className="inline-flex w-fit items-center rounded-full bg-[#f4eef8] px-3 py-1.5 text-xs font-semibold text-[#61318a]">
-          {status === 'verified' ? 'Setup complete' : status === 'pending' ? 'Verification in review' : 'Action required'}
-        </span>
-      </div>
-      <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[
-          { number: '01', title: 'Complete your profile', detail: 'Add your business details', done: status === 'verified', action: () => handleRouteNavigation?.('seller-dashboard#profile') },
-          { number: '02', title: 'Verify your business', detail: status === 'pending' ? 'Documents under review' : 'Submit KYC documents', done: status === 'verified', action: () => handleRouteNavigation?.('seller-verify') },
-          { number: '03', title: 'Add your catalog', detail: 'List your first products', done: false, action: () => handleRouteNavigation?.('seller-product-listing') },
-        ].map((step) => (
-          <button key={step.number} type="button" onClick={step.action} className="group flex items-start gap-3 rounded-xl border border-[#eee8f2] bg-[#fcfbfd] p-3.5 text-left transition hover:border-[#cbb6db] hover:bg-[#faf6fd]">
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? 'bg-emerald-100 text-emerald-700' : 'bg-[#eee5f5] text-[#61318a]'}`}>{step.done ? '✓' : step.number}</span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-slate-900">{step.title}</span>
-              <span className="mt-0.5 block text-xs text-slate-500">{step.detail}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
-
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-      <section className="xl:col-span-2 rounded-2xl border border-[#e8e0ef] bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(50,25,70,0.04)]">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Upload your catalog</h3>
-            <p className="mt-1 text-xs text-slate-500">Choose how you want to add products to your store.</p>
-          </div>
-          <span className="rounded-full bg-[#f4eef8] px-2.5 py-1 text-[10px] font-bold text-[#61318a]">GET STARTED</span>
-        </div>
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button type="button" onClick={() => handleRouteNavigation?.('seller-product-listing')} className="rounded-xl border border-[#e9e1ef] p-4 text-left transition hover:border-[#b99bce] hover:shadow-sm">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e9f7] text-[#61318a]"><Package size={19} /></span>
-            <span className="mt-3 block text-sm font-bold text-slate-900">Add products one by one</span>
-            <span className="mt-1 block text-xs leading-relaxed text-slate-500">Create detailed product listings with images, pricing and stock.</span>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#61318a]">Add products <span aria-hidden="true">→</span></span>
-          </button>
-          <button type="button" onClick={() => handleRouteNavigation?.('seller-product-listing')} className="rounded-xl border border-[#e9e1ef] p-4 text-left transition hover:border-[#b99bce] hover:shadow-sm">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e9f7] text-[#61318a]"><Upload size={19} /></span>
-            <span className="mt-3 block text-sm font-bold text-slate-900">Bulk upload catalog</span>
-            <span className="mt-1 block text-xs leading-relaxed text-slate-500">Use the catalog template to add multiple products together.</span>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#61318a]">Upload catalog <span aria-hidden="true">→</span></span>
-          </button>
-        </div>
-      </section>
-      <aside className="rounded-2xl border border-[#e8e0ef] bg-[#f8f4fb] p-4 sm:p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#76508f]">Learn & grow</p>
-        <h3 className="mt-1 text-base font-bold text-slate-900">Build a better store</h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-600">Get practical guidance on listing products, managing orders and growing your business.</p>
-        <div className="mt-4 space-y-2">
-          <button type="button" onClick={() => handleRouteNavigation?.('seller-tutorial')} className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:text-[#61318a]">
-            Seller tutorials <span>→</span>
-          </button>
-          <button type="button" onClick={() => handleRouteNavigation?.('seller-help')} className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:text-[#61318a]">
-            Help & support <span>→</span>
-          </button>
-        </div>
-      </aside>
-    </div>
-
-    {/* Colorful gradient stat cards — compact 2×2 mobile / 4-col desktop */}
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
-      {[
-        {
-          label: 'Total Payouts',
-          value: formatPrice?.(status === 'verified' ? (stats?.totalPayouts || 0) : 0) || '0',
-          icon: <Wallet size={14} />,
-          gradient: 'from-emerald-500 to-teal-600',
-          ring: 'ring-emerald-200',
-        },
-        {
-          label: 'Active Orders',
-          value: String(status === 'verified' ? (stats?.activeOrders || 0) : 0),
-          icon: <Package size={14} />,
-          gradient: 'from-sky-500 to-blue-600',
-          ring: 'ring-sky-200',
-        },
-        {
-          label: 'Total Orders',
-          value: String(status === 'verified' ? (stats?.totalOrders || 0) : 0),
-          icon: <ShoppingBag size={14} />,
-          gradient: 'from-fuchsia-500 to-purple-600',
-          ring: 'ring-fuchsia-200',
-        },
-        {
-          label: 'Conversion',
-          value: `${status === 'verified' ? (stats?.conversionRate || 0) : 0}%`,
-          icon: <BarChart2 size={14} />,
-          gradient: 'from-amber-400 via-pink-500 to-rose-600',
-          ring: 'ring-pink-200',
-          // Inline fallback so the card always renders colorfully even if
-          // Tailwind JIT misses the tri-stop gradient classes in some build.
-          inlineBg: 'linear-gradient(135deg, #fbbf24 0%, #ec4899 55%, #e11d48 100%)',
-        },
-      ].map((card) => (
-        <div
-          key={card.label}
-          className="relative overflow-hidden rounded-xl border border-[#ece7f0] bg-white p-3 shadow-[0_2px_10px_rgba(45,25,60,0.04)] text-slate-900"
-          style={card.inlineBg ? { backgroundImage: card.inlineBg } : undefined}
-        >
-          {/* decorative blob */}
-          <div className="absolute -top-4 -right-4 w-14 h-14 rounded-full bg-[#f5eff9]" aria-hidden="true" />
-          <div className="relative flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{card.label}</span>
-            <div className="w-7 h-7 rounded-lg bg-[#f2eaf8] text-[#5b2c83] flex items-center justify-center">
-              {card.icon}
+      <div className="px-4 sm:px-6 py-4 space-y-4">
+        {status !== 'verified' && (
+          <div className={`flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 ${status === 'pending' ? 'border-blue-200 bg-blue-50' : 'border-amber-200 bg-amber-50'}`}>
+            {status === 'pending' ? <Clock size={18} className="text-blue-600" /> : <AlertTriangle size={18} className="text-amber-600" />}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-800">{status === 'pending' ? 'Business verification is in progress' : 'Verify your business to activate seller features'}</p>
+              <p className="text-xs text-slate-500">{status === 'pending' ? 'Your submitted documents are being reviewed.' : 'Complete KYC to start selling and receive payouts.'}</p>
             </div>
-          </div>
-          <p className="relative mt-2 text-[18px] sm:text-xl font-extrabold leading-none text-slate-900">
-            {loading && status === 'verified'
-              ? <Skeleton rounded="sm" className="h-5 w-12 inline-block bg-purple-100 align-middle" />
-              : card.value}
-          </p>
-        </div>
-      ))}
-    </div>
-
-    {/* Quick Actions — tight chip row */}
-    <div>
-      <h3 className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Quick Actions</h3>
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-        {[
-          { label: 'Products', icon: <ShoppingBag size={14} />, view: 'seller-product-listing', from: 'from-blue-500', to: 'to-cyan-500' },
-          { label: 'Orders', icon: <Package size={14} />, view: 'seller-orders', from: 'from-emerald-500', to: 'to-green-500' },
-          { label: 'Wallet', icon: <Wallet size={14} />, view: 'seller-wallet', from: 'from-purple-500', to: 'to-fuchsia-500' },
-          { label: 'Warehouse', icon: <MapPin size={14} />, view: 'seller-warehouse', from: 'from-amber-500', to: 'to-orange-500' },
-        ].map((action) => (
-          <button
-            key={action.view}
-            onClick={() => handleRouteNavigation?.(action.view)}
-            disabled={status !== 'verified'}
-            className="group bg-white border border-[#ece7f0] rounded-xl px-1.5 py-2.5 flex flex-col items-center gap-1.5 hover:border-[#cdb8dc] hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <div className="w-8 h-8 rounded-lg bg-[#f2eaf8] text-[#5b2c83] flex items-center justify-center">
-              {action.icon}
-            </div>
-            <span className="text-[10px] font-semibold text-gray-700 leading-none">{action.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-
-    {/* Sales Chart + Recent Orders */}
-    <div className="grid lg:grid-cols-5 gap-3">
-      {/* Sales Overview — smooth SVG area chart */}
-      <div className="lg:col-span-3 bg-white border border-gray-200 rounded-xl p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <h3 className="text-[12px] font-bold text-gray-900 leading-tight">Sales Overview</h3>
-            <p className="text-[10px] text-gray-500 leading-tight">
-              {(() => {
-                const end = new Date();
-                const start = new Date();
-                start.setDate(end.getDate() - 6);
-                const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                return `Last 7 days · ${fmt(start)} – ${fmt(end)}`;
-              })()}
-            </p>
-          </div>
-          <span className="text-[10px] bg-gradient-to-r from-indigo-500 to-blue-500 text-white rounded-md px-2 py-0.5 font-bold tracking-wide">
-            7D
-          </span>
-        </div>
-        {loading ? (
-          <Skeleton rounded="lg" className="h-28 w-full" />
-        ) : status === 'verified' && allOrders && allOrders.length > 0 ? (() => {
-          const dailySales = buildDailySales(allOrders, 7);
-          const maxVal = Math.max(...dailySales.map(d => d.total), 1);
-          const total7d = dailySales.reduce((s, d) => s + d.total, 0);
-          // Build smooth area + line path
-          const W = 100;
-          const H = 100;
-          const stepX = W / Math.max(dailySales.length - 1, 1);
-          const points = dailySales.map((d, i) => ({
-            x: i * stepX,
-            y: H - (d.total / maxVal) * (H - 10),
-          }));
-          const linePath = points
-            .map((p, i) => (i === 0 ? `M ${p.x},${p.y}` : `L ${p.x},${p.y}`))
-            .join(' ');
-          const areaPath = `${linePath} L ${W},${H} L 0,${H} Z`;
-          return (
-            <>
-              <div className="flex items-baseline justify-between mb-1">
-                <p className="text-base font-extrabold text-gray-900 leading-tight">
-                  {formatPrice?.(total7d, 'INR') ?? total7d}
-                </p>
-                <span className="text-[10px] font-semibold text-emerald-600">Σ 7d</span>
-              </div>
-              <div className="relative">
-                <svg
-                  viewBox={`0 0 ${W} ${H}`}
-                  preserveAspectRatio="none"
-                  className="w-full h-24"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="salesArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path d={areaPath} fill="url(#salesArea)" />
-                  <path
-                    d={linePath}
-                    fill="none"
-                    stroke="#6366f1"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  {points.map((p, i) => (
-                    <circle
-                      key={i}
-                      cx={p.x}
-                      cy={p.y}
-                      r="1.6"
-                      fill="#fff"
-                      stroke="#6366f1"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  ))}
-                </svg>
-              </div>
-              <div className="flex justify-between mt-1 text-[9px] text-gray-400 font-medium">
-                {dailySales.map((day, i) => (
-                  <span key={i}>{day.label}</span>
-                ))}
-              </div>
-            </>
-          );
-        })() : (
-          <div className="flex flex-col items-center justify-center min-h-[140px] text-center px-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-lg flex items-center justify-center mb-2">
-              <BarChart2 size={16} className="text-indigo-500" />
-            </div>
-            <h4 className="text-[12px] font-semibold text-gray-900">No sales yet</h4>
-            <p className="text-[10px] text-gray-500 max-w-xs leading-snug mt-0.5">
-              Trends will appear once orders start coming in.
-            </p>
+            {status === 'unverified' && <button onClick={onVerificationClick} className="rounded-md bg-[#5c2b80] px-4 py-2 text-xs font-semibold text-white hover:bg-[#482065]">Verify Now</button>}
           </div>
         )}
-      </div>
+        {error && status === 'verified' && <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"><span>{error}</span><button onClick={onRetry} className="font-semibold underline">Retry</button></div>}
 
-      {/* Recent Orders */}
-      <div className="lg:col-span-2 bg-white border border-gray-200 rounded-xl flex flex-col">
-        <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between">
-          <h3 className="text-[12px] font-bold text-gray-900">Recent Orders</h3>
-          <button
-            disabled={status !== 'verified'}
-            onClick={() => handleRouteNavigation?.('seller-orders')}
-            className="text-[10px] text-blue-600 font-bold hover:underline disabled:opacity-40"
-          >
-            View All →
-          </button>
-        </div>
-        <div className="flex-1 px-2 py-2">
-          {loading && status === 'verified' ? (
-            <ListSkeleton rows={4} withAvatar={false} />
-          ) : status === 'verified' && stats?.recentOrders && stats.recentOrders.length > 0 ? (
-            <div className="space-y-1.5">
-              {stats.recentOrders.map((order: any) => (
-                <RecentOrder
-                  key={order.id}
-                  orderId={order.order_number}
-                  amount={formatPrice?.(resolveSellerDashboardOrderTotal(order), 'INR') || 'INR 0'}
-                  time={new Date(order.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  status={order.status}
-                  buyerName={order.shipping_address?.full_name || order.buyer_name || ''}
-                />
-              ))}
+        <section className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-[#35354a]">Business Overview</h2>
+            <p className="text-xs text-[#9292a3]">{periodLabel}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1 rounded-md">
+            {['Yesterday', 'Last 7 Days', 'Last 30 Days', 'Custom Date'].map((item) => (
+              <button key={item} onClick={() => setRange(item)} className={`border px-3 py-2 text-[11px] sm:text-xs transition ${range === item ? 'border-[#d8cef5] bg-[#eee9ff] text-[#5636ca] font-semibold' : 'border-[#d8d8df] bg-white text-[#555568] hover:bg-slate-50'} ${item === 'Yesterday' ? 'rounded-l-md' : ''} ${item === 'Custom Date' ? 'rounded-r-md' : ''}`}>{item}</button>
+            ))}
+          </div>
+        </section>
+
+        {range === 'Custom Date' && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#dedee4] bg-white p-3">
+            <label className="text-xs text-slate-500">From <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="ml-1 rounded border border-slate-200 px-2 py-1 text-xs text-slate-700" /></label>
+            <label className="text-xs text-slate-500">To <input type="date" value={customTo} min={customFrom || undefined} onChange={(e) => setCustomTo(e.target.value)} className="ml-1 rounded border border-slate-200 px-2 py-1 text-xs text-slate-700" /></label>
+          </div>
+        )}
+
+        <section className="overflow-hidden rounded-lg border border-[#d6d6df] bg-white">
+          <div className="flex items-center justify-between px-4 py-4">
+            <h3 className="text-sm font-semibold text-[#4a4a5a]">{chartMode}</h3>
+            <div className="inline-flex overflow-hidden rounded-md border border-[#d6d6df]">
+              {(['Orders', 'Sales'] as const).map((mode) => <button key={mode} onClick={() => setChartMode(mode)} className={`px-4 py-2 text-xs ${chartMode === mode ? 'bg-[#eee9ff] font-semibold text-[#5636ca]' : 'bg-white text-slate-600'}`}>{mode}</button>)}
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-gray-400">
-              <Package size={18} className="mb-1" />
-              <span className="text-[11px] font-medium">No orders yet</span>
+          </div>
+          <div className="flex min-h-[270px] sm:min-h-[315px] flex-col items-center justify-center px-4 pb-8 text-center">
+            {loading && status === 'verified' ? (
+              <div className="text-sm text-slate-400">Loading business data…</div>
+            ) : status === 'verified' && filteredOrders.length > 0 ? (
+              <div className="w-full max-w-3xl">
+                <div className="mb-4 flex items-center justify-center gap-3 text-sm text-slate-500">
+                  <span className="h-2 w-2 rounded-full bg-[#6d5bd0]" /> {chartMode === 'Orders' ? `${filteredOrders.length} orders in this period` : `Sales: ${formatPrice?.(salesTotal, 'INR') || salesTotal}`}
+                </div>
+                <div className="flex h-40 items-end justify-center gap-2 border-b border-l border-slate-200 px-3">
+                  {Array.from({ length: range === 'Yesterday' ? 1 : range === 'Last 30 Days' ? 10 : 7 }, (_, i) => {
+                    const count = filteredOrders.filter((order) => {
+                      const d = new Date(order.created_at);
+                      const bucketCount = range === 'Last 30 Days' ? 10 : range === 'Yesterday' ? 1 : 7;
+                      const bucket = Math.min(bucketCount - 1, Math.floor((d.getTime() - startDate.getTime()) / Math.max(1, (endDate.getTime() - startDate.getTime() + 1)) * bucketCount));
+                      return bucket === i;
+                    }).length;
+                    const height = count ? Math.max(12, (count / Math.max(...Array.from({ length: range === 'Yesterday' ? 1 : range === 'Last 30 Days' ? 10 : 7 }, (_, j) => filteredOrders.filter((o) => {
+                      const d = new Date(o.created_at);
+                      const n = range === 'Last 30 Days' ? 10 : range === 'Yesterday' ? 1 : 7;
+                      return Math.min(n - 1, Math.floor((d.getTime() - startDate.getTime()) / Math.max(1, (endDate.getTime() - startDate.getTime() + 1)) * n)) === j;
+                    }).length), 1)) * 100) : 3;
+                    return <div key={i} title={`${count} orders`} className="w-8 rounded-t bg-[#d9d2f6]" style={{ height: `${height}%` }} />;
+                  })}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="mb-3 flex h-16 w-20 items-center justify-center rounded-2xl bg-[#f3f5fa] text-[#aeb7c8]">
+                  <BarChart2 size={38} strokeWidth={1.7} />
+                </div>
+                <h4 className="text-sm font-medium text-[#30304a]">No Trend to Show</h4>
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#9292a3]">There is no sufficient data to show the results in<br className="hidden sm:block" /> the selected timeframe.</p>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="grid grid-cols-2 overflow-hidden rounded-lg border border-[#d6d6df] bg-white sm:grid-cols-3 lg:grid-cols-6">
+          {metricCards.map((metric, index) => (
+            <div key={metric.label} className={`min-h-[78px] border-b border-[#d6d6df] px-3 py-4 sm:px-4 ${index % 2 ? 'border-l' : ''} sm:border-l ${index === 0 || index === 3 ? 'sm:border-l-0' : ''} lg:border-b-0 lg:border-l ${index === 0 ? 'lg:border-l-0' : ''}`}>
+              <p className="flex items-center gap-1.5 text-[11px] text-[#858598]">{metric.label}{metric.info && <span title="Analytics data is not currently connected" className="cursor-help text-[#6250d5]">ⓘ</span>}</p>
+              <p className="mt-2 truncate text-base font-semibold text-[#303047]">{loading && status === 'verified' ? '…' : metric.value}</p>
             </div>
-          )}
-        </div>
+          ))}
+        </section>
+
+        <section className="border-t-[10px] border-[#f1f1f3] bg-white -mx-4 sm:-mx-6 px-4 sm:px-6 pt-5 pb-8">
+          <div className="mb-3">
+            <h2 className="text-lg font-semibold text-[#35354a]">Product Performance</h2>
+            <p className="text-xs text-[#9292a3]">{periodLabel}</p>
+          </div>
+          <div className="flex min-h-[245px] flex-col items-center justify-center text-center">
+            <div className="mb-3 flex h-16 w-20 items-center justify-center rounded-2xl bg-[#f3f5fa] text-[#aeb7c8]"><Package size={38} strokeWidth={1.6} /></div>
+            <h4 className="text-sm font-medium text-[#30304a]">No Data to Show</h4>
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#9292a3]">There is no sufficient data to show the results in the<br className="hidden sm:block" /> selected timeframe.</p>
+          </div>
+        </section>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const ProfileDetailRow = ({ label, value, multiline = false }: { label: string; value: string; multiline?: boolean }) => (
   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 py-3 first:pt-0 last:pb-0">
