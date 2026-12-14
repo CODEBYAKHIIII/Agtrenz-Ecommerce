@@ -39,11 +39,6 @@ const menuItems: MenuItem[] = [
     path: '/admin',
   },
   {
-    label: 'Seller KYC',
-    icon: <Shield size={20} />,
-    path: '/admin/seller-kyc',
-  },
-  {
     label: 'Products',
     icon: <Package size={20} />,
     path: '/admin/products',
