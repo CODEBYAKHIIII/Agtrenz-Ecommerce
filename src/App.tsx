@@ -10,7 +10,7 @@ import { GlobalActionConfirmation } from './components/common/GlobalActionConfir
 import ErrorBoundary from './components/ErrorBoundary';
 import { OfflineScreen, useOnlineStatus } from './components/OfflineScreen';
 import { BzeadHomePage } from './pages/BzeadHomePage';
-import { ForgotPassword, NewPassword } from './pages/AuthPasswordReset';
+import { ForgotPassword, NewPassword, VerifyPasswordResetOtp } from './pages/AuthPasswordReset';
 import { FloatingCartShortcut } from './components/layout/FloatingCartShortcut';
 import { buyerAppUrl, isSellerPortalHost, sellerAppUrl } from './utils/sellerAppUrl';
 
@@ -348,7 +348,7 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     if (effectiveLoading) return;
 
-    const authFlowPages = ['/new-password', '/seller/new-password', '/forgot-password', '/seller/forgot-password'];
+    const authFlowPages = ['/new-password', '/seller/new-password', '/forgot-password', '/forgot-password/verify', '/seller/forgot-password'];
     if (authFlowPages.includes(path)) return;
 
     // ── Route categories ──
@@ -593,8 +593,9 @@ function App() {
                   />
                   {isSellerPortalHost() && (
                     <>
-                      <Route path="/new-password" element={<NewPassword />} />
                       <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/forgot-password/verify" element={<VerifyPasswordResetOtp />} />
+                      <Route path="/new-password" element={<NewPassword />} />
                     </>
                   )}
                   {!isSellerPortalHost() && <>
