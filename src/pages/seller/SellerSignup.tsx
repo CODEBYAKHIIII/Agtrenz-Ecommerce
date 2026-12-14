@@ -149,8 +149,6 @@ const SellerSignup: React.FC = () => {
   const handleComplete = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    const phoneIssue = validatePhone(form.mobile.replace(/\\D/g, ''));
-    if (phoneIssue) { setError(phoneIssue); return; }
     const phoneIssue = validatePhone(form.mobile.replace(/\D/g, ''));
     if (phoneIssue) { setError(phoneIssue); return; }
     if (!form.businessTypeId) { setError('Select the business type registered in your country.'); return; }
@@ -178,9 +176,14 @@ const SellerSignup: React.FC = () => {
     if (!result.success) {
       const message = result.error?.message || '';
       if (message.includes('users_phone_unique') || message.includes('duplicate key value violates unique constraint')) {
-        setError('This mobile number is already registered with AGTRENZ. Please sign in with the existing account or enter a different mobile number.');
+        setError('This mobile number is already registered to another AGTRENZ account. Use a different number, or sign in to the account that already uses it.');
       } else {
-        setError(message || 'Your profile could not be completed. Please try again.');
+        const friendlyMessage = message.includes('Enter a valid phone number')
+          ? 'Enter a valid mobile number, including the correct country code.'
+          : message.toLowerCase().includes('network') || message.toLowerCase().includes('fetch')
+            ? 'We could not connect to AGTRENZ. Check your internet connection and try again.'
+            : 'We could not save your seller details. Your email is verified and your progress is saved. Please try again.';
+        setError(friendlyMessage);
       }
       return;
     }
