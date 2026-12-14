@@ -264,7 +264,9 @@ const NotFound = lazyRetry(() => import('./pages/NotFound'));
 // ── Page loading fallback ─────────────────────────────────────────────
 const PageLoader: React.FC = () => {
   const location = useLocation();
-  return <PageSkeleton variant={inferSkeletonVariant(location.pathname)} />;
+  const isSellerAuthRoute = isSellerPortalHost() && (location.pathname === '/login' || location.pathname === '/signup');
+  const variant = isSellerAuthRoute ? 'seller-auth' : inferSkeletonVariant(location.pathname);
+  return <PageSkeleton variant={variant} />;
 };
 
 // ── Global full-screen skeleton transition overlay ────────────────────
@@ -280,7 +282,9 @@ const NavigationProgress: React.FC = () => {
   const visible = isPending || Boolean(navigatingId);
   if (!visible) return null;
 
-  return <FullScreenSkeletonOverlay variant={inferSkeletonVariant(pendingPath || location.pathname)} />;
+  const targetPath = pendingPath || location.pathname;
+  const isSellerAuthRoute = isSellerPortalHost() && (targetPath === '/login' || targetPath === '/signup');
+  return <FullScreenSkeletonOverlay variant={isSellerAuthRoute ? 'seller-auth' : inferSkeletonVariant(targetPath)} />;
 };
 
 const LegacySectionRedirect: React.FC<{ to: '/products/section/featured' | '/products/section/hot-deals' }> = ({ to }) => {
