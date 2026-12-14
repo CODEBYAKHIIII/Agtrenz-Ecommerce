@@ -13,7 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   LayoutDashboard, Package, ShoppingBag,
   Settings, LogOut, Bell, Wallet, User,
-  X, Menu, BookOpen, HelpCircle,
+  X, Menu, BookOpen, HelpCircle, ShieldCheck,
 } from 'lucide-react';
 import NotificationBell from '../../components/common/NotificationBell';
 import { logger } from '../../utils/logger';
@@ -101,6 +101,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
   const navItems: { icon: React.ReactNode; label: string; path: string; disabled?: boolean; badge?: string }[] = [
     { icon: <LayoutDashboard size={20} />, label: 'Dashboard', path: '/seller/dashboard' },
     { icon: <User size={20} />, label: 'Profile', path: '/seller/dashboard#profile' },
+    { icon: <ShieldCheck size={20} />, label: 'Verification', path: '/seller/verify' },
     { icon: <Package size={20} />, label: 'Products', path: '/seller/products' },
     { icon: <ShoppingBag size={20} />, label: 'Orders', path: '/seller/orders' },
     { icon: <Wallet size={20} />, label: 'Wallet & Payouts', path: '/seller/wallet' },
