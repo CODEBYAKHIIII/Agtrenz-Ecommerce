@@ -1333,6 +1333,74 @@ const renderOverview = (
       </div>
     )}
 
+    {/* Seller onboarding workspace — Meesho Supplier Hub inspired */}
+    <section className="rounded-2xl border border-[#e8e0ef] bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(50,25,70,0.05)]">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#76508f]">Seller onboarding</p>
+          <h2 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[#241b2b]">Let’s get your store ready to sell</h2>
+          <p className="mt-1 text-sm text-slate-500">Complete these steps to start receiving orders on AGTRENZ.</p>
+        </div>
+        <span className="inline-flex w-fit items-center rounded-full bg-[#f4eef8] px-3 py-1.5 text-xs font-semibold text-[#61318a]">
+          {status === 'verified' ? 'Setup complete' : status === 'pending' ? 'Verification in review' : 'Action required'}
+        </span>
+      </div>
+      <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {[
+          { number: '01', title: 'Complete your profile', detail: 'Add your business details', done: status === 'verified', action: () => handleRouteNavigation?.('seller-dashboard#profile') },
+          { number: '02', title: 'Verify your business', detail: status === 'pending' ? 'Documents under review' : 'Submit KYC documents', done: status === 'verified', action: () => handleRouteNavigation?.('seller-verify') },
+          { number: '03', title: 'Add your catalog', detail: 'List your first products', done: false, action: () => handleRouteNavigation?.('seller-product-listing') },
+        ].map((step) => (
+          <button key={step.number} type="button" onClick={step.action} className="group flex items-start gap-3 rounded-xl border border-[#eee8f2] bg-[#fcfbfd] p-3.5 text-left transition hover:border-[#cbb6db] hover:bg-[#faf6fd]">
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? 'bg-emerald-100 text-emerald-700' : 'bg-[#eee5f5] text-[#61318a]'}`}>{step.done ? '✓' : step.number}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-slate-900">{step.title}</span>
+              <span className="mt-0.5 block text-xs text-slate-500">{step.detail}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+      <section className="xl:col-span-2 rounded-2xl border border-[#e8e0ef] bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(50,25,70,0.04)]">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">Upload your catalog</h3>
+            <p className="mt-1 text-xs text-slate-500">Choose how you want to add products to your store.</p>
+          </div>
+          <span className="rounded-full bg-[#f4eef8] px-2.5 py-1 text-[10px] font-bold text-[#61318a]">GET STARTED</span>
+        </div>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onClick={() => handleRouteNavigation?.('seller-product-listing')} className="rounded-xl border border-[#e9e1ef] p-4 text-left transition hover:border-[#b99bce] hover:shadow-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e9f7] text-[#61318a]"><Package size={19} /></span>
+            <span className="mt-3 block text-sm font-bold text-slate-900">Add products one by one</span>
+            <span className="mt-1 block text-xs leading-relaxed text-slate-500">Create detailed product listings with images, pricing and stock.</span>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#61318a]">Add products <span aria-hidden="true">→</span></span>
+          </button>
+          <button type="button" onClick={() => handleRouteNavigation?.('seller-product-listing')} className="rounded-xl border border-[#e9e1ef] p-4 text-left transition hover:border-[#b99bce] hover:shadow-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e9f7] text-[#61318a]"><Upload size={19} /></span>
+            <span className="mt-3 block text-sm font-bold text-slate-900">Bulk upload catalog</span>
+            <span className="mt-1 block text-xs leading-relaxed text-slate-500">Use the catalog template to add multiple products together.</span>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#61318a]">Upload catalog <span aria-hidden="true">→</span></span>
+          </button>
+        </div>
+      </section>
+      <aside className="rounded-2xl border border-[#e8e0ef] bg-[#f8f4fb] p-4 sm:p-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#76508f]">Learn & grow</p>
+        <h3 className="mt-1 text-base font-bold text-slate-900">Build a better store</h3>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">Get practical guidance on listing products, managing orders and growing your business.</p>
+        <div className="mt-4 space-y-2">
+          <button type="button" onClick={() => handleRouteNavigation?.('seller-tutorial')} className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:text-[#61318a]">
+            Seller tutorials <span>→</span>
+          </button>
+          <button type="button" onClick={() => handleRouteNavigation?.('seller-help')} className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:text-[#61318a]">
+            Help & support <span>→</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
     {/* Colorful gradient stat cards — compact 2×2 mobile / 4-col desktop */}
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
       {[
