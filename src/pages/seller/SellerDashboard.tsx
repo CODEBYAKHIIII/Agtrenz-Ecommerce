@@ -1370,20 +1370,20 @@ const renderOverview = (
       ].map((card) => (
         <div
           key={card.label}
-          className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${card.gradient} p-2.5 shadow-sm ring-1 ${card.ring} text-white`}
+          className="relative overflow-hidden rounded-xl border border-[#ece7f0] bg-white p-3 shadow-[0_2px_10px_rgba(45,25,60,0.04)] text-slate-900"
           style={card.inlineBg ? { backgroundImage: card.inlineBg } : undefined}
         >
           {/* decorative blob */}
-          <div className="absolute -top-4 -right-4 w-14 h-14 bg-white/10 rounded-full" aria-hidden="true" />
+          <div className="absolute -top-4 -right-4 w-14 h-14 rounded-full bg-[#f5eff9]" aria-hidden="true" />
           <div className="relative flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-white/85">{card.label}</span>
-            <div className="w-6 h-6 rounded-md bg-white/20 backdrop-blur-sm flex items-center justify-center">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{card.label}</span>
+            <div className="w-7 h-7 rounded-lg bg-[#f2eaf8] text-[#5b2c83] flex items-center justify-center">
               {card.icon}
             </div>
           </div>
-          <p className="relative mt-1.5 text-[18px] sm:text-xl font-extrabold leading-none">
+          <p className="relative mt-2 text-[18px] sm:text-xl font-extrabold leading-none text-slate-900">
             {loading && status === 'verified'
-              ? <Skeleton rounded="sm" className="h-5 w-12 inline-block bg-white/40 align-middle" />
+              ? <Skeleton rounded="sm" className="h-5 w-12 inline-block bg-purple-100 align-middle" />
               : card.value}
           </p>
         </div>
@@ -1404,9 +1404,9 @@ const renderOverview = (
             key={action.view}
             onClick={() => handleRouteNavigation?.(action.view)}
             disabled={status !== 'verified'}
-            className="group bg-white border border-gray-200 rounded-xl px-1.5 py-2 flex flex-col items-center gap-1 hover:border-gray-300 hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="group bg-white border border-[#ece7f0] rounded-xl px-1.5 py-2.5 flex flex-col items-center gap-1.5 hover:border-[#cdb8dc] hover:shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <div className={`w-7 h-7 rounded-lg bg-gradient-to-br ${action.from} ${action.to} text-white flex items-center justify-center shadow-sm`}>
+            <div className="w-8 h-8 rounded-lg bg-[#f2eaf8] text-[#5b2c83] flex items-center justify-center">
               {action.icon}
             </div>
             <span className="text-[10px] font-semibold text-gray-700 leading-none">{action.label}</span>
