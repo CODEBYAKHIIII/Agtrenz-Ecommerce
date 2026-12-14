@@ -1313,6 +1313,16 @@ const SellerBusinessOverview: React.FC<SellerBusinessOverviewProps> = ({
       ? `${new Date(customFrom).toLocaleDateString()} – ${new Date(customTo).toLocaleDateString()}`
       : `${startDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })} – ${now.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })}`;
   const salesTotal = filteredOrders.reduce((sum, order) => sum + resolveSellerDashboardOrderTotal(order), 0);
+  const bucketCount = range === 'Yesterday' ? 1 : range === 'Last 30 Days' ? 10 : 7;
+  const chartValues = Array.from({ length: bucketCount }, (_, bucketIndex) =>
+    filteredOrders.reduce((sum, order) => {
+      const created = new Date(order.created_at);
+      const bucket = Math.min(bucketCount - 1, Math.floor((created.getTime() - startDate.getTime()) / Math.max(1, endDate.getTime() - startDate.getTime() + 1) * bucketCount));
+      if (bucket !== bucketIndex) return sum;
+      return sum + (chartMode === 'Orders' ? 1 : resolveSellerDashboardOrderTotal(order));
+    }, 0)
+  );
+  const chartMax = Math.max(...chartValues, 1);
   const returnedCount = filteredOrders.filter((order) => ['returned', 'refunded'].includes(String(order.status || '').toLowerCase())).length;
   const returnPercent = filteredOrders.length ? ((returnedCount / filteredOrders.length) * 100).toFixed(1) : '0';
   const metricCards = [
@@ -1378,20 +1388,9 @@ const SellerBusinessOverview: React.FC<SellerBusinessOverviewProps> = ({
                   <span className="h-2 w-2 rounded-full bg-[#6d5bd0]" /> {chartMode === 'Orders' ? `${filteredOrders.length} orders in this period` : `Sales: ${formatPrice?.(salesTotal, 'INR') || salesTotal}`}
                 </div>
                 <div className="flex h-40 items-end justify-center gap-2 border-b border-l border-slate-200 px-3">
-                  {Array.from({ length: range === 'Yesterday' ? 1 : range === 'Last 30 Days' ? 10 : 7 }, (_, i) => {
-                    const count = filteredOrders.filter((order) => {
-                      const d = new Date(order.created_at);
-                      const bucketCount = range === 'Last 30 Days' ? 10 : range === 'Yesterday' ? 1 : 7;
-                      const bucket = Math.min(bucketCount - 1, Math.floor((d.getTime() - startDate.getTime()) / Math.max(1, (endDate.getTime() - startDate.getTime() + 1)) * bucketCount));
-                      return bucket === i;
-                    }).length;
-                    const height = count ? Math.max(12, (count / Math.max(...Array.from({ length: range === 'Yesterday' ? 1 : range === 'Last 30 Days' ? 10 : 7 }, (_, j) => filteredOrders.filter((o) => {
-                      const d = new Date(o.created_at);
-                      const n = range === 'Last 30 Days' ? 10 : range === 'Yesterday' ? 1 : 7;
-                      return Math.min(n - 1, Math.floor((d.getTime() - startDate.getTime()) / Math.max(1, (endDate.getTime() - startDate.getTime() + 1)) * n)) === j;
-                    }).length), 1)) * 100) : 3;
-                    return <div key={i} title={`${count} orders`} className="w-8 rounded-t bg-[#d9d2f6]" style={{ height: `${height}%` }} />;
-                  })}
+                  {chartValues.map((value, index) => (
+                    <div key={index} title={chartMode === 'Orders' ? `${value} orders` : formatPrice?.(value, 'INR') || String(value)} className="w-8 rounded-t bg-[#d9d2f6] transition-all" style={{ height: `${value ? Math.max(8, (value / chartMax) * 100) : 2}%` }} />
+                  ))}
                 </div>
               </div>
             ) : (
