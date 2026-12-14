@@ -84,7 +84,7 @@ const SellerLogin: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F7F8F7] text-neutral-900 font-sans flex flex-col">
-      {isLoading && <FullScreenSkeletonOverlay variant="auth" label="Signing in" />}
+      {isLoading && <FullScreenSkeletonOverlay variant="seller-auth" label="Signing in" />}
 
       {/* ── Wrong-role popup modal ── */}
       {wrongRolePopup && (
