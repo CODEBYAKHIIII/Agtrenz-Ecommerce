@@ -54,8 +54,19 @@ const SellerSignup: React.FC = () => {
         }
         const { data: { session } } = await supabase.auth.getSession();
         const authUser = session?.user;
-        if (authUser?.email_confirmed_at && authUser.user_metadata?.signup_role === 'seller' && authUser.user_metadata?.signup_completed !== true) {
-          if (active) {
+        // Older verified seller accounts may not have signup_role metadata.
+        // Only allow metadata-less recovery when the seller login explicitly
+        // redirects here with resume=1.
+        const resumeRequested = new URLSearchParams(window.location.search).get('resume') === '1';
+        const signupRole = authUser?.user_metadata?.signup_role;
+        if (
+          authUser?.email_confirmed_at &&
+          authUser.user_metadata?.signup_completed !== true &&
+          (signupRole === 'seller' || (!signupRole && resumeRequested))
+        ) {
+          const { data: appRole, error: roleError } = await supabase.rpc('get_my_app_role');
+          if (roleError) throw roleError;
+          if (appRole === null && active) {
             setForm(current => ({
               ...current,
               email: authUser.email || current.email,
