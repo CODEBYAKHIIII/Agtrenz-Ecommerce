@@ -113,8 +113,7 @@ const SellerSignup: React.FC = () => {
     const name = normalizeFullName(form.fullName);
     const issue = validateFullName(name)
       || validateEmail(form.email)
-      || validatePassword(form.password)[0]
-      || validatePhone(form.mobile.replace(/\D/g, ''));
+      || validatePassword(form.password)[0];
     if (issue) { setError(issue); return; }
     if (!form.countryId) { setError('Select your country.'); return; }
 
@@ -151,6 +150,8 @@ const SellerSignup: React.FC = () => {
     event.preventDefault();
     setError('');
     const phoneIssue = validatePhone(form.mobile.replace(/\\D/g, ''));
+    if (phoneIssue) { setError(phoneIssue); return; }
+    const phoneIssue = validatePhone(form.mobile.replace(/\D/g, ''));
     if (phoneIssue) { setError(phoneIssue); return; }
     if (!form.businessTypeId) { setError('Select the business type registered in your country.'); return; }
     if (!form.businessName.trim()) { setError('Enter your business or shop name.'); return; }
