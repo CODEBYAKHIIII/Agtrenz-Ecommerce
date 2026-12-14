@@ -214,7 +214,6 @@ const SellerLogin = lazyRetry(() => import('./pages/seller/SellerLogin'));
 const SellerProductListingWrapper = lazyRetry(() => import('./pages/seller/SellerProductListingWrapper'));
 const SellerOrderManagementWrapper = lazyRetry(() => import('./pages/seller/SellerOrderManagementWrapper'));
 const SellerWalletWrapper = lazyRetry(() => import('./pages/seller/SellerWalletWrapper'));
-const SellerVerificationWrapper = lazyRetry(() => import('./pages/seller/SellerVerificationWrapper'));
 const SellerNotificationsWrapper = lazyRetry(() => import('./pages/seller/SellerNotificationsWrapper'));
 const SellerTutorial = lazyRetry(() => import('./pages/seller/SellerTutorial'));
 const SellerHelp = lazyRetry(() => import('./pages/seller/SellerHelp'));
@@ -235,7 +234,6 @@ const AdminManagement = lazyRetry(() => import('./pages/admin/modules/AdminManag
 const ProfilePage = lazyRetry(() => import('./pages/admin/modules/ProfilePage'));
 const SettingsPage = lazyRetry(() => import('./pages/admin/modules/SettingsPage'));
 const AdminNotificationsPage = lazyRetry(() => import('./pages/admin/modules/NotificationsPage'));
-const SellerKYCSubmissionManagement = lazyRetry(() => import('./pages/admin/modules/SellerKYCSubmissionManagement').then(m => ({ default: m.SellerKYCSubmissionManagement })));
 const ProductVariantManagement = lazyRetry(() => import('./pages/admin/modules/ProductVariantManagement'));
 const SponsoredProductsManagement = lazyRetry(() => import('./pages/admin/modules/SponsoredProductsManagement'));
 const BannerManagement = lazyRetry(() => import('./pages/admin/modules/BannerManagement'));
@@ -376,7 +374,7 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
     const sellerProtectedPrefixes = [
       '/seller/dashboard', '/seller/products', '/seller/orders',
-      '/seller/wallet', '/seller/verify', '/seller/notifications',
+      '/seller/wallet', '/seller/notifications',
       '/seller/warehouse', '/seller/tutorial', '/seller/help',
     ];
     const isSellerProtectedPage = sellerProtectedPrefixes.some(
@@ -652,7 +650,6 @@ function App() {
                   <Route path="/seller/products/pickup-location" element={<Navigate to="/seller/warehouse" replace />} />
                   <Route path="/seller/orders" element={<SellerOrderManagementWrapper />} />
                   <Route path="/seller/wallet" element={<SellerWalletWrapper />} />
-                  <Route path="/seller/verify" element={<SellerLayout><SellerVerificationWrapper /></SellerLayout>} />
                   <Route path="/seller/promotions" element={<Navigate to="/seller/dashboard" replace />} />
                   <Route path="/seller/notifications" element={<SellerNotificationsWrapper />} />
                   <Route path="/seller/tutorial" element={<SellerLayout><SellerTutorial /></SellerLayout>} />
@@ -688,7 +685,6 @@ function App() {
                     <Route path="/admin/audit-logs" element={<AuditLogs />} />
                     <Route path="/admin/health" element={<SystemHealth />} />
                     <Route path="/admin/addresses" element={<AdminAddressManagement />} />
-                    <Route path="/admin/seller-kyc" element={<SellerKYCSubmissionManagement />} />
                     <Route path="/admin/shipping-management" element={<ShippingManagementPage />} />
                     <Route path="/admin/intl-rates" element={<ShippingManagementPage />} />
                     <Route path="/admin/banners" element={<BannerManagement />} />
