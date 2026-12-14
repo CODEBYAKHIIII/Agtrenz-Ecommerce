@@ -37,6 +37,50 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Password reset is temporarily unavailable. Please try again later." }, 500, origin);
     }
 
+    // Apply atomic server-side limits to both the email address and source IP.
+    const sourceIp =
+      request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
+    const sha256 = async (value: string) => {
+      const bytes = new TextEncoder().encode(value);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    };
+    const [emailHash, ipHash] = await Promise.all([
+      sha256(normalizedEmail),
+      sha256(sourceIp),
+    ]);
+    const limitResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_seller_password_reset_attempt`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_email_hash: emailHash, p_ip_hash: ipHash }),
+    });
+    if (!limitResponse.ok) {
+      console.error("Seller password reset rate-limit check failed:", limitResponse.status, await limitResponse.text());
+      return json({ error: "Password recovery is temporarily unavailable. Please try again later." }, 503, origin);
+    }
+    const limit = await limitResponse.json();
+    if (!limit?.allowed) {
+      const retryAfter = Math.max(1, Number(limit.retry_after_seconds) || 3600);
+      return new Response(JSON.stringify({
+        error: "Recovery limit exceeded. Please try again after one hour.",
+        retry_after_seconds: retryAfter,
+      }), {
+        status: 429,
+        headers: {
+          ...corsHeaders(origin),
+          "Content-Type": "application/json",
+          "Retry-After": String(retryAfter),
+        },
+      });
+    }
+
     const profileUrl = new URL("/rest/v1/users", supabaseUrl);
     profileUrl.searchParams.set("select", "auth_user_id");
     profileUrl.searchParams.set("email", `eq.${normalizedEmail}`);
