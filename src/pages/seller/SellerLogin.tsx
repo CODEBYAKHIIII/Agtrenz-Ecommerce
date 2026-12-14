@@ -20,26 +20,6 @@ const SellerLogin: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [wrongRolePopup, setWrongRolePopup] = useState(false);
 
-  // Resume verified seller accounts whose onboarding was interrupted.
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      const pending = data.session?.user;
-      if (!active || !pending?.email_confirmed_at) return;
-      // Resume only an explicitly identified, unfinished seller signup.
-      // A null app role alone is not enough to redirect: it can also occur for
-      // unrelated or partially migrated accounts and must not block sign-in.
-      const isPendingSeller =
-        pending.user_metadata?.signup_role === 'seller' &&
-        pending.user_metadata?.signup_completed !== true;
-      if (active && isPendingSeller) {
-        navigate('/seller/signup?resume=1', { replace: true });
-      }
-    })();
-    return () => { active = false; };
-  }, [navigate]);
-
   // Redirect users who already have a completed application profile.
   useEffect(() => {
     if (authRole === 'seller') navigate('/seller/dashboard', { replace: true });
