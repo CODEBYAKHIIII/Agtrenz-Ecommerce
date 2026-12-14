@@ -231,6 +231,11 @@ export function DetailSkeleton({ className = '' }: { className?: string }) {
 export type PageSkeletonVariant =
   | 'home'
   | 'auth'
+  | 'seller-auth'
+  | 'seller-dashboard'
+  | 'seller-table'
+  | 'seller-form'
+  | 'seller-list'
   | 'grid'
   | 'list'
   | 'detail'
@@ -246,6 +251,14 @@ export function inferSkeletonVariant(path?: string | null): PageSkeletonVariant 
     .replace(/\/+$/, '') || '/';
 
   if (cleanPath === '/') return 'home';
+
+  if (cleanPath === '/seller/login' || cleanPath === '/seller/signup' || cleanPath === '/login' || cleanPath === '/signup') return 'seller-auth';
+  if (cleanPath === '/seller/dashboard' || cleanPath.startsWith('/seller/dashboard/')) return 'seller-dashboard';
+  if (cleanPath.startsWith('/seller/products/new')) return 'seller-form';
+  if (cleanPath.startsWith('/seller/products')) return 'seller-table';
+  if (cleanPath.startsWith('/seller/orders') || cleanPath.startsWith('/seller/wallet')) return 'seller-table';
+  if (cleanPath.startsWith('/seller/notifications')) return 'seller-list';
+  if (cleanPath.startsWith('/seller/tutorial') || cleanPath.startsWith('/seller/help')) return 'seller-list';
 
   if (
     cleanPath === '/login' ||
@@ -310,6 +323,49 @@ export function inferSkeletonVariant(path?: string | null): PageSkeletonVariant 
   }
 
   return 'plain';
+}
+
+
+function SellerAuthSkeleton() {
+  return (
+    <div className="min-h-[100dvh] bg-[#F7F8F7] text-slate-900">
+      <header className="h-14 border-b border-[#e5e9e3] bg-white px-5 sm:px-8 flex items-center justify-between">
+        <Skeleton rounded="sm" className="h-9 w-[138px]" />
+        <Skeleton rounded="sm" className="h-4 w-16" />
+      </header>
+      <main className="mx-auto grid min-h-[calc(100dvh-56px)] max-w-5xl items-center gap-6 px-4 py-8 lg:grid-cols-[0.9fr_1.1fr] lg:px-6">
+        <section className="hidden lg:block space-y-4">
+          <Skeleton rounded="full" className="h-7 w-36" />
+          <Skeleton rounded="md" className="h-9 w-80" />
+          <Skeleton rounded="sm" className="h-4 w-72" />
+          <div className="pt-4 space-y-4">{[0,1,2].map(i => <div key={i} className="flex gap-3"><Skeleton rounded="lg" className="h-10 w-10 shrink-0"/><div className="flex-1 space-y-2"><Skeleton rounded="sm" className="h-4 w-44"/><Skeleton rounded="sm" className="h-3 w-64"/></div></div>)}</div>
+        </section>
+        <section className="w-full max-w-xl mx-auto rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 shadow-sm space-y-5">
+          <div className="space-y-2"><Skeleton rounded="md" className="h-6 w-56"/><Skeleton rounded="sm" className="h-3 w-64"/></div>
+          <div className="flex gap-2"><Skeleton rounded="full" className="h-7 flex-1"/><Skeleton rounded="full" className="h-7 flex-1"/><Skeleton rounded="full" className="h-7 flex-1"/></div>
+          <FormSkeleton fields={5} />
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function SellerPortalSkeleton({ variant }: { variant: PageSkeletonVariant }) {
+  return (
+    <div className="min-h-screen bg-gray-100" aria-hidden="true">
+      <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-5 lg:px-8">
+        <Skeleton rounded="sm" className="h-8 w-32" />
+        <div className="flex items-center gap-3"><Skeleton rounded="full" className="h-8 w-8"/><Skeleton rounded="sm" className="h-4 w-24"/></div>
+      </header>
+      <div className="flex min-h-[calc(100vh-56px)]">
+        <aside className="hidden lg:block w-64 shrink-0 bg-slate-900 p-5 space-y-4">{Array.from({length:9}).map((_,i)=><Skeleton key={i} rounded="lg" className="h-10 w-full bg-white/10" />)}</aside>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
+          <div className="space-y-2"><Skeleton rounded="md" className="h-7 w-56"/><Skeleton rounded="sm" className="h-4 w-72"/></div>
+          {variant === 'seller-dashboard' ? <><StatCardsSkeleton count={4}/><div className="grid lg:grid-cols-2 gap-5"><Skeleton rounded="xl" className="h-64 w-full"/><Skeleton rounded="xl" className="h-64 w-full"/></div></> : variant === 'seller-form' ? <div className="rounded-xl bg-white border border-gray-200 p-5 sm:p-7"><div className="flex gap-3 mb-7">{Array.from({length:5}).map((_,i)=><Skeleton key={i} rounded="full" className="h-8 flex-1"/>)}</div><FormSkeleton fields={7}/></div> : variant === 'seller-list' ? <ListSkeleton rows={6}/> : <><div className="flex flex-wrap gap-3"><Skeleton rounded="lg" className="h-10 w-36"/><Skeleton rounded="lg" className="h-10 w-28"/><Skeleton rounded="lg" className="h-10 w-28"/></div><TableSkeleton rows={7} columns={5}/></>}
+        </main>
+      </div>
+    </div>
+  );
 }
 
 function StorefrontHeaderSkeleton() {
@@ -395,11 +451,15 @@ export function PageSkeleton({
   children?: ReactNode;
   className?: string;
 }) {
-  if (!children && variant === 'auth') {
+  if (!children && (variant === 'seller-dashboard' || variant === 'seller-table' || variant === 'seller-form' || variant === 'seller-list')) {
+    return <div className={className} role="status" aria-busy="true"><span className="sr-only">Loading</span><SellerPortalSkeleton variant={variant} /></div>;
+  }
+
+  if (!children && (variant === 'auth' || variant === 'seller-auth')) {
     return (
       <div className={className} aria-busy="true" role="status">
         <span className="sr-only">Loading</span>
-        <AuthPageSkeleton />
+        {variant === 'seller-auth' ? <SellerAuthSkeleton /> : <AuthPageSkeleton />}
       </div>
     );
   }
