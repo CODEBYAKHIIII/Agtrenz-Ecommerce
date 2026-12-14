@@ -27,10 +27,13 @@ const SellerLogin: React.FC = () => {
       const { data } = await supabase.auth.getSession();
       const pending = data.session?.user;
       if (!active || !pending?.email_confirmed_at) return;
-      const { data: role, error: roleError } = await supabase.rpc('get_my_app_role');
-      const isUnlinkedAccount = !roleError && role == null;
-      const isPendingSeller = pending.user_metadata?.signup_role === 'seller' && pending.user_metadata?.signup_completed !== true;
-      if (active && (isPendingSeller || isUnlinkedAccount)) {
+      // Resume only an explicitly identified, unfinished seller signup.
+      // A null app role alone is not enough to redirect: it can also occur for
+      // unrelated or partially migrated accounts and must not block sign-in.
+      const isPendingSeller =
+        pending.user_metadata?.signup_role === 'seller' &&
+        pending.user_metadata?.signup_completed !== true;
+      if (active && isPendingSeller) {
         navigate('/seller/signup?resume=1', { replace: true });
       }
     })();
