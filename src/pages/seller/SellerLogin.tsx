@@ -6,7 +6,6 @@ import { validateEmail } from '../../utils/validation';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { buyerAppUrl } from '../../utils/sellerAppUrl';
 import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
-import { supabase } from '../../lib/supabaseClient';
 
 const SellerLogin: React.FC = () => {
   const { signIn, signOut, authRole } = useAuth();
