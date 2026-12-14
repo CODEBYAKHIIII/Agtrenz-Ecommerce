@@ -150,6 +150,15 @@ export const SellerDashboardWrapper: React.FC = () => {
   }, [sellerId, fetchSellerStatus]);
 
   const handleNavigate = (view: string) => {
+    if (view === 'seller-dashboard#profile') {
+      if (location.pathname === '/seller/dashboard') {
+        navigate('/seller/dashboard#profile');
+      } else {
+        navigate('/seller/dashboard#profile');
+      }
+      return;
+    }
+
     const targetPath =
       view === 'seller-dashboard' ? '/seller/dashboard' :
       view === 'seller-verify' ? '/seller/verify' :
@@ -162,10 +171,7 @@ export const SellerDashboardWrapper: React.FC = () => {
       view === 'seller-help' ? '/seller/help' :
       '';
 
-    if (!targetPath || targetPath === location.pathname) {
-      return;
-    }
-
+    if (!targetPath || (targetPath === location.pathname && !location.hash)) return;
     navigate(targetPath);
   };
 
