@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabaseClient';
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Globe2, LockKeyhole,
   Mail, Phone, ShieldCheck, Store, UserRound, AlertCircle,
@@ -42,6 +43,41 @@ const SellerSignup: React.FC = () => {
     () => countries.find((country) => country.id === form.countryId),
     [countries, form.countryId],
   );
+
+  useEffect(() => {
+    let active = true;
+    const resume = async () => {
+      try {
+        const saved = localStorage.getItem('agtrenz_seller_signup');
+        if (saved) {
+          const draft = JSON.parse(saved);
+          if (active) setForm(current => ({ ...current, ...draft, password: '', mobile: draft.mobile || '' }));
+        }
+        const { data: { session } } = await supabase.auth.getSession();
+        const authUser = session?.user;
+        if (authUser?.email_confirmed_at && authUser.user_metadata?.signup_role === 'seller') {
+          if (active) {
+            setForm(current => ({
+              ...current,
+              email: authUser.email || current.email,
+              fullName: authUser.user_metadata?.full_name || current.fullName,
+              password: '',
+            }));
+            setStep('business');
+          }
+        }
+      } catch {
+        localStorage.removeItem('agtrenz_seller_signup');
+      }
+    };
+    void resume();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const { password: _password, ...safeDraft } = form;
+    localStorage.setItem('agtrenz_seller_signup', JSON.stringify(safeDraft));
+  }, [form]);
 
   useEffect(() => {
     fetchSignupCountries()
@@ -90,8 +126,8 @@ const SellerSignup: React.FC = () => {
       setError(result.error?.message || 'Unable to send the verification code.');
       return;
     }
-    sessionStorage.setItem('agtrenz_seller_signup', JSON.stringify({
-      ...form, fullName: name, email: form.email.trim().toLowerCase(),
+    localStorage.setItem('agtrenz_seller_signup', JSON.stringify({
+      ...form, password: '', fullName: name, email: form.email.trim().toLowerCase(),
     }));
     setStep('otp');
   };
@@ -142,13 +178,15 @@ const SellerSignup: React.FC = () => {
       const message = result.error?.message || '';
       if (message.includes('users_phone_unique') || message.includes('duplicate key value violates unique constraint')) {
         setPhoneConflict(true);
-        setError('This mobile number is already linked to another account. Enter a different mobile number to continue.');
+        setError('This mobile number is already registered with AGTRENZ. Please sign in with the existing account or enter a different mobile number.');
       } else {
         setError(message || 'Your profile could not be completed. Please try again.');
       }
       return;
     }
-    sessionStorage.removeItem('agtrenz_seller_signup');
+    localStorage.removeItem('agtrenz_seller_signup');
+    localStorage.removeItem('agtrenz_pending_signup');
+    await supabase.auth.updateUser({ data: { signup_completed: true } });
     navigate('/seller/dashboard', { replace: true });
   };
 
@@ -237,15 +275,6 @@ const SellerSignup: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label htmlFor="seller-mobile" className={labelClass}>Mobile number</label>
-                <div className="flex">
-                  <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700">
-                    <Phone size={13} className="mr-1 text-slate-400" />{selectedCountry?.phoneIsdCode || '+--'}
-                  </span>
-                  <input id="seller-mobile" autoComplete="tel-national" type="tel" className={fieldClass + ' rounded-l-none'} placeholder="Mobile number" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
-                </div>
-              </div>
-              <div>
                 <label htmlFor="seller-email" className={labelClass}>Email address</label>
                 <div className="relative">
                   <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -290,18 +319,15 @@ const SellerSignup: React.FC = () => {
                 <span className="font-semibold">Country:</span> {selectedCountry?.countryName || '—'}
                 <span className="ml-2 text-xs text-slate-500">· selected during account setup</span>
               </div>
-              {phoneConflict && (
-                <div>
-                  <label htmlFor="seller-mobile-correction" className={labelClass}>Change mobile number</label>
-                  <div className="flex">
-                    <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700">
-                      {selectedCountry?.phoneIsdCode || '+--'}
-                    </span>
-                    <input id="seller-mobile-correction" type="tel" autoComplete="tel-national" className={fieldClass + ' rounded-l-none'} value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500">Use a number that is not registered to another AGTRENZ account, then submit again.</p>
+              <div>
+                <label htmlFor="seller-mobile" className={labelClass}>Mobile number</label>
+                <div className="flex">
+                  <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700">
+                    <Phone size={13} className="mr-1 text-slate-400" />{selectedCountry?.phoneIsdCode || '+--'}
+                  </span>
+                  <input id="seller-mobile" autoComplete="tel-national" type="tel" className={fieldClass + ' rounded-l-none'} placeholder="Mobile number" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
                 </div>
-              )}
+              </div>
               <div>
                 <label htmlFor="seller-business-type" className={labelClass}>Business type</label>
                 <select id="seller-business-type" className={fieldClass} value={form.businessTypeId} onChange={(e) => update('businessTypeId', e.target.value)} disabled={businessLoading || businessTypes.length === 0} required>
