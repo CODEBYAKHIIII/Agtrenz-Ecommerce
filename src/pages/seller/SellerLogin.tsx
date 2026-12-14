@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, CheckCircle, AlertCircle, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { validateEmail } from '../../utils/validation';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { buyerAppUrl } from '../../utils/sellerAppUrl';
 import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
@@ -39,12 +38,6 @@ const SellerLogin: React.FC = () => {
     setError('');
     setIsLoading(true);
 
-    const emailError = validateEmail(email);
-    if (emailError) {
-      setError(emailError);
-      setIsLoading(false);
-      return;
-    }
 
     const result = await signIn(email.trim().toLowerCase(), password, 'seller');
 
@@ -180,8 +173,8 @@ const SellerLogin: React.FC = () => {
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                 <input
                   id="seller-email"
-                  type="email"
-                  required
+                  type="text" inputMode="email"
+                 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
@@ -199,7 +192,7 @@ const SellerLogin: React.FC = () => {
                 <input
                   id="seller-password"
                   type={showPassword ? 'text' : 'password'}
-                  required
+                 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"

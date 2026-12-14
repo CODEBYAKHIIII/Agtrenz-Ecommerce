@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  validateEmail, validatePassword, validateFullName, normalizeFullName, validatePhone,
+  normalizeFullName,
 } from '../../utils/validation';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import {
@@ -32,12 +32,17 @@ const SellerSignup: React.FC = () => {
   const [businessLoading, setBusinessLoading] = useState(false);
   const [error, setError] = useState('');
   const [otp, setOtp] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(60);
+  const resendKey = 'agtrenz_seller_signup_resend_at';
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     fullName: '', email: '', password: '', countryId: '', mobile: '',
     businessTypeId: '', businessName: '', businessEmail: '', acceptedTerms: false,
   });
 
+  useEffect(() => { if (step !== 'otp') return; const tick = () => { const until = Number(sessionStorage.getItem(resendKey) || 0); setResendSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000))); }; if (!sessionStorage.getItem(resendKey)) sessionStorage.setItem(resendKey, String(Date.now() + 60000)); tick(); const timer = window.setInterval(tick, 1000); return () => window.clearInterval(timer); }, [step]);
+  const resendOtp = async () => { if (resendSeconds > 0 || resending || loading) return; setError(''); setResending(true); const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: form.email.trim().toLowerCase() }); setResending(false); if (resendError) { setError(resendError.message || 'Could not resend the verification code.'); return; } sessionStorage.setItem(resendKey, String(Date.now() + 60000)); setResendSeconds(60); setOtp(''); };
   const selectedCountry = useMemo(
     () => countries.find((country) => country.id === form.countryId),
     [countries, form.countryId],
@@ -122,11 +127,6 @@ const SellerSignup: React.FC = () => {
     event.preventDefault();
     setError('');
     const name = normalizeFullName(form.fullName);
-    const issue = validateFullName(name)
-      || validateEmail(form.email)
-      || validatePassword(form.password)[0];
-    if (issue) { setError(issue); return; }
-    if (!form.countryId) { setError('Select your country.'); return; }
 
     setLoading(true);
     const result = await signUp(form.email, form.password, 'seller', name);
@@ -138,13 +138,13 @@ const SellerSignup: React.FC = () => {
     localStorage.setItem('agtrenz_seller_signup', JSON.stringify({
       ...form, password: '', fullName: name, email: form.email.trim().toLowerCase(),
     }));
+    sessionStorage.setItem(resendKey, String(Date.now() + 60000)); setResendSeconds(60);
     setStep('otp');
   };
 
   const handleVerify = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!/^\d{6}$/.test(otp)) { setError('Enter the 6-digit code sent to your email.'); return; }
     setLoading(true);
     const result = await confirmSignUp(
       form.email, otp, form.password, normalizeFullName(form.fullName), 'seller',
@@ -160,15 +160,7 @@ const SellerSignup: React.FC = () => {
   const handleComplete = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    const phoneIssue = validatePhone(form.mobile.replace(/\D/g, ''));
-    if (phoneIssue) { setError(phoneIssue); return; }
-    if (!form.businessTypeId) { setError('Select the business type registered in your country.'); return; }
-    if (!form.businessName.trim()) { setError('Enter your business or shop name.'); return; }
     if (!form.acceptedTerms) { setError('Please accept the terms and policies to continue.'); return; }
-    if (form.businessEmail && validateEmail(form.businessEmail)) {
-      setError('Enter a valid business email address.');
-      return;
-    }
 
     setLoading(true);
     const phone = selectedCountry
@@ -186,7 +178,7 @@ const SellerSignup: React.FC = () => {
     setLoading(false);
     if (!result.success) {
       const message = result.error?.message || '';
-      if (message.includes('users_phone_unique') || message.includes('duplicate key value violates unique constraint')) {
+      if (message.includes('users_phone_unique') || message.includes('duplicate key value violates unique constraint') || message.toLowerCase().includes('already registered to another agtrenz account')) {
         setError('This mobile number is already registered to another AGTRENZ account. Use a different number, or sign in to the account that already uses it.');
       } else {
         const friendlyMessage = message.includes('Enter a valid phone number')
@@ -276,7 +268,7 @@ const SellerSignup: React.FC = () => {
             <form onSubmit={handleContinue} className="space-y-2">
               <div>
                 <label htmlFor="seller-country" className={labelClass}>Country</label>
-                <select id="seller-country" className={fieldClass} value={form.countryId} onChange={(e) => update('countryId', e.target.value)} required>
+                <select id="seller-country" className={fieldClass} value={form.countryId} onChange={(e) => update('countryId', e.target.value)}>
                   <option value="">Select your country</option>
                   {countries.map((country) => <option key={country.id} value={country.id}>{country.countryName}</option>)}
                 </select>
@@ -285,21 +277,21 @@ const SellerSignup: React.FC = () => {
                 <label htmlFor="seller-full-name" className={labelClass}>Full name</label>
                 <div className="relative">
                   <UserRound size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input id="seller-full-name" autoComplete="name" className={fieldClass + ' pl-10'} placeholder="Enter your full name" value={form.fullName} onChange={(e) => update('fullName', e.target.value)} required />
+                  <input id="seller-full-name" autoComplete="name" className={fieldClass + ' pl-10'} placeholder="Enter your full name" value={form.fullName} onChange={(e) => update('fullName', e.target.value)} />
                 </div>
               </div>
               <div>
                 <label htmlFor="seller-email" className={labelClass}>Email address</label>
                 <div className="relative">
                   <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input id="seller-email" autoComplete="email" type="email" className={fieldClass + ' pl-10'} placeholder="you@example.com" value={form.email} onChange={(e) => update('email', e.target.value)} required />
+                  <input id="seller-email" autoComplete="email" type="text" inputMode="email" className={fieldClass + ' pl-10'} placeholder="you@example.com" value={form.email} onChange={(e) => update('email', e.target.value)} />
                 </div>
               </div>
               <div>
                 <label htmlFor="seller-password" className={labelClass}>Password</label>
                 <div className="relative">
                   <LockKeyhole size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input id="seller-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} className={fieldClass + ' pl-10 pr-11'} placeholder="Create a password" value={form.password} onChange={(e) => update('password', e.target.value)} required />
+                  <input id="seller-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} className={fieldClass + ' pl-10 pr-11'} placeholder="Create a password" value={form.password} onChange={(e) => update('password', e.target.value)} />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
@@ -316,11 +308,12 @@ const SellerSignup: React.FC = () => {
           {step === 'otp' && (
             <form onSubmit={handleVerify} className="space-y-6">
               <OtpCodeBoxes value={otp} onChange={setOtp} length={6} label="Email verification code" />
+              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">{resendSeconds > 0 ? 'Resend available in 00:' + String(resendSeconds).padStart(2, '0') : 'Didn’t receive the code?'}</span><button type="button" onClick={() => void resendOtp()} disabled={resendSeconds > 0 || resending || loading} className="font-semibold text-[#2F631B] disabled:text-slate-400">{resending ? 'Sending…' : 'Resend code'}</button></div>
               <div className="flex items-center justify-between gap-3">
                 <button type="button" onClick={() => { setError(''); setStep('account'); }} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
                   <ArrowLeft size={16} /> Back
                 </button>
-                <button type="submit" disabled={otp.length !== 6} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white hover:bg-[#244E14] disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2F631B] px-5 text-sm font-semibold text-white hover:bg-[#244E14] disabled:cursor-not-allowed disabled:opacity-50">
                   Verify email <ArrowRight size={16} />
                 </button>
               </div>
@@ -339,12 +332,12 @@ const SellerSignup: React.FC = () => {
                   <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700">
                     <Phone size={13} className="mr-1 text-slate-400" />{selectedCountry?.phoneIsdCode || '+--'}
                   </span>
-                  <input id="seller-mobile" autoComplete="tel-national" type="tel" className={fieldClass + ' rounded-l-none'} placeholder="Mobile number" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
+                  <input id="seller-mobile" autoComplete="tel-national" type="tel" className={fieldClass + ' rounded-l-none'} placeholder="Mobile number" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} />
                 </div>
               </div>
               <div>
                 <label htmlFor="seller-business-type" className={labelClass}>Business type</label>
-                <select id="seller-business-type" className={fieldClass} value={form.businessTypeId} onChange={(e) => update('businessTypeId', e.target.value)} disabled={businessLoading || businessTypes.length === 0} required>
+                <select id="seller-business-type" className={fieldClass} value={form.businessTypeId} onChange={(e) => update('businessTypeId', e.target.value)} disabled={businessLoading || businessTypes.length === 0}>
                   <option value="">{businessLoading ? 'Loading business types…' : businessTypes.length ? 'Select your business type' : 'No business types available for this country'}</option>
                   {businessTypes.map((type) => <option key={type.id} value={type.id}>{type.typeName}</option>)}
                 </select>
@@ -354,14 +347,14 @@ const SellerSignup: React.FC = () => {
                 <label htmlFor="seller-business-name" className={labelClass}>Business / shop name</label>
                 <div className="relative">
                   <Store size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input id="seller-business-name" className={fieldClass + ' pl-10'} placeholder="Enter your business or shop name" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} required />
+                  <input id="seller-business-name" className={fieldClass + ' pl-10'} placeholder="Enter your business or shop name" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
                 </div>
               </div>
               <div>
                 <label htmlFor="seller-business-email" className={labelClass}>Business email <span className="font-normal text-slate-400">(optional)</span></label>
                 <div className="relative">
                   <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input id="seller-business-email" type="email" className={fieldClass + ' pl-10'} placeholder="Business contact email" value={form.businessEmail} onChange={(e) => update('businessEmail', e.target.value)} />
+                  <input id="seller-business-email" type="text" inputMode="email" className={fieldClass + ' pl-10'} placeholder="Business contact email" value={form.businessEmail} onChange={(e) => update('businessEmail', e.target.value)} />
                 </div>
               </div>
               <label className="flex items-start gap-2.5 pt-1 text-xs leading-5 text-slate-600">

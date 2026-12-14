@@ -53,10 +53,6 @@ export const ForgotPassword: React.FC = () => {
     event.preventDefault();
     setError('');
     const normalizedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setError('Enter a valid email address.');
-      return;
-    }
 
     setLoading(true);
     if (sellerPortal) {
@@ -92,7 +88,7 @@ export const ForgotPassword: React.FC = () => {
         <InlineStatus error={error} />
         <form className="space-y-4" onSubmit={submit}>
           <label className="block text-sm font-medium" htmlFor="reset-email">Email address
-            <input id="reset-email" className="auth-input mt-1" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} disabled={loading} />
+            <input id="reset-email" className="auth-input mt-1" type="text" inputMode="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} disabled={loading} />
           </label>
           <button className="auth-submit-btn-blue w-full inline-flex items-center justify-center gap-2" disabled={loading || !email.trim()}>
             {loading && <LoaderCircle className="h-4 w-4 animate-spin" />}
@@ -133,10 +129,6 @@ export const VerifyPasswordResetOtp: React.FC = () => {
   const verify = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!/^\d{6}$/.test(code)) {
-      setError('Enter the complete 6-digit verification code.');
-      return;
-    }
     setLoading(true);
     const { error: verifyError } = await supabase.auth.verifyOtp({
       email,
@@ -178,7 +170,7 @@ export const VerifyPasswordResetOtp: React.FC = () => {
         <InlineStatus error={error} success={!error ? 'Verification code sent successfully. Check your inbox.' : undefined} />
         <form className="space-y-5" onSubmit={verify}>
           <OtpCodeBoxes value={code} onChange={setCode} length={6} label="6-digit verification code" />
-          <button className="auth-submit-btn-blue w-full inline-flex items-center justify-center gap-2" disabled={loading || code.length !== 6}>
+          <button className="auth-submit-btn-blue w-full inline-flex items-center justify-center gap-2" disabled={loading}>
             {loading && <LoaderCircle className="h-4 w-4 animate-spin" />}
             {loading ? 'Verifying code…' : 'Verify OTP'}
           </button>
@@ -205,6 +197,24 @@ export const NewPassword: React.FC = () => {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (!sellerPortal && email) {
+      const tick = () => { const until = Number(sessionStorage.getItem(RESET_RESEND_AT_KEY) || 0); setSecondsLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000))); };
+      tick(); const timer = window.setInterval(tick, 1000); return () => window.clearInterval(timer);
+    }
+  }, [email, sellerPortal]);
+
+  const resendBuyerReset = async () => {
+    if (!email || secondsLeft > 0 || resending || loading) return;
+    setResending(true); setError('');
+    const result = await supabase.auth.resetPasswordForEmail(email, { redirectTo: new URL('/new-password', window.location.origin).toString() });
+    setResending(false);
+    if (result.error) { setError(result.error.message || 'Could not resend the recovery code.'); return; }
+    sessionStorage.setItem(RESET_RESEND_AT_KEY, String(Date.now() + RESEND_SECONDS * 1000)); setSecondsLeft(RESEND_SECONDS);
+  };
 
   useEffect(() => {
     if (sellerPortal && (!email || sessionStorage.getItem(RESET_VERIFIED_KEY) !== 'true')) {
@@ -215,8 +225,6 @@ export const NewPassword: React.FC = () => {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (password.length < 8) { setError('Password must contain at least 8 characters.'); return; }
-    if (password !== confirm) { setError('Passwords do not match.'); return; }
 
     setLoading(true);
     if (sellerPortal) {
@@ -248,6 +256,7 @@ export const NewPassword: React.FC = () => {
       return;
     }
     sessionStorage.removeItem(RESET_EMAIL_KEY);
+    sessionStorage.removeItem(RESET_RESEND_AT_KEY);
     navigate('/login', { replace: true, state: { message: 'Password updated successfully. Sign in with your new password.' } });
   };
 
@@ -259,12 +268,12 @@ export const NewPassword: React.FC = () => {
         <p className="text-sm text-gray-600 mb-5">Create a strong password for your seller account.</p>
         <InlineStatus error={error} />
         <form className="space-y-4" onSubmit={submit}>
-          {!sellerPortal && <><label className="block text-sm font-medium">Email<input className="auth-input mt-1" type="email" required value={email} readOnly /></label><OtpCodeBoxes value={code} onChange={setCode} length={6} label="Recovery code" /></>}
+          {!sellerPortal && <><label className="block text-sm font-medium">Email<input className="auth-input mt-1" type="text" inputMode="email" value={email} readOnly /></label><OtpCodeBoxes value={code} onChange={setCode} length={6} label="Recovery code" /><div className="flex items-center justify-between text-sm"><span className="text-slate-500">{secondsLeft > 0 ? 'Resend available in 00:' + String(secondsLeft).padStart(2, '0') : 'Didn’t receive the code?'}</span><button type="button" onClick={() => void resendBuyerReset()} disabled={secondsLeft > 0 || resending || loading} className="font-semibold text-blue-700 disabled:text-slate-400">{resending ? 'Sending…' : 'Resend code'}</button></div></>}
           <label className="block text-sm font-medium" htmlFor="new-password">New password
-            <input id="new-password" className="auth-input mt-1" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={event => setPassword(event.target.value)} />
+            <input id="new-password" className="auth-input mt-1" type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} />
           </label>
           <label className="block text-sm font-medium" htmlFor="confirm-new-password">Confirm new password
-            <input id="confirm-new-password" className="auth-input mt-1" type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={event => setConfirm(event.target.value)} />
+            <input id="confirm-new-password" className="auth-input mt-1" type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={event => setConfirm(event.target.value)} />
           </label>
           <button className="auth-submit-btn-blue w-full inline-flex items-center justify-center gap-2" disabled={loading || (!sellerPortal && code.length !== 6)}>
             {loading && <LoaderCircle className="h-4 w-4 animate-spin" />}
