@@ -122,8 +122,8 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
          (the drawer handles its own background). */}
       <div
         aria-hidden="true"
-        className="hidden lg:block absolute left-0 top-0 bottom-0 w-64 pointer-events-none z-0"
-        style={{ background: 'linear-gradient(180deg, #4b236f 0%, #61318a 100%)' }}
+        className="hidden lg:block absolute left-0 top-0 bottom-0 w-56 pointer-events-none z-0"
+        style={{ background: '#1d1d25' }}
       />
 
       {/* ── Mobile overlay ── */}
@@ -134,10 +134,10 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
       {/* ── Sidebar ── */}
       <aside
 
-        className={`fixed left-0 top-12 sm:top-14 w-64 h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] overflow-y-auto transition-transform duration-300 z-40 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:translate-x-0 ${
+        className={`fixed left-0 top-12 sm:top-14 w-56 h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] overflow-y-auto transition-transform duration-300 z-40 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:translate-x-0 ${
           showMobileMenu ? 'translate-x-0' : '-translate-x-full'
         }`}
-        style={{ background: 'linear-gradient(180deg, #4b236f 0%, #61318a 100%)' }}
+        style={{ background: '#1d1d25' }}
       >
         <div className="lg:hidden p-4 border-b border-white/10">
           <button onClick={() => setShowMobileMenu(false)} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-white">
@@ -154,8 +154,8 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
                     item.disabled
                       ? 'text-white/20 cursor-not-allowed'
                       : isActive(item.path)
-                        ? 'bg-white/15 text-white font-semibold shadow-lg shadow-black/10'
-                        : 'text-white/70 hover:bg-white/10 hover:text-white'
+                        ? 'bg-[#45414d] text-white font-semibold shadow-sm'
+                        : 'text-[#c7c5cf] hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   {item.icon}
