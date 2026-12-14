@@ -220,6 +220,7 @@ const SellerTutorial = lazyRetry(() => import('./pages/seller/SellerTutorial'));
 const SellerHelp = lazyRetry(() => import('./pages/seller/SellerHelp'));
 const SellerLayout = lazyRetry(() => import('./pages/seller/SellerLayout'));
 const WarehouseCreation = lazyRetry(() => import('./pages/seller/WarehouseCreation'));
+const SellerKYCVerification = lazyRetry(() => import('./pages/seller/SellerKYCVerification'));
 
 // Admin pages
 const AdminLayout = lazyRetry(() => import('./pages/admin/AdminLayout'));
@@ -646,6 +647,8 @@ function App() {
                   <Route path="/seller/analytics" element={<Navigate to="/seller/dashboard" replace />} />
                   <Route path="/seller/profile" element={<Navigate to="/seller/dashboard" replace />} />
                   <Route path="/seller/dashboard" element={<SellerDashboardWrapper />} />
+                  <Route path="/seller/verify" element={<SellerLayout><SellerKYCVerification /></SellerLayout>} />
+                  <Route path="/seller/verify/:step" element={<SellerLayout><SellerKYCVerification /></SellerLayout>} />
                   <Route path="/seller/products" element={<SellerProductListingWrapper />} />
                   <Route path="/seller/products/new/:step" element={<SellerProductListingWrapper />} />
                   <Route path="/seller/warehouse" element={<SellerLayout><WarehouseCreation /></SellerLayout>} />
