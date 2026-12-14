@@ -43,7 +43,6 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName }) 
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
-  const isVerified = true;
 
   // Reset navigation loading on route change
   useEffect(() => { setIsNavigating(false); }, [location.pathname, location.hash]);
@@ -104,7 +103,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName }) 
     { icon: <User size={20} />, label: 'Profile', path: '/seller/dashboard#profile' },
     { icon: <Package size={20} />, label: 'Products', path: '/seller/products' },
     { icon: <ShoppingBag size={20} />, label: 'Orders', path: '/seller/orders' },
-    { icon: <Wallet size={20} />, label: 'Wallet & Payouts', path: '/seller/wallet', disabled: !isVerified },
+    { icon: <Wallet size={20} />, label: 'Wallet & Payouts', path: '/seller/wallet' },
     { icon: <Bell size={20} />, label: 'Notifications', path: '/seller/notifications' },
     { icon: <Settings size={20} />, label: 'Settings', path: '/seller/dashboard#settings' },
     { icon: <BookOpen size={20} />, label: 'Tutorial', path: '/seller/tutorial' },
