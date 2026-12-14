@@ -6,6 +6,7 @@ import { validateEmail } from '../../utils/validation';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { buyerAppUrl } from '../../utils/sellerAppUrl';
 import { FullScreenSkeletonOverlay } from '../../components/common/Skeleton';
+import { supabase } from '../../lib/supabaseClient';
 
 const SellerLogin: React.FC = () => {
   const { signIn, signOut, authRole } = useAuth();
@@ -19,15 +20,23 @@ const SellerLogin: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [wrongRolePopup, setWrongRolePopup] = useState(false);
 
-  // Redirect already-logged-in users away from seller login page
+  // Resume verified seller accounts whose onboarding was interrupted.
   useEffect(() => {
-    if (authRole === 'seller') {
-      navigate('/seller/dashboard', { replace: true });
-    } else if (authRole === 'admin') {
-      navigate('/admin', { replace: true });
-    } else if (authRole === 'user') {
-      navigate('/', { replace: true });
-    }
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      const pending = data.session?.user;
+      if (active && pending?.email_confirmed_at && pending.user_metadata?.signup_role === 'seller' && pending.user_metadata?.signup_completed !== true) {
+        navigate('/seller/signup?resume=1', { replace: true });
+      }
+    });
+    return () => { active = false; };
+  }, [navigate]);
+
+  // Redirect users who already have a completed application profile.
+  useEffect(() => {
+    if (authRole === 'seller') navigate('/seller/dashboard', { replace: true });
+    else if (authRole === 'admin') navigate('/admin', { replace: true });
+    else if (authRole === 'user') navigate('/', { replace: true });
   }, [authRole, navigate]);
 
   // Check for success message from password reset
@@ -53,6 +62,11 @@ const SellerLogin: React.FC = () => {
     const result = await signIn(email.trim().toLowerCase(), password);
 
     if (!result.success || result.error) {
+      if (result.error?.code === 'PROFILE_INCOMPLETE') {
+        setIsLoading(false);
+        navigate('/seller/signup?resume=1', { replace: true });
+        return;
+      }
       const errorMessage = result.error?.message || '';
       if (errorMessage.includes('Incorrect username or password')) {
         setError('Invalid email or password. Please try again.');
