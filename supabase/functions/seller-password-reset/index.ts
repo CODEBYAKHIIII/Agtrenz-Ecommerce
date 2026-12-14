@@ -38,6 +38,7 @@ Deno.serve(async (request: Request) => {
     profileUrl.searchParams.set("select", "auth_user_id");
     profileUrl.searchParams.set("email", `eq.${normalizedEmail}`);
     profileUrl.searchParams.set("role", "eq.seller");
+    profileUrl.searchParams.set("auth_user_id", "not.is.null");
     profileUrl.searchParams.set("limit", "1");
 
     const profileResponse = await fetch(profileUrl, {
