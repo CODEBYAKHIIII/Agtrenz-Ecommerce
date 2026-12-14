@@ -162,18 +162,19 @@ const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 function lazyRetry<T extends { default: React.ComponentType<any> }>(
   factory: () => Promise<T>,
 ): React.LazyExoticComponent<T['default']> {
+  const reloadKey = 'bzead_chunk_reload';
+  const load = () => factory().then((module) => {
+    sessionStorage.removeItem(reloadKey);
+    return module;
+  });
   return lazy(() =>
-    factory().catch(() =>
-      // First retry after a short delay
+    load().catch(() =>
       new Promise<T>((resolve) => setTimeout(resolve, 1500)).then(() =>
-        factory().catch(() => {
-          // Final retry failed — force reload to get fresh chunks
-          const reloadKey = 'bzead_chunk_reload';
+        load().catch(() => {
           if (!sessionStorage.getItem(reloadKey)) {
             sessionStorage.setItem(reloadKey, Date.now().toString());
             window.location.reload();
           }
-          // Return a minimal fallback so the promise chain resolves
           return factory();
         })
       )
