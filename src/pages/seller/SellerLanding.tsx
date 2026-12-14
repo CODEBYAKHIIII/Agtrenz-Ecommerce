@@ -219,7 +219,7 @@ export const SellerLanding = () => {
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              to="/"
+              to="https://agtrenz.com/"
               className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-neutral-300 bg-white text-neutral-900 text-sm font-semibold hover:bg-neutral-100 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
             >
               Shop as Buyer
