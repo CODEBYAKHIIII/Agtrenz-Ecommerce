@@ -217,12 +217,20 @@ export const SellerLanding = () => {
             </a>
           </nav>
 
-          <Link
-            to="/seller/login"
-            className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#111814] text-white text-sm font-semibold hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
-          >
-            Seller Sign In
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-neutral-300 bg-white text-neutral-900 text-sm font-semibold hover:bg-neutral-100 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
+            >
+              Shop as Buyer
+            </Link>
+            <Link
+              to="/seller/login"
+              className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#111814] text-white text-sm font-semibold hover:bg-neutral-800 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F631B]"
+            >
+              Seller Sign In
+            </Link>
+          </div>
         </div>
       </header>
 
