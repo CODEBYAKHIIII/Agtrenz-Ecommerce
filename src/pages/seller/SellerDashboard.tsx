@@ -291,6 +291,13 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  const [settingsTab, setSettingsTab] = useState('Change Password');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   
@@ -473,6 +480,48 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
       setSettingsError('Failed to save store settings. Please try again.');
     } finally {
       setSettingsSaving(false);
+    }
+  };
+
+  const handlePasswordChange = async () => {
+    setPasswordError(null);
+    setPasswordMessage(null);
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError('Please complete all password fields.');
+      return;
+    }
+    if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+      setPasswordError('New password must contain at least 8 characters, one capital letter, one number and one special character.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+    if (!sellerEmail) {
+      setPasswordError('Your account email could not be identified. Please sign in again.');
+      return;
+    }
+    try {
+      setPasswordSaving(true);
+      const { error: verifyError } = await backend.auth.signInWithPassword({ email: sellerEmail, password: currentPassword });
+      if (verifyError) {
+        setPasswordError('Current password is incorrect.');
+        return;
+      }
+      const { error: updateError } = await backend.auth.updateUser({ password: newPassword });
+      if (updateError) {
+        setPasswordError(updateError.message || 'Unable to update password. Please try again.');
+        return;
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordMessage('Your password has been changed successfully.');
+    } catch {
+      setPasswordError('Unable to update password. Please try again.');
+    } finally {
+      setPasswordSaving(false);
     }
   };
 
@@ -1072,7 +1121,59 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
         })()}
 
         {activeSection === 'settings' && (
-          <div className="bg-white border border-gray-200 rounded-lg">
+          <div className="-mx-2 -my-2 sm:-mx-4 sm:-my-4 md:-mx-6 min-h-[calc(100vh-7rem)] bg-white">
+            <div className="border-b border-[#dedee4] bg-white px-4 sm:px-6 py-4">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#454556]">Settings</h1>
+            </div>
+            <div className="grid min-h-[calc(100vh-11rem)] grid-cols-1 md:grid-cols-[285px_minmax(0,1fr)]">
+              <nav className="border-b border-[#d8d8df] bg-[#f4f4f6] md:border-b-0 md:border-r">
+                {[
+                  ['Change Password', '♙'],
+                  ['WhatsApp Notifications', '◉'],
+                  ['Bank Details', '▤'],
+                  ['Tax Details', '▧'],
+                  ['Supplier Signature', '✎'],
+                  ['Legal and Policies', '▤'],
+                  ['Email Notifications', '✉'],
+                  ['Store Information', '⌂'],
+                ].map(([label, icon]) => (
+                  <button key={label} type="button" onClick={() => setSettingsTab(label)} className={`flex w-full items-center gap-3 border-b border-[#d7d7dc] px-4 py-3.5 text-left text-sm transition ${settingsTab === label ? 'bg-white text-[#5635c8] font-medium' : 'text-[#858596] hover:bg-white/70 hover:text-[#4f4f60]'}`}>
+                    <span className="w-5 text-center text-base leading-none">{icon}</span>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </nav>
+              <section className="min-w-0 bg-white px-5 py-6 sm:px-7 md:px-6 lg:px-8">
+                {settingsTab === 'Change Password' && (
+                  <div className="w-full max-w-[330px]">
+                    <h2 className="mb-6 text-lg font-semibold text-[#4c4c5d]">Change Password</h2>
+                    {passwordError && <div role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{passwordError}</div>}
+                    {passwordMessage && <div role="status" className="mb-3 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">{passwordMessage}</div>}
+                    <div className="space-y-4">
+                      <input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="Current Password" disabled={passwordSaving} className="h-11 w-full rounded-md border border-[#d6d6df] bg-white px-4 text-sm text-[#454556] outline-none placeholder:text-[#a0a0b0] focus:border-[#8b75e8] focus:ring-2 focus:ring-[#eeeaff] disabled:bg-slate-50" />
+                      <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New Password" disabled={passwordSaving} className="h-11 w-full rounded-md border border-[#d6d6df] bg-white px-4 text-sm text-[#454556] outline-none placeholder:text-[#a0a0b0] focus:border-[#8b75e8] focus:ring-2 focus:ring-[#eeeaff] disabled:bg-slate-50" />
+                    </div>
+                    <div className="mt-4 space-y-2 text-[11px] text-[#69697b]">
+                      <p className="font-semibold text-[#858597]">Make your password strong by adding:</p>
+                      {[
+                        [newPassword.length >= 8, 'Minimum 8 characters'],
+                        [/[A-Z]/.test(newPassword), '1 Capital letter (A–Z)'],
+                        [/[^A-Za-z0-9]/.test(newPassword), '1 Special Character (@#$%^&*)'],
+                        [/[0-9]/.test(newPassword), '1 Number'],
+                      ].map(([valid, label]) => <div key={String(label)} className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${valid ? 'bg-emerald-500' : 'bg-[#e3e7ee]'}`} />{label}</div>)}
+                    </div>
+                    <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-type New Password" disabled={passwordSaving} className="mt-4 h-11 w-full rounded-md border border-[#d6d6df] bg-[#fafafa] px-4 text-sm text-[#454556] outline-none placeholder:text-[#a0a0b0] focus:border-[#8b75e8] focus:ring-2 focus:ring-[#eeeaff] disabled:bg-slate-50" />
+                    <button type="button" onClick={() => void handlePasswordChange()} disabled={passwordSaving} className="mt-4 inline-flex h-11 items-center justify-center rounded-md bg-[#d8cdf8] px-5 text-sm font-semibold text-white transition hover:bg-[#c8b8f2] disabled:cursor-not-allowed disabled:opacity-60">{passwordSaving ? 'Changing Password…' : 'Change Password'}</button>
+                  </div>
+                )}
+                {settingsTab !== 'Change Password' && settingsTab !== 'Store Information' && (
+                  <div className="max-w-xl">
+                    <h2 className="text-lg font-semibold text-[#4c4c5d]">{settingsTab}</h2>
+                    <p className="mt-2 text-sm text-[#858596]">This settings section is not connected to a seller configuration workflow yet.</p>
+                  </div>
+                )}
+                {settingsTab === 'Store Information' && (
+                  <div className="bg-white border border-gray-200 rounded-lg">
             <div className="px-5 sm:px-6 py-4 border-b border-gray-100">
               <h3 className="text-base font-semibold text-gray-900">Store Settings</h3>
               <p className="text-sm text-gray-500 mt-0.5">Manage your store information</p>
@@ -1224,6 +1325,10 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
                   </div>
                 </>
               )}
+            </div>
+          </div>
+                )}
+              </section>
             </div>
           </div>
         )}
