@@ -30,6 +30,7 @@ const SellerSignup: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [businessLoading, setBusinessLoading] = useState(false);
   const [error, setError] = useState('');
+  const [phoneConflict, setPhoneConflict] = useState(false);
   const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
@@ -114,6 +115,7 @@ const SellerSignup: React.FC = () => {
   const handleComplete = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
+    setPhoneConflict(false);
     if (!form.businessTypeId) { setError('Select the business type registered in your country.'); return; }
     if (!form.businessName.trim()) { setError('Enter your business or shop name.'); return; }
     if (!form.acceptedTerms) { setError('Please accept the terms and policies to continue.'); return; }
@@ -137,7 +139,13 @@ const SellerSignup: React.FC = () => {
     });
     setLoading(false);
     if (!result.success) {
-      setError(result.error?.message || 'Your profile could not be completed. Please try again.');
+      const message = result.error?.message || '';
+      if (message.includes('users_phone_unique') || message.includes('duplicate key value violates unique constraint')) {
+        setPhoneConflict(true);
+        setError('This mobile number is already linked to another account. Enter a different mobile number to continue.');
+      } else {
+        setError(message || 'Your profile could not be completed. Please try again.');
+      }
       return;
     }
     sessionStorage.removeItem('agtrenz_seller_signup');
@@ -282,6 +290,18 @@ const SellerSignup: React.FC = () => {
                 <span className="font-semibold">Country:</span> {selectedCountry?.countryName || '—'}
                 <span className="ml-2 text-xs text-slate-500">· selected during account setup</span>
               </div>
+              {phoneConflict && (
+                <div>
+                  <label htmlFor="seller-mobile-correction" className={labelClass}>Change mobile number</label>
+                  <div className="flex">
+                    <span className="inline-flex h-9 min-w-[68px] items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-700">
+                      {selectedCountry?.phoneIsdCode || '+--'}
+                    </span>
+                    <input id="seller-mobile-correction" type="tel" autoComplete="tel-national" className={fieldClass + ' rounded-l-none'} value={form.mobile} onChange={(e) => update('mobile', e.target.value)} required />
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">Use a number that is not registered to another AGTRENZ account, then submit again.</p>
+                </div>
+              )}
               <div>
                 <label htmlFor="seller-business-type" className={labelClass}>Business type</label>
                 <select id="seller-business-type" className={fieldClass} value={form.businessTypeId} onChange={(e) => update('businessTypeId', e.target.value)} disabled={businessLoading || businessTypes.length === 0} required>
