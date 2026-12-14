@@ -46,9 +46,10 @@ const SellerLogin: React.FC = () => {
       return;
     }
 
-    const result = await signIn(email.trim().toLowerCase(), password);
+    const result = await signIn(email.trim().toLowerCase(), password, 'seller');
 
     if (!result.success || result.error) {
+      if (result.error?.code === 'ROLE_MISMATCH') { setError(result.error.message); setIsLoading(false); return; }
       if (result.error?.code === 'PROFILE_INCOMPLETE') {
         setIsLoading(false);
         navigate('/seller/signup?resume=1', { replace: true });
