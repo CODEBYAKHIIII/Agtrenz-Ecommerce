@@ -252,7 +252,7 @@ export function inferSkeletonVariant(path?: string | null): PageSkeletonVariant 
 
   if (cleanPath === '/') return 'home';
 
-  if (cleanPath === '/seller/login' || cleanPath === '/seller/signup' || cleanPath === '/login' || cleanPath === '/signup') return 'seller-auth';
+  if (cleanPath === '/seller/login' || cleanPath === '/seller/signup') return 'seller-auth';
   if (cleanPath === '/seller/dashboard' || cleanPath.startsWith('/seller/dashboard/')) return 'seller-dashboard';
   if (cleanPath.startsWith('/seller/products/new')) return 'seller-form';
   if (cleanPath.startsWith('/seller/products')) return 'seller-table';
