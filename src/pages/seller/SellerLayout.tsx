@@ -111,7 +111,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
   ];
 
   return (
-    <div className="relative flex min-h-screen bg-gray-100 overflow-x-hidden">
+    <div className="agt-seller-shell relative flex min-h-screen overflow-x-hidden" style={{ background: '#f6f5f8', color: '#24212a' }}>
 
       {/* ── Desktop sidebar rail ──
          The actual <aside> is `lg:sticky` with a viewport-bound height so the
@@ -123,7 +123,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
       <div
         aria-hidden="true"
         className="hidden lg:block absolute left-0 top-0 bottom-0 w-64 pointer-events-none z-0"
-        style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e3a5f 100%)' }}
+        style={{ background: 'linear-gradient(180deg, #4b236f 0%, #61318a 100%)' }}
       />
 
       {/* ── Mobile overlay ── */}
@@ -137,7 +137,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
         className={`fixed left-0 top-12 sm:top-14 w-64 h-[calc(100vh-3rem)] sm:h-[calc(100vh-3.5rem)] overflow-y-auto transition-transform duration-300 z-40 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:translate-x-0 ${
           showMobileMenu ? 'translate-x-0' : '-translate-x-full'
         }`}
-        style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e3a5f 100%)' }}
+        style={{ background: 'linear-gradient(180deg, #4b236f 0%, #61318a 100%)' }}
       >
         <div className="lg:hidden p-4 border-b border-white/10">
           <button onClick={() => setShowMobileMenu(false)} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-white">
@@ -213,13 +213,13 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
 
         {/* ── Fixed Top Header ── */}
         <header
-          className="fixed top-0 left-0 right-0 z-50 shadow-lg"
-          style={{ background: 'linear-gradient(90deg, #0f172a 0%, #1e3a5f 100%)' }}
+          className="fixed top-0 left-0 right-0 z-50 border-b border-[#eeeaf2] bg-white shadow-sm"
+          style={{ background: '#ffffff' }}
         >
           <div className="h-12 sm:h-14 flex items-center justify-between px-3 sm:px-6">
             <button
               onClick={() => setShowMobileMenu(true)}
-              className="lg:hidden p-1.5 hover:bg-white/10 rounded-lg transition-colors text-white"
+              className="lg:hidden p-1.5 hover:bg-purple-50 rounded-lg transition-colors text-[#5b2c83]"
               aria-label="Toggle menu"
             >
               <Menu size={20} />
@@ -229,14 +229,14 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
               <div className="hidden sm:flex flex-col text-right text-xs leading-tight">
-                <span className="font-semibold text-white">{sellerFullName}</span>
-                <span className="text-blue-200">{sellerEmail}</span>
+                <span className="font-semibold text-slate-800">{sellerFullName}</span>
+                <span className="text-slate-500">{sellerEmail}</span>
               </div>
               <NotificationBell onNavigate={(view: string) => go(view === 'seller-notifications' ? '/seller/notifications' : '/seller/dashboard')} variant="light" />
               <button
                 onClick={() => setShowLogoutDialog(true)}
                 disabled={isLoggingOut}
-                className="p-1.5 hover:bg-white/10 rounded-lg transition-colors disabled:opacity-50 text-white"
+                className="p-1.5 hover:bg-purple-50 rounded-lg transition-colors disabled:opacity-50 text-[#5b2c83]"
                 aria-label="Logout"
                 data-no-global-confirm="true"
               >
@@ -280,8 +280,8 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
                 onClick={() => go(item.path)}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
                   active
-                      ? 'text-blue-700'
-                      : 'text-gray-500 hover:text-blue-700'
+                      ? 'text-[#5b2c83]'
+                      : 'text-gray-500 hover:text-[#5b2c83]'
                 }`}
                 aria-label={item.label}
               >
