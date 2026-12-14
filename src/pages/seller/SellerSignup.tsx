@@ -31,7 +31,6 @@ const SellerSignup: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [businessLoading, setBusinessLoading] = useState(false);
   const [error, setError] = useState('');
-  const [phoneConflict, setPhoneConflict] = useState(false);
   const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
@@ -55,7 +54,7 @@ const SellerSignup: React.FC = () => {
         }
         const { data: { session } } = await supabase.auth.getSession();
         const authUser = session?.user;
-        if (authUser?.email_confirmed_at && authUser.user_metadata?.signup_role === 'seller') {
+        if (authUser?.email_confirmed_at && authUser.user_metadata?.signup_role === 'seller' && authUser.user_metadata?.signup_completed !== true) {
           if (active) {
             setForm(current => ({
               ...current,
@@ -151,7 +150,8 @@ const SellerSignup: React.FC = () => {
   const handleComplete = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    setPhoneConflict(false);
+    const phoneIssue = validatePhone(form.mobile.replace(/\\D/g, ''));
+    if (phoneIssue) { setError(phoneIssue); return; }
     if (!form.businessTypeId) { setError('Select the business type registered in your country.'); return; }
     if (!form.businessName.trim()) { setError('Enter your business or shop name.'); return; }
     if (!form.acceptedTerms) { setError('Please accept the terms and policies to continue.'); return; }
@@ -177,7 +177,6 @@ const SellerSignup: React.FC = () => {
     if (!result.success) {
       const message = result.error?.message || '';
       if (message.includes('users_phone_unique') || message.includes('duplicate key value violates unique constraint')) {
-        setPhoneConflict(true);
         setError('This mobile number is already registered with AGTRENZ. Please sign in with the existing account or enter a different mobile number.');
       } else {
         setError(message || 'Your profile could not be completed. Please try again.');
