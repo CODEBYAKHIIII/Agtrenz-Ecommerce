@@ -12,12 +12,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   LayoutDashboard, Package, ShoppingBag,
-  MapPin, Settings, LogOut, Bell, Wallet, User,
+  Settings, LogOut, Bell, Wallet, User,
   X, Menu, BookOpen, HelpCircle,
 } from 'lucide-react';
 import NotificationBell from '../../components/common/NotificationBell';
 import { logger } from '../../utils/logger';
-import { getSellerKYCStatus } from '../../lib/kycService';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { FullScreenSkeletonOverlay, inferSkeletonVariant } from '../../components/common/Skeleton';
 
@@ -27,13 +26,11 @@ interface SellerLayoutProps {
   children: React.ReactNode;
   /** Extra className on <main> wrapper (e.g. "bg-gray-50") */
   mainClassName?: string;
-  /** If provided, skip internal KYC fetch and use this value */
-  isVerified?: boolean;
 }
 
 /* ─── component ─── */
 
-const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, isVerified: isVerifiedProp }) => {
+const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { signOut, user, currentAuthUser } = useAuth();
@@ -46,20 +43,7 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [isVerifiedLocal, setIsVerifiedLocal] = useState(false);
-
-  const isVerified = isVerifiedProp ?? isVerifiedLocal;
-
-  // Fetch verification status once (skip if parent already provided it)
-  useEffect(() => {
-    if (isVerifiedProp !== undefined || !sellerId) return;
-    (async () => {
-      try {
-        const { kycData } = await getSellerKYCStatus(sellerId);
-        if (kycData && kycData.kyc_status === 'approved') setIsVerifiedLocal(true);
-      } catch { /* ignore */ }
-    })();
-  }, [sellerId, isVerifiedProp]);
+  const isVerified = true;
 
   // Reset navigation loading on route change
   useEffect(() => { setIsNavigating(false); }, [location.pathname, location.hash]);
@@ -118,9 +102,8 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
   const navItems: { icon: React.ReactNode; label: string; path: string; disabled?: boolean; badge?: string }[] = [
     { icon: <LayoutDashboard size={20} />, label: 'Dashboard', path: '/seller/dashboard' },
     { icon: <User size={20} />, label: 'Profile', path: '/seller/dashboard#profile' },
-    { icon: <MapPin size={20} />, label: 'Warehouse', path: '/seller/warehouse' },
-    { icon: <Package size={20} />, label: 'Products', path: '/seller/products', disabled: !isVerified },
-    { icon: <ShoppingBag size={20} />, label: 'Orders', path: '/seller/orders', disabled: !isVerified },
+    { icon: <Package size={20} />, label: 'Products', path: '/seller/products' },
+    { icon: <ShoppingBag size={20} />, label: 'Orders', path: '/seller/orders' },
     { icon: <Wallet size={20} />, label: 'Wallet & Payouts', path: '/seller/wallet', disabled: !isVerified },
     { icon: <Bell size={20} />, label: 'Notifications', path: '/seller/notifications' },
     { icon: <Settings size={20} />, label: 'Settings', path: '/seller/dashboard#settings' },
@@ -167,9 +150,8 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
             {navItems.map((item) => (
               <li key={item.label}>
                 <button
-                  onClick={() => !item.disabled && go(item.path)}
-                  disabled={item.disabled}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-left ${
+                  onClick={() => go(item.path)}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-left ${
                     item.disabled
                       ? 'text-white/20 cursor-not-allowed'
                       : isActive(item.path)
@@ -296,12 +278,9 @@ const SellerLayout: React.FC<SellerLayoutProps> = ({ children, mainClassName, is
             return (
               <button
                 key={item.label}
-                onClick={() => !item.disabled && go(item.path)}
-                disabled={item.disabled}
+                onClick={() => go(item.path)}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
-                  item.disabled
-                    ? 'text-gray-300 cursor-not-allowed'
-                    : active
+                  active
                       ? 'text-blue-700'
                       : 'text-gray-500 hover:text-blue-700'
                 }`}
