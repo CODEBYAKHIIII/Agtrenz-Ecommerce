@@ -23,12 +23,17 @@ const SellerLogin: React.FC = () => {
   // Resume verified seller accounts whose onboarding was interrupted.
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
       const pending = data.session?.user;
-      if (active && pending?.email_confirmed_at && pending.user_metadata?.signup_role === 'seller' && pending.user_metadata?.signup_completed !== true) {
+      if (!active || !pending?.email_confirmed_at) return;
+      const { data: role, error: roleError } = await supabase.rpc('get_my_app_role');
+      const isUnlinkedAccount = !roleError && role == null;
+      const isPendingSeller = pending.user_metadata?.signup_role === 'seller' && pending.user_metadata?.signup_completed !== true;
+      if (active && (isPendingSeller || isUnlinkedAccount)) {
         navigate('/seller/signup?resume=1', { replace: true });
       }
-    });
+    })();
     return () => { active = false; };
   }, [navigate]);
 
