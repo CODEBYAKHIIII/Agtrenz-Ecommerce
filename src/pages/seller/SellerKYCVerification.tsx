@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, FileCheck2, FileText, Loader2, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, FileCheck2, Loader2, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { backend } from '../../lib/backendUnavailable';
 import { useAuth } from '../../contexts/AuthContext';
 
 type Step = 'tax' | 'address' | 'review';
 type Identifier = { id: string; identifier_name: string; identifier_code: string | null; notes: string | null };
-type UploadFile = { file: File; name: string };
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf';
 const MAX_SIZE = 10 * 1024 * 1024;
 
