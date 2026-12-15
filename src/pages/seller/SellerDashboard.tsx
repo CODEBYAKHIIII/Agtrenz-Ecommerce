@@ -3,9 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { backend } from '../../lib/backendUnavailable';
 import { 
-  ShoppingBag, BarChart2, 
-  Package, Wallet,
-  Clock, AlertTriangle, MapPin,
+  BarChart2,
+  Package,
+  Clock, AlertTriangle,
   ShieldCheck, Loader2,
   Download, Upload,
   User, Phone, Building2, Globe, CreditCard, Lock,
@@ -14,7 +14,7 @@ import { fetchOrdersBySeller, fetchSellerProfile, updateSellerProfile, fetchSell
 import { createProduct, saveConditionDetails, saveReturnPolicy, generateNextSku } from '../../lib/productService';
 import { sumSellerOrderTotal } from '../../lib/orderPricingViews';
 import { useSellerDisplayCurrency } from '../../hooks/useSellerDisplayCurrency';
-import { Skeleton, FormSkeleton, ListSkeleton } from '../../components/common/Skeleton';
+import { FormSkeleton } from '../../components/common/Skeleton';
 
 interface SellerDashboardProfileData {
   name: string;
@@ -1336,42 +1336,6 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
   );
 };
 
-/**
- * Build daily sales totals from orders for the chart.
- * Returns an array of { label, total } for the last N days.
- */
-const SALES_EXCLUDED_STATUSES = new Set([
-  'cancelled', 'canceled', 'refunded', 'returned', 'failed', 'rejected', 'declined',
-]);
-
-const buildDailySales = (orders: any[], days: number): { label: string; total: number }[] => {
-  const buckets: Record<string, number> = {};
-  const labels: string[] = [];
-  const now = new Date();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10); // YYYY-MM-DD
-    buckets[key] = 0;
-    labels.push(key);
-  }
-  orders.forEach((o: any) => {
-    if (!o.created_at) return;
-    // Exclude cancelled/refunded/failed orders from realised sales
-    const rawStatus = String(o?.status ?? '').toLowerCase().trim();
-    if (SALES_EXCLUDED_STATUSES.has(rawStatus)) return;
-    const key = new Date(o.created_at).toISOString().slice(0, 10);
-    if (key in buckets) {
-      buckets[key] += resolveSellerDashboardOrderTotal(o);
-    }
-  });
-  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  return labels.map(key => ({
-    label: dayNames[new Date(key + 'T00:00:00').getDay()],
-    total: buckets[key],
-  }));
-};
-
 const resolveSellerDashboardOrderTotal = (order: any): number => {
   if (order?.seller_total_amount != null) {
     return Number(order.seller_total_amount || 0);
@@ -1387,12 +1351,11 @@ interface SellerBusinessOverviewProps {
   error?: string | null;
   onRetry?: () => void;
   formatPrice?: (value: number, currencyCode?: string) => string;
-  handleRouteNavigation?: (view: string) => void;
   allOrders?: any[];
 }
 
 const SellerBusinessOverview: React.FC<SellerBusinessOverviewProps> = ({
-  status, onVerificationClick, stats, loading, error, onRetry, formatPrice, handleRouteNavigation, allOrders = [],
+  status, onVerificationClick, stats, loading, error, onRetry, formatPrice, allOrders = [],
 }) => {
   const [range, setRange] = useState('Last 7 Days');
   const [chartMode, setChartMode] = useState<'Orders' | 'Sales'>('Orders');
@@ -1543,37 +1506,6 @@ const ProfileDetailRow = ({ label, value, multiline = false }: { label: string; 
     </span>
   </div>
 );
-
-const RecentOrder = ({ orderId, amount, time, status, buyerName }: { orderId: string, amount: string, time: string, status: string, buyerName?: string }) => {
-  const statusColors: Record<string, { bg: string; text: string; iconBg: string; iconColor: string }> = {
-    new: { bg: 'bg-blue-50', text: 'text-blue-600', iconBg: 'bg-blue-100', iconColor: 'text-blue-600' },
-    accepted: { bg: 'bg-amber-50', text: 'text-amber-600', iconBg: 'bg-amber-100', iconColor: 'text-amber-600' },
-    packed: { bg: 'bg-cyan-50', text: 'text-cyan-600', iconBg: 'bg-cyan-100', iconColor: 'text-cyan-600' },
-    in_transit: { bg: 'bg-green-50', text: 'text-green-600', iconBg: 'bg-green-100', iconColor: 'text-green-600' },
-    shipped: { bg: 'bg-green-50', text: 'text-green-600', iconBg: 'bg-green-100', iconColor: 'text-green-600' },
-    delivered: { bg: 'bg-emerald-50', text: 'text-emerald-600', iconBg: 'bg-emerald-100', iconColor: 'text-emerald-600' },
-    cancelled: { bg: 'bg-red-50', text: 'text-red-600', iconBg: 'bg-red-100', iconColor: 'text-red-600' },
-    returned: { bg: 'bg-orange-50', text: 'text-orange-600', iconBg: 'bg-orange-100', iconColor: 'text-orange-600' },
-  };
-  const colors = statusColors[status] || statusColors.new;
-  return (
-    <div className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2.5">
-      <div className="flex items-center gap-2.5">
-        <div className={`w-8 h-8 ${colors.iconBg} rounded-lg flex items-center justify-center`}>
-          <Package size={12} className={colors.iconColor} />
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-gray-900">#{orderId}</p>
-          <p className="text-[10px] text-gray-500">{time}{buyerName ? ` · ${buyerName}` : ''}</p>
-        </div>
-      </div>
-      <div className="text-right">
-        <p className="text-xs font-bold text-gray-900">{amount}</p>
-        <span className={`text-[9px] font-bold ${colors.text} ${colors.bg} px-1.5 py-0.5 rounded uppercase`}>{getStatusLabel(status)}</span>
-      </div>
-    </div>
-  );
-};
 
 const getStatusLabel = (status: string) => {
   const labels: Record<string, string> = {
