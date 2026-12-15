@@ -926,7 +926,7 @@ const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
   return (
     <>
-        {activeSection === 'overview' && <SellerBusinessOverview status={verificationStatus} onVerificationClick={() => handleRouteNavigation('seller-verify')} stats={stats} loading={loading} error={error} onRetry={fetchOrders} formatPrice={formatSellerAmount} handleRouteNavigation={handleRouteNavigation} allOrders={orders} />}
+        {activeSection === 'overview' && <SellerBusinessOverview status={verificationStatus} onVerificationClick={() => handleRouteNavigation('seller-verify')} stats={stats} loading={loading} error={error} onRetry={fetchOrders} formatPrice={formatSellerAmount} allOrders={orders} />}
         
         {activeSection === 'profile' && (() => {
           const displayName = profileData.name || sellerFullName;
@@ -1507,20 +1507,6 @@ const ProfileDetailRow = ({ label, value, multiline = false }: { label: string; 
   </div>
 );
 
-const getStatusLabel = (status: string) => {
-  const labels: Record<string, string> = {
-    'new': 'New',
-    'accepted': 'Accepted',
-    'packed': 'Packed',
-    'in_transit': 'In Transit',
-    'out_for_delivery': 'Out for Delivery',
-    'processing': 'Processing',
-    'shipped': 'Shipped',
-    'delivered': 'Delivered',
-    'cancelled': 'Cancelled',
-    'returned': 'Returned'
-  };
-  return labels[status] || status;
-};
+
 
 export default SellerDashboard;
